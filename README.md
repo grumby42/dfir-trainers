@@ -3,9 +3,9 @@
 Interactive, **single-file, fully-offline** HTML trainers that walk you through
 real DFIR investigations **turn-by-turn** — intrusions and insider data-exfil —
 the reasoning, the frameworks, the bias checks, and the detection engineering,
-not just a list of IOCs. Six cases across distinct evidence domains: endpoint,
-web-app, network, cloud-sync/file-provenance, identity + hypervisor, and cloud
-identity / OAuth app abuse.
+not just a list of IOCs. Seven cases across distinct evidence domains: endpoint,
+web-app, network, cloud-sync/file-provenance, identity + hypervisor, cloud
+identity / OAuth app abuse, and AI-enabled intrusion (agent tempo + model-in-the-loop malware).
 
 Each trainer is built to a shared template and a strict fact-check standard (see
 **[`TRAINER_SPEC.md`](TRAINER_SPEC.md)**). Every technical claim is checked
@@ -31,6 +31,7 @@ dependencies, no network calls, no telemetry.
 | **[OneDrive Data-Exfil](onedrive/)** | Insider exfiltration to a personal OneDrive (cloud-sync/file-provenance forensics; proves-vs-doesn't; version drift) | ✅ Published |
 | **[Scattered Spider](scattered-spider/)** | UNC3944 / Octo Tempest — identity-first intrusion (help-desk social engineering → hypervisor-layer ransomware) | ✅ Published |
 | **[Cloud Identity](cloud-identity/)** | Midnight Blizzard / APT29 — password spray → OAuth app abuse → self-granted `full_access_as_app` → mailbox collection over EWS (cloud identity, no malware) | ✅ Published |
+| **[Agentic Intrusion](agentic-intrusion/)** | GTG-1002 + PROMPTFLUX — AI-orchestrated espionage (agent runs 80–90% of the intrusion at machine tempo, with human checkpoints) + model-in-the-loop malware that asks an LLM to rewrite it (caller-based detection, tempo as a lead, attribution held at "actor unknown") | ✅ Published |
 
 ---
 
