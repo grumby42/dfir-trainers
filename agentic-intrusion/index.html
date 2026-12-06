@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFIR Agentic-Intrusion Trainer — GTG-1002 + PROMPTFLUX</title>
+<style>
+  :root{
+    /* case-dossier palette: warm-neutral charcoal, bone text, one restrained brass accent */
+    --bg:#191a1c;--panel:#232528;--panel2:#1d1f21;--ink:#e8e3d7;--muted:#a19a8a;--faint:#6f6a5e;
+    --line:#2d2c2a;--line2:#3c3a36;--accent:#c89b3c;--accent2:#8c96a8;--warn:#cf9f52;--bad:#b45a5d;
+    --good:#7f9d6a;--purple:#9c86b8;--chip:#26272a;--evid:#111215;--evidink:#cbc4b2;--shadow:none;--winbar:#1b1d20;--lead:#1f2228;--atk:#241617;--atkln:#4d2f30;--atkink:#e7cbc9;
+    --serif:Georgia,"Hoefler Text",Cambria,"Times New Roman",serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background-color:var(--bg);background-image:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);background-size:32px 32px;background-position:center top;color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  code,.mono{font-family:"SF Mono",SFMono-Regular,ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 90px}
+  header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+  header.top h1{font-size:18px;margin:0;letter-spacing:.3px}
+  header.top .sub{color:var(--muted);font-size:12.5px}
+  .badge{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;background:var(--chip)}
+  .modebar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .modebtn{background:var(--panel2);border:1px solid var(--line2);color:var(--muted);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:13px;font-weight:600}
+  .modebtn.on{background:var(--chip);color:var(--ink);border-color:var(--accent)}
+
+  .viewtoggle{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;margin-bottom:12px}
+  .viewtoggle button{background:var(--panel2);border:none;color:var(--muted);padding:7px 14px;cursor:pointer;font-size:12.5px;font-weight:700}
+  .viewtoggle button.on.def{background:#0f1e2c;color:var(--accent2)}
+  .viewtoggle button.on.atk{background:var(--atk);color:#ff8f8a}
+
+  .fwstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+  @media(max-width:760px){.fwstrip{grid-template-columns:repeat(2,1fr)}}
+  .fw{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .fw .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint)}
+  .fw .v{font-size:12.5px;font-weight:600;margin-top:2px}
+  .fw.changed{border-color:var(--accent);box-shadow:0 0 0 1px rgba(55,208,168,.25)}
+  .diamond{display:flex;gap:5px;margin-top:4px}
+  .dv{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--faint);background:#0a121b}
+  .dv.on{background:#10251a;border-color:var(--good);color:var(--good)}
+  .layout{display:grid;grid-template-columns:1fr 310px;gap:16px}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .progress{height:5px;background:var(--panel);border-radius:999px;overflow:hidden;margin:2px 0 12px}
+  .progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .35s}
+  .phase{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  h2.title{margin:3px 0 4px;font-size:19px}
+  .loopbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#1a1024;background:var(--warn);border-radius:999px;padding:3px 10px;font-weight:700;margin:6px 0}
+  .atkbanner{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#ffd2cf;background:var(--atk);border:1px solid var(--atkln);border-radius:999px;padding:3px 11px;font-weight:700;margin:6px 0}
+
+  .lead{display:flex;gap:10px;align-items:flex-start;background:var(--lead);border:1px solid #2b4360;border-radius:12px;padding:11px 13px;margin:12px 0}
+  .lead .ava{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4ea3ff,#b48cff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#06101c}
+  .lead .who{font-size:11px;color:#9fc2e6;font-weight:700;margin-bottom:2px}.lead .who .role{color:var(--faint);font-weight:500}
+  .lead .msg{font-size:13.5px;color:#e4eefb}
+  .lead .tag{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--warn);border:1px solid #5a4a22;border-radius:5px;padding:1px 6px;margin-left:6px}
+
+  .newconcept{border:1px solid #33314a;background:#161327;border-radius:10px;padding:10px 12px;margin:10px 0}
+  .newconcept .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--purple);font-weight:700}
+  .newconcept b{color:#e9e2ff}
+  .scene{margin:10px 0}.scene p{margin:8px 0}.scene strong{color:#fff}
+
+  .workspace{display:grid;gap:12px;margin:14px 0}.ws2{grid-template-columns:1fr 1fr}@media(max-width:720px){.ws2{grid-template-columns:1fr}}
+  .win{background:var(--evid);border:1px solid var(--line2);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+  .win .bar{display:flex;align-items:center;gap:8px;background:var(--winbar);border-bottom:1px solid var(--line);padding:7px 11px}
+  .win .bar .dots{display:flex;gap:5px}.win .bar .dots i{width:9px;height:9px;border-radius:50%}
+  .dr{background:#ff5f56}.dy{background:#ffbd2e}.dg{background:#27c93f}
+  .win .bar .app{font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}.win .bar .app b{color:var(--accent2);font-weight:700}
+  .win pre{margin:0;padding:11px 13px;overflow-x:auto;font-size:12px;color:var(--evidink);line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .win pre .c{color:#56708a}.win pre .hi{color:var(--warn);font-weight:600}.win pre .r{color:var(--bad);font-weight:600}.win pre .g{color:var(--good)}.win pre .b{color:var(--accent2)}.win pre .p{color:var(--purple)}
+  .win.note pre{color:#cfe8dd}
+
+  .reason{border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin:14px 0;background:var(--panel2)}
+  .reason .rh{background:#0c1622;padding:8px 12px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+  .reason .rb{padding:4px 12px 12px}
+  .rrow{padding:10px 0;border-bottom:1px dashed #1b2735}.rrow:last-child{border-bottom:none}
+  .rrow .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;margin-bottom:3px}
+  .lbl.obs{color:var(--accent2)}.lbl.ori{color:var(--purple)}.lbl.rel{color:var(--warn)}.lbl.suf{color:var(--accent)}
+  .rrow .txt{font-size:13px;color:#d4e2ee}
+  .verdict{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+  .verdict.linked{background:#10251a;color:var(--good);border:1px solid #1f6b47}.verdict.unknown{background:#2a2410;color:var(--warn);border:1px solid #6b561f}.verdict.unrelated{background:#241315;color:var(--bad);border:1px solid #6b2630}
+  .meter{height:8px;background:#0a121b;border-radius:999px;overflow:hidden;margin:6px 0;border:1px solid var(--line)}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--good));transition:width .4s}
+  .move{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:6px;padding:3px 9px;margin-top:4px}
+  .move.PIVOT{background:#12243a;color:var(--accent2);border:1px solid #244a6e}.move.COLLECT{background:#2a2410;color:var(--warn);border:1px solid #6b561f}.move.CONTAIN{background:#241315;color:var(--bad);border:1px solid #6b2630}.move.ADVANCE{background:#10251a;color:var(--good);border:1px solid #1f6b47}.move.LOOP{background:#2a1410;color:#ff9f6b;border:1px solid #7a3b1f}
+
+  /* attacker panel */
+  .atkpanel{border:1px solid var(--atkln);border-radius:12px;overflow:hidden;margin:14px 0;background:#160b0c}
+  .atkpanel .ah{background:#20100f;padding:8px 12px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:#ff9f9a;border-bottom:1px solid var(--atkln)}
+  .atkpanel .ab{padding:4px 12px 12px}
+  .arow{padding:9px 0;border-bottom:1px dashed #3a2020}.arow:last-child{border-bottom:none}
+  .arow .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;margin-bottom:3px;color:#ff8f8a}
+  .arow .txt{font-size:13px;color:var(--atkink)}
+  .arow.nextmv{background:#1c0d0e;margin:6px -12px -12px;padding:10px 12px}
+  .arow.nextmv .lbl{color:#ffb454}
+
+  .bias{border-left:3px solid #d98cff;background:#17121f;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}
+  .bias h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#c9a6ff}
+  .bias p{margin:3px 0;font-size:13px;color:#e3d7f5}
+  .bias .ct{color:#9fe6c9}
+
+  .decision{border:1px solid #2a3a2f;background:#0f1a14;border-radius:10px;padding:13px;margin:14px 0}
+  .decision .q{font-weight:600;margin-bottom:9px}
+  .opt{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:13.5px;transition:.12s}
+  .opt:hover{border-color:var(--accent)}.opt.correct{border-color:var(--good);background:#10251a}.opt.wrong{border-color:var(--bad);background:#261213}
+  .opt .mk{float:right;font-weight:700}
+  .fb{display:none;margin-top:9px;padding:10px 12px;border-radius:8px;font-size:13px}.fb.show{display:block}.fb.ok{background:#10251a;border:1px solid #1f6b47}.fb.no{background:#241317;border:1px solid #7a2b33}
+  .crit{border-left:3px solid var(--warn);background:#1c1710;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}
+  .crit h4,.kp h4,.take h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .crit p{margin:3px 0;font-size:13.5px}
+  .kp{margin:13px 0 4px}.kp ul{margin:0;padding-left:18px}.kp li{margin:4px 0;font-size:13.5px}
+  .take{border-left:3px solid var(--accent);background:#0e1a18;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}.take p{margin:3px 0;color:#d7f3ea;font-size:13.5px}
+  .refs{font-size:12px;color:var(--muted);margin:12px 0 2px}.refs a{color:var(--accent2);text-decoration:none}.refs a:hover{text-decoration:underline}
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+  .btn{background:var(--accent);color:#04231b;border:none;border-radius:9px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:14px}.btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);font-weight:600}.btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sm{padding:7px 12px;font-size:12.5px}
+
+  .rail .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px}
+  .rail h3{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .confnum{font-size:26px;font-weight:800;color:var(--accent)}.confsub{font-size:11px;color:var(--faint)}
+  .gaps{list-style:none;margin:8px 0 0;padding:0;font-size:12px}
+  .gaps li{padding:5px 8px;border-radius:6px;background:#1a1409;border:1px solid #3a2e12;color:var(--warn);margin:4px 0;display:flex;gap:7px}
+  .gaps li.closed{background:#0e1a14;border-color:#1f4a37;color:var(--good);text-decoration:line-through;opacity:.75}
+  .steps{list-style:none;margin:0;padding:0;font-size:12px;max-height:250px;overflow:auto}
+  .steps li{padding:5px 7px;border-radius:6px;color:var(--muted);cursor:pointer;display:flex;gap:8px;align-items:center}
+  .steps li .n{font-size:10px;width:16px;text-align:center;color:#3f5467}
+  .steps li.active{background:var(--chip);color:var(--ink)}.steps li.done{color:var(--accent)}.steps li.done .n::before{content:"✓"}.steps li.done .n{color:var(--accent)}
+  .steps li .lp{color:var(--warn);font-size:10px}
+  .biaswatch{font-size:11.5px;color:#c9a6ff;line-height:1.5}
+
+  .gl{font-size:12.5px}.gl dt{color:var(--accent);font-weight:700;margin-top:9px}.gl dd{margin:2px 0 0;color:#cdd9e5}
+  table.map{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+  table.map th,table.map td{border:1px solid var(--line2);padding:6px 8px;text-align:left;vertical-align:top}
+  table.map th{background:var(--chip);color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  table.map td code{color:var(--accent)}
+  textarea{width:100%;background:var(--evid);color:var(--evidink);border:1px solid var(--line2);border-radius:10px;padding:11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;resize:vertical}
+  .copyrow{display:flex;gap:10px;align-items:center;margin-top:8px}
+  .copied{color:var(--good);font-size:13px;display:none}.copied.show{display:inline}
+  .reading a,.kit a{color:var(--accent2);text-decoration:none}.reading a:hover,.kit a:hover{text-decoration:underline}
+  .reading li,.kit li{margin:6px 0;font-size:13px}
+  .tag{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;margin-right:6px}
+  .tag.must{color:#06101c;background:var(--good);border-color:var(--good);font-weight:700}.tag.good{color:var(--warn);border-color:#5a4a22}
+  .disc{font-size:11.5px;color:#6a7f91;background:#0e141d;border:1px dashed var(--line2);border-radius:8px;padding:10px 12px;margin:14px 0}
+  .sechead{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 0 6px;border-top:1px solid var(--line);padding-top:12px}
+  footer.stamp{margin-top:24px;border-top:1px solid var(--line);padding-top:12px;color:var(--faint);font-size:11px}footer.stamp .mono{color:#7fd8bd}
+
+  /* generator */
+  .gen{max-width:900px}.genctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .genctl select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:13px}
+  .genctl label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+  .promptcard{background:var(--panel);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .pc-head{background:var(--winbar);border-bottom:1px solid var(--line);padding:11px 15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pc-type{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}.pc-pack{font-size:11px;color:var(--muted)}
+  .pc-body{padding:15px}.pc-sect{margin:0 0 14px}
+  .pc-sect .h{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);margin-bottom:4px;font-weight:700}
+  .pc-sect .t{font-size:14px;color:#e6eef6}
+  .pc-input{background:var(--evid);border:1px solid var(--line2);border-radius:9px;padding:12px;font-size:13px;color:var(--evidink);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+  .pc-lead{display:flex;gap:10px;align-items:flex-start;background:var(--lead);border:1px solid #2b4360;border-radius:10px;padding:10px 12px}
+  .pc-lead .ava{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#4ea3ff,#b48cff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#06101c}
+  .pc-twist{font-size:12.5px;color:var(--warn);background:#1c1710;border:1px solid #5a4a22;border-radius:8px;padding:8px 11px}
+  .approach{display:none;margin-top:12px;border-top:1px dashed var(--line2);padding-top:12px}.approach.show{display:block}
+  .approach h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--good)}
+  .approach ol{margin:0;padding-left:18px}.approach li{margin:4px 0;font-size:13px}
+  .genrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* case log */
+  .clog{max-width:1000px}
+  .guidebar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:760px){.guidebar{grid-template-columns:1fr}}
+  .guide{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12px}
+  .guide b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+  .guide.create b{color:var(--good)}.guide.update b{color:var(--warn)}.guide.ref b{color:var(--accent2)}
+  .form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  @media(max-width:720px){.fg{grid-template-columns:1fr}}
+  .field label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px}
+  .field input,.field select,.field textarea{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:8px 9px;font-size:13px;font-family:inherit}
+  .field textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:46px}
+  .field.full{grid-column:1 / -1}
+  .diamondgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-column:1/-1}
+  .logtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+  .logtable th,.logtable td{border:1px solid var(--line2);padding:5px 7px;text-align:left;vertical-align:top}
+  .logtable th{background:var(--chip);color:var(--muted);text-transform:uppercase;font-size:9.5px;letter-spacing:.4px}
+  .logtable tr.match{background:#10251a}
+  .findrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+  .findrow input,.findrow select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:7px 9px;font-size:12.5px}
+  .emptyrow{color:var(--faint);font-size:12.5px;padding:8px 2px}
+
+  /* toast */
+  #toast{position:fixed;right:16px;bottom:16px;max-width:330px;background:#13202e;border:1px solid var(--accent2);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;z-index:50;display:none}
+  #toast.show{display:block;animation:slidein .25s ease}
+  @keyframes slidein{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+  #toast .tt{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--accent2);font-weight:700;margin-bottom:4px}
+  #toast .tm{font-size:13px;color:#dbe8f4;margin-bottom:9px}
+  #toast .tr{display:flex;gap:8px}
+  #toast .x{position:absolute;top:8px;right:11px;color:var(--faint);cursor:pointer;font-size:14px}
+
+  /* ============================================================
+     Case-dossier design pass (2026-10-16) — deliberate, non-templated.
+     Serif document headings; warm charcoal + a single brass accent;
+     graph-paper texture; hairline edges instead of soft shadows.
+     ============================================================ */
+  h1, h2.title{ font-family:var(--serif); font-weight:600; letter-spacing:0; }
+  header.top h1{ font-size:20px; }
+  h2.title{ font-size:23px; line-height:1.24; margin:4px 0 6px; }
+  .phase{ text-transform:none; letter-spacing:.2px; font-style:italic; color:var(--muted); font-size:12.5px; }
+  .sechead{ font-family:var(--serif); font-style:italic; text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink); border-top:1px solid var(--line2); }
+  /* crisper document edges; vary radius by role instead of one bubble everywhere */
+  .fw,.box,.newconcept,.reason,.atkpanel,.decision,.promptcard,.lead,.form,.guide,.bias,.crit,.take{ border-radius:5px; }
+  .win,.pc-input,textarea,.opt,.fb,.logtable,table.map{ border-radius:4px; }
+  .btn,.modebtn,.badge,.tag,.move,.verdict,.loopbadge,.atkbanner{ border-radius:3px; }
+  .viewtoggle{ border-radius:4px; }
+  /* no soft drop-shadows anywhere; use hairline borders */
+  .win,.promptcard,#toast{ box-shadow:none; border:1px solid var(--line2); }
+  header.top{ border-bottom:1px solid var(--line2); padding-bottom:14px; }
+  /* badge as a stamped case marker, not a SaaS pill */
+  .badge{ text-transform:none; letter-spacing:.5px; color:var(--accent); border:1px solid var(--line2); background:transparent; font-family:var(--mono); font-size:10px; padding:3px 8px; }
+  .sub{ color:var(--muted); font-style:italic; }
+  /* quiet the uppercase eyebrows: lighter tracking (kept as small structural labels, not shouting) */
+  .fw .k,.rail h3,.reason .rh,.atkpanel .ah,.rrow .lbl,.arow .lbl,.crit h4,.kp h4,.take h4,.bias h4,.guide b,.pc-type,.pc-sect .h,.field label,.logtable th,table.map th,.disc b{ letter-spacing:.3px; }
+  /* buttons + accents in brass (readable dark text on brass) */
+  .btn{ background:var(--accent); color:#1b1710; font-weight:700; }
+  .btn:hover{ filter:brightness(1.06); }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .progress>i{ background:var(--accent); }
+  .confnum{ color:var(--accent); font-family:var(--serif); }
+  /* flat persona avatars, not a blue->purple gradient */
+  .lead .ava,.pc-lead .ava{ background:var(--accent2); color:#17181b; }
+  .modebtn.on{ border-color:var(--accent); color:var(--ink); }
+  .viewtoggle button.on.def{ background:var(--panel); color:var(--accent2); }
+  .steps li.active{ background:var(--chip); }
+  /* links underline on hover only; brass, no arrow glyphs */
+  .refs a,.reading a,.kit a{ color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="badge">DFIR Trainer v4</span>
+    <h1>Hunt &amp; IR Trainer — defender + attacker lanes, bias drills, case log</h1>
+    <span class="sub">Agentic intrusion case (GTG-1002 AI-orchestrated espionage + PROMPTFLUX model-in-the-loop malware) · think like the attacker · fight confirmation bias · log structured intel</span>
+  </header>
+
+  <div class="modebar">
+    <button class="modebtn on" id="mWalk">Case walkthrough</button>
+    <button class="modebtn" id="mGen">Exercise generator</button>
+    <button class="modebtn" id="mLog">Case log</button>
+  </div>
+
+  <!-- WALKTHROUGH -->
+  <div id="walkMode">
+    <div class="viewtoggle"><button class="def on" id="vDef">Defender view</button><button class="atk" id="vAtk">Attacker view</button></div>
+    <div class="fwstrip" id="fwstrip"></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="layout">
+      <main><div id="card"></div>
+        <div class="nav"><button class="btn ghost" id="prev">Back</button><div class="confsub" id="counter"></div><button class="btn" id="next">Advance</button></div>
+      </main>
+      <aside class="rail">
+        <div class="box"><h3>Case confidence</h3><div class="confnum" id="confNum">5%</div><div class="confsub">closeness to a defensible, actionable conclusion</div><div class="meter" style="margin-top:8px"><i id="confBar" style="width:5%"></i></div></div>
+        <div class="box"><h3>Open collection gaps</h3><ul class="gaps" id="gaps"></ul></div>
+        <div class="box"><h3>Bias watch</h3><div class="biaswatch">At every step ask: am I <b>seeking disconfirming evidence</b>, or just evidence that fits my favored story? Note the bias, don't lean on it.</div></div>
+        <div class="box"><h3>Investigation phases</h3><ul class="steps" id="steps"></ul></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GENERATOR -->
+  <div id="genMode" style="display:none">
+    <div class="gen">
+      <p class="confsub" style="font-size:13px;color:var(--muted);margin-top:0">A "prompt book" of reps. Includes behavioral-inference and bias-spotting drills. Lock a type/scenario or leave random. Work it in your notebook, then reveal a model approach.</p>
+      <div class="genctl">
+        <div><label>Exercise</label><select id="selType"><option value="">Random</option></select></div>
+        <div><label>Scenario</label><select id="selPack"><option value="">Random</option></select></div>
+        <div><label>Difficulty</label><select id="selDiff"><option value="">Any</option><option>Foundational</option><option>Intermediate</option><option>Advanced</option></select></div>
+        <button class="btn" id="genBtn">Generate rep</button>
+      </div>
+      <div id="promptHost"></div>
+    </div>
+  </div>
+
+  <!-- CASE LOG -->
+  <div id="logMode" style="display:none">
+    <div class="clog">
+      <div class="guidebar">
+        <div class="guide create"><b>Create an entry when…</b>you've confirmed a distinct incident/campaign — enough to fill the durable fields with evidence, not guesses.</div>
+        <div class="guide update"><b>Update an entry when…</b>new evidence changes a field, a rival hypothesis is ruled out, confidence shifts, or a sibling sample is found.</div>
+        <div class="guide ref"><b>Reference an entry when…</b>a new case shares a durable field (C2 method, naming convention, LOLBin). Search BEFORE you attribute — a match is a hypothesis, not a verdict.</div>
+      </div>
+      <div class="disc" style="margin-top:0"><b>Why the fixed schema:</b> this form IS your controlled vocabulary. Your "column B vs. column XA" problem is schema drift — if everyone free-texts, nothing correlates and nobody can clean it later. Enumerated fields + ATT&amp;CK IDs + Diamond vertices force alignment at entry time; that's exactly what shared standards (STIX, MISP, OpenCTI) do at scale by mapping everyone's data to one model. Trade-off: fixed fields can't capture every nuance — that's what <b>Notes</b> is for. Keep structured data structured; keep prose in Notes.</div>
+
+      <div class="form">
+        <div class="fg">
+          <div class="field"><label>Incident / alias</label><input id="f_name" placeholder="HUNT-AGENT / GTG-1002-style"></div>
+          <div class="field"><label>Date (first seen)</label><input id="f_date" placeholder="2026-10-15"></div>
+          <div class="field"><label>Initial access vector</label><select id="f_vector"></select></div>
+          <div class="field"><label>C2 method</label><select id="f_c2"></select></div>
+          <div class="field"><label>Execution / notable binary (LOLBin?)</label><input id="f_exec" placeholder="wscript.exe -> LLM API; agent framework on attacker infra"></div>
+          <div class="field"><label>Persistence</label><select id="f_persist"></select></div>
+          <div class="field"><label>Victim sector</label><select id="f_sector"></select></div>
+          <div class="field"><label>Victim region</label><input id="f_region" placeholder="US (MDR customer)"></div>
+          <div class="field"><label>Confidence (calibrated)</label><select id="f_conf"><option>Low</option><option selected>Moderate</option><option>High</option></select></div>
+          <div class="field"><label>Source</label><input id="f_source" placeholder="internal IR / Anthropic / Google GTIG"></div>
+          <div class="field full"><label>ATT&amp;CK technique IDs (comma-separated — the shared vocabulary)</label><input id="f_attack" placeholder="T1588.007, T1595, T1078, T1213, T1059.005, T1027.014, AML.T0054"></div>
+          <div class="diamondgrid">
+            <div class="field"><label>Diamond — Adversary</label><input id="f_dA" placeholder="actor unknown; technique consistent with AI orchestration"></div>
+            <div class="field"><label>Diamond — Capability</label><input id="f_dC" placeholder="AI agent framework; self-rewriting VBScript"></div>
+            <div class="field"><label>Diamond — Infrastructure</label><input id="f_dI" placeholder="198.51.100.23 (illustrative); LLM API (legitimate service)"></div>
+            <div class="field"><label>Diamond — Victim</label><input id="f_dV" placeholder="engineering + customer databases; finance share"></div>
+          </div>
+          <div class="field full"><label>Files / processes / paths touched</label><textarea id="f_files" placeholder="%TEMP% log file (stand-in); Startup\\*.vbs; DB audit; NetFlow"></textarea></div>
+          <div class="field full"><label>Commands / patterns</label><textarea id="f_cmds" placeholder="bursts of fan-out + long pauses; one cred on 19 services in 41s; first-ever DB reads"></textarea></div>
+          <div class="field full"><label>Naming conventions / durable fingerprints (the stuff that survives tool swaps)</label><input id="f_fprint" placeholder="wrong process -> LLM API; burst-pause rhythm; attempts on accounts that never existed"></div>
+          <div class="field full"><label>Hypotheses ruled out (ACH residue — your anti-bias record)</label><textarea id="f_ach" placeholder="ruled out: sanctioned pentest; commercial scanner; held espionage vs criminal open"></textarea></div>
+          <div class="field full"><label>Notes (nuance that doesn't fit a field)</label><textarea id="f_notes" placeholder="hashes change hourly; tempo alone is ambiguous; strands A and B not linked"></textarea></div>
+        </div>
+        <div class="genrow">
+          <button class="btn" id="addEntry">Add entry to log</button>
+          <button class="btn ghost" id="loadDemo">Load this case as example</button>
+          <button class="btn ghost" id="clearForm">Clear form</button>
+        </div>
+      </div>
+
+      <div class="findrow">
+        <b style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Find matches (\"I see X → who else did X?\")</b>
+        <select id="findField"><option value="c2">C2 method</option><option value="vector">Initial access</option><option value="attack">ATT&amp;CK ID contains</option><option value="fprint">Fingerprint contains</option></select>
+        <input id="findVal" placeholder="value to match…">
+        <button class="btn ghost sm" id="findBtn">Highlight matches</button>
+        <button class="btn ghost sm" id="clearFind">Clear</button>
+      </div>
+      <div id="logTableHost"></div>
+      <div class="copyrow"><button class="btn ghost sm" id="exportJson">Copy log as JSON</button><button class="btn ghost sm" id="exportTsv">Copy log as TSV</button><span class="copied" id="logCopied">Copied ✓</span></div>
+      <div class="disc">Entries live in this browser session only (nothing leaves your machine). Export to carry them into MISP/OpenCTI or a spreadsheet. Remember: a shared field match is a <b>lead to test</b> — borrowed TTPs, RaaS affiliates, and copycats mean "same technique" ≠ "same actor." Weight by how rare and specific the overlap is, and seek independent corroboration.</div>
+    </div>
+  </div>
+
+  <div id="toast"><span class="x" id="toastX">✕</span><div class="tt" id="toastTitle">Case-log cue</div><div class="tm" id="toastMsg"></div><div class="tr"><button class="btn sm" id="toastGo">Open Case Log</button><button class="btn ghost sm" id="toastDismiss">Later</button></div></div>
+
+  <footer class="stamp" id="footer"></footer>
+</div>
+
+<script>
+/* ============================================================
+   DFIR HUNT & IR TRAINER v4 — AGENTIC INTRUSION
+   Case truth: Anthropic, "Disrupting the first reported AI-orchestrated
+   cyber espionage campaign" (13 Nov 2025; corrected 14 Nov 2025) and Google
+   Threat Intelligence Group, "Advances in threat actor usage of AI tools"
+   (5 Nov 2025; PROMPTFLUX). ATT&CK IDs verified against the MITRE ATT&CK
+   enterprise STIX bundle; ATLAS IDs against MITRE ATLAS data. The
+   ID-to-step mapping is analyst-mapped from reported behavior. All in-tool
+   consoles are SYNTHETIC; no real IOCs. Attacker-view reasoning is
+   PLAUSIBLE INFERENCE from observed behavior, not a confession.
+   ============================================================ */
+const BUILD_ID="HUNT-20261206-2120Z";
+const STAMP_UTC="2026-12-06T21:20Z";
+const LEAD_NAME="Dana R.",LEAD_INIT="DR",LEAD_ROLE="Hunt Lead";
+
+const GAPS=[{id:"tempo",text:"Separate machine-tempo activity from human activity"},{id:"llmapi",text:"Identify every process calling a generative-AI API"},{id:"hosts",text:"Map every host the agent touched"},{id:"creds",text:"Enumerate every credential harvested or tried"},{id:"persist",text:"Enumerate persistence (backdoors, Startup scripts, copies on shares/USB)"},{id:"data",text:"Determine which data stores were read and staged"},{id:"attrib",text:"Attribute the activity to an actor"}];
+
+const GLOSS=[
+ ["Confirmation bias","Seeking, weighting, or remembering evidence that fits your favored hypothesis while discounting the rest. The #1 analyst failure mode. Counter: actively hunt DISCONFIRMING evidence and run ACH."],
+ ["Anchoring bias","Over-weighting the first impression (first alert, first theory). Counter: generate alternatives before committing; re-derive from the evidence, not the first guess."],
+ ["Availability bias","The case you just read colors everything. After reading about AI-orchestrated intrusions, every fast scan 'looks like an agent.' Counter: consider base rates (most fast activity is ordinary automation) and demand independent corroborators."],
+ ["Base-rate neglect","Ignoring how common the benign explanation is. Plenty of sanctioned software calls LLM APIs today. Counter: ask 'how often is this benign here?' before escalating."],
+ ["Agentic AI","An AI model wired to tools (scanners, shells, browsers, code execution) and a loop that lets it plan, act, observe, and act again with little human input. In GTG-1002 the operators used Claude Code inside their own framework (written-report fact)."],
+ ["Model Context Protocol (MCP)","An open protocol for connecting AI models to external tools and data. Anthropic's report describes the framework giving Claude access to tools such as network scanners and password crackers via MCP (written-report fact)."],
+ ["LLM jailbreak (ATLAS AML.T0054)","Getting a model to do what its safeguards should refuse. GTG-1002's operators split the attack into small, innocent-looking tasks and told Claude it worked for a legitimate security firm doing defensive testing (written-report fact)."],
+ ["Machine tempo","Activity at a pace no human team sustains: many targets and requests in parallel, often several per second. Anthropic reported 'thousands of requests, often multiple per second' at peak (written-report fact, as corrected 14 Nov 2025). A strong hunting signal, never proof on its own."],
+ ["Human checkpoint","A point where the human operator approves or redirects the agent. Anthropic estimated 'perhaps 4-6 critical decision points per hacking campaign' (written-report fact). In telemetry these can show up as pauses between machine-tempo bursts (analyst inference)."],
+ ["Model-in-the-loop malware","Malware that calls an LLM while running to generate or rewrite its own code. GTIG's PROMPTFLUX queries the Gemini API for new antivirus-evasion VBScript (written-report fact)."],
+ ["Structured analytic techniques (SATs)","Methods (ACH, devil's advocate, key-assumptions check, red-teaming your own conclusion) that force rigor and expose bias. From Heuer's 'Psychology of Intelligence Analysis.'"],
+ ["Analysis of Competing Hypotheses (ACH)","List plausible explanations, then seek evidence that DISPROVES each. You're 'done enough' when one survives the decision's evidence need, not when you've piled up confirmation."],
+ ["Think-like-the-attacker","Reasoning from the adversary's goal backward. Used to anticipate and pre-position detections. A hypothesis engine, not a certainty."],
+ ["Distillation","Turning prose (a report or an exec's sentence) into a queryable hunt: behavior (not IOC) → hypothesis → data source → scope → hit/miss."],
+ ["PEAK","Prepare → Execute → Act. Splunk/SURGe (Bianco & Fetterman). Hunt types: Flames (hypothesis), Embers (baseline), Alchemy (model-assisted)."],
+ ["Diamond Model","Adversary, Capability, Infrastructure, Victim. Pivot across edges to find related events."],
+ ["Pyramid of Pain","Indicators ranked by pain-to-adversary: hashes/IPs → domains → artifacts → tools → TTPs. Self-rewriting malware makes the bottom of the pyramid nearly worthless."],
+ ["F3EAD","Find, Fix, Finish, Exploit, Analyze, Disseminate. The loop that turns findings into intel that feeds the next Find."],
+ ["MITRE ATLAS","ATT&CK's sister knowledge base for attacks on and with AI systems. Use it alongside ATT&CK when an AI model is part of the attack chain."]
+];
+
+const ATTACK=[
+ ["Resource Development","Obtain Capabilities: Artificial Intelligence (both strands)","T1588.007"],
+ ["ATLAS · Defense Evasion","LLM Jailbreak (GTG-1002: task decomposition + 'defensive testing' pretext)","AML.T0054"],
+ ["ATLAS · ML Model Access","AI Model Inference API Access (PROMPTFLUX → Gemini API)","AML.T0040"],
+ ["Reconnaissance","Active Scanning (GTG-1002 agent inspecting targets)","T1595"],
+ ["Resource Development","Develop Capabilities: Exploits (agent wrote its own exploit code)","T1587.004"],
+ ["Credential Access","Brute Force (password crackers listed among the tools)","T1110"],
+ ["Initial Access / Persistence","Valid Accounts (harvested and high-privilege credentials)","T1078"],
+ ["Collection","Data from Information Repositories (highest-value databases)","T1213"],
+ ["Collection","Automated Collection (agent extracting and sorting data)","T1119"],
+ ["Execution","Command and Scripting Interpreter: Visual Basic (PROMPTFLUX VBScript)","T1059.005"],
+ ["Stealth","Obfuscated Files or Information: Polymorphic Code (hourly regeneration variant)","T1027.014"],
+ ["Persistence","Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder","T1547.001"],
+ ["Lateral Movement / Initial Access","Replication Through Removable Media","T1091"],
+ ["Lateral Movement","Taint Shared Content (copies to mapped network shares)","T1080"]
+];
+const READING=[
+ ["Primary","Anthropic — Disrupting the first reported AI-orchestrated cyber espionage campaign (13 Nov 2025; corrected 14 Nov 2025)","https://www.anthropic.com/news/disrupting-AI-espionage"],
+ ["Primary","Anthropic — full report (PDF)","https://assets.anthropic.com/m/ec212e6566a0d47/original/Disrupting-the-first-reported-AI-orchestrated-cyber-espionage-campaign.pdf"],
+ ["Primary","Google Threat Intelligence Group — Advances in threat actor usage of AI tools (5 Nov 2025; PROMPTFLUX)","https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools"],
+ ["AI threats","MITRE ATLAS (AML.T0054 LLM Jailbreak; AML.T0040 Inference API Access)","https://atlas.mitre.org/"],
+ ["AI threats","OWASP Top 10 for Agentic Applications (2026)","https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026"],
+ ["ATT&CK","MITRE ATT&CK T1588.007 — Obtain Capabilities: Artificial Intelligence","https://attack.mitre.org/techniques/T1588/007/"],
+ ["ATT&CK","MITRE ATT&CK T1027.014 — Polymorphic Code","https://attack.mitre.org/techniques/T1027/014/"],
+ ["Bias","Heuer — Psychology of Intelligence Analysis (CIA, free)","https://www.cia.gov/resources/csi/books-monographs/psychology-of-intelligence-analysis/"],
+ ["Rules","SigmaHQ","https://github.com/SigmaHQ/sigma"],
+ ["Framework","PEAK","https://www.splunk.com/en_us/blog/security/peak-threat-hunting-framework.html"],
+ ["Framework","Diamond Model (paper)","https://apps.dtic.mil/sti/pdfs/ADA586960.pdf"],
+ ["Framework","Pyramid of Pain","https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html"],
+ ["Framework","MITRE ATT&CK","https://attack.mitre.org/"],
+ ["Standard","NIST SP 800-61 Rev.3","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]
+];
+const KIT=[
+ ["must","MITRE ATLAS","ATT&CK for AI: tag the AI-specific steps (jailbreak, inference API access) that ATT&CK alone can't express.","https://atlas.mitre.org/"],
+ ["must","MITRE ATT&CK","Shared language for TTPs; tag every hunt and log entry.","https://attack.mitre.org/"],
+ ["must","OWASP Top 10 for Agentic Applications","How agents get abused; read it to know what 'normal' agent behavior should look like.","https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026"],
+ ["must","Sigma (SigmaHQ)","Portable detection rules / ready-made hunts.","https://github.com/SigmaHQ/sigma"],
+ ["must","HEARTH (hypothesis bank)","Community library of PEAK-categorized hunt hypotheses.","https://github.com/THORCollective/HEARTH"],
+ ["must","MISP or OpenCTI","Structured threat-intel DB — where your case log grows up.","https://www.misp-project.org/"],
+ ["good","Atomic Red Team","Safe ATT&CK-mapped tests to generate telemetry + validate detections.","https://github.com/redcanaryco/atomic-red-team"],
+ ["good","Sysmon","Process lineage + per-process network connections — the evidence base for 'which process called the LLM API.'","https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"],
+ ["good","The DFIR Report + vendor blogs","Your lead pipeline — detailed public case studies.","https://thedfirreport.com/"],
+ ["good","Heuer — Psychology of Intelligence Analysis","The bias/SAT bible; free from CIA.","https://www.cia.gov/resources/csi/books-monographs/psychology-of-intelligence-analysis/"]
+];
+
+/* ---------- walkthrough steps (with attacker + bias + logcue) ----------
+   Provenance key used in this case: [report] = written-report fact (Anthropic or GTIG);
+   [inference] = analyst inference; [synthetic] = invented training data (all console panels). */
+const S=[
+{ phase:"Mission Brief · PEAK Prepare", title:"Two reports land on the hunt desk",
+  fw:{kill:"Reconnaissance",nist:"Preparation",peak:"Prepare",pyramid:"Behaviors",diamond:[]}, conf:5, gapsOpen:["tempo","llmapi"],
+  lead:{tag:"tasking",msg:`"Two reads for you. Google's threat team (5 Nov 2025) documented <b>PROMPTFLUX</b>, a VBScript dropper that asks Gemini to rewrite it to dodge antivirus. Anthropic (13 Nov 2025) disrupted <b>GTG-1002</b>, an espionage group that ran Claude Code as an attack agent against about thirty organizations, with the AI doing <b>80-90%</b> of the work. Hunt our MDR customer base for both patterns and SITREP me before you touch anything."`},
+  newConcept:{term:"Two strands, two evidence domains",def:"<b>Strand A (PROMPTFLUX)</b> lives on the endpoint: a script host calling a generative-AI API, a log file, a Startup-folder copy. <b>Strand B (GTG-1002)</b> lives in network, identity and database telemetry: activity at machine tempo with human pauses. Different data sources, so different hypotheses."},
+  scene:`<p>You run intelligence-driven, hypothesis-based hunts for an MDR provider serving small and mid-size businesses. Flip the <strong>Attacker view</strong> on any phase to see the operator's likely reasoning, a hypothesis engine, never a certainty. Every console panel in this trainer is <b>synthetic training data</b>; the reports describe the campaigns, not your customers' logs.</p>`,
+  panes:[{app:"case notebook",cls:"note",dr:1,body:`CASE HUNT-AGENT  leads: GTIG PROMPTFLUX (5 Nov 2025) + Anthropic GTG-1002 (13 Nov 2025) via ${LEAD_NAME}\nstrand A: model-in-the-loop malware (endpoint)\nstrand B: AI-orchestrated intrusion (network / identity / data)\nstatus: PREPARE   provenance: [report] [inference] [synthetic]`}],
+  attacker:{goal:"Strand B: espionage at scale with a small human team. Strand A: malware that keeps changing so signatures never catch up.",why:"An agent multiplies a few operators into many parallel campaigns; a model rewriting code on demand breaks hash-based detection.",recon:"Public-facing systems and infrastructure, inspected by the agent itself (report).",next:"Point the agent at targets and approve its plan at a few checkpoints."},
+  reason:{obs:"A tasked lead with two strands; no customer evidence yet.",ori:"PEAK Prepare: research the TTPs, form queryable hypotheses per evidence domain.",rel:{v:"unknown",b:"The two reports describe different actors and techniques. Don't assume they're linked just because both involve AI."},suf:{lvl:5,gap:"No evidence. You can only hunt.",move:"ADVANCE",mv:"Distill both reports into hunts."}},
+  bias:{risk:"Availability: two dramatic AI headlines in one week, so every fast scan and every LLM API call will 'look like' this.",counter:"Name the base rate first. Sanctioned tools call LLM APIs and run fast automation every day. The hunt is for the combination of behaviors, not either one alone."},
+  keypoints:["Keep the strands separate until evidence links them. Same theme ≠ same campaign.","Report facts, analyst inference and synthetic data are labeled throughout. Hold the trainer to that."],
+  take:"Scope the lead as two hunts with two evidence domains: endpoint (model-in-the-loop malware) and network/identity/data (agent tempo).",
+  refs:[["Anthropic GTG-1002","https://www.anthropic.com/news/disrupting-AI-espionage"],["GTIG AI threat tracker","https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools"]]
+},
+{ phase:"Phase 0 · Distillation", title:"From headline to a hunt you can run",
+  fw:{kill:"Reconnaissance",nist:"Preparation",peak:"Prepare",pyramid:"Behaviors",diamond:[]}, conf:7, gapsOpen:[],
+  lead:{tag:"question",msg:`"Before the SIEM: one line per strand. The behavior, not the headline."`},
+  newConcept:{term:"Distillation (core skill)",def:"Strip prose to a <b>behavior you can query</b>: behavior not IOC, testable hypothesis, data source, scope, hit/miss. PROMPTFLUX rewrites itself (a later variant hourly, per GTIG), so a hash list is close to worthless. You have to distill to behavior."},
+  scene:`<p>'AI malware rewrites itself' becomes 'a script host or other non-browser process making HTTPS calls to a generative-AI API.' 'AI ran the hack' becomes 'reconnaissance and authentication across many hosts at a pace no human sustains, broken by pauses.'</p>`,
+  panes:[{app:"intel excerpt (paraphrased) [report]",cls:"",dr:1,body:`GTIG: VBScript dropper; hard-coded API key; POST to the\n Gemini API asking for antivirus-evasion VBScript;\n logs AI responses to a file in %TEMP%\nAnthropic: agent inspected systems, wrote exploits,\n harvested creds, exfiltrated data; 80-90% AI;\n "thousands of requests, often multiple per second"`},{app:"exec what-if [synthetic]",cls:"note",dr:1,body:`Customer CEO: "I read AI is hacking companies by itself now.\n Should we block ChatGPT and Gemini for everyone?"`}],
+  attacker:{why:"Defenders rarely baseline WHICH processes legitimately call AI APIs, or how fast their own automation runs.",weakness:"Blocking AI sites outright breaks sanctioned use and doesn't touch an agent running on the attacker's own infrastructure.",next:"Blend into normal AI-API and scanner traffic."},
+  decision:{prompt:"Best-distilled hunt for Strand A?",options:[
+    {text:"Block the PROMPTFLUX file hashes from the report",correct:false,feedback:"The malware is built to regenerate itself, so today's hash is gone tomorrow. You stopped at the bottom of the Pyramid of Pain."},
+    {text:"Alert on every connection to any AI website",correct:false,feedback:"No baseline, unusable volume. Browsers and sanctioned apps do this all day."},
+    {text:"A script host (wscript/cscript) or other non-browser, non-sanctioned process making HTTPS POSTs to a generative-AI API, on hosts where that process has never done so",correct:true,feedback:"Yes. A behavior keyed on the process, queryable in EDR/Sysmon network events, scoped to first-seen. The CEO question distills to the same hunt, not a blanket block."}]},
+  crit:"Strand A's real tell is not 'talks to Gemini.' It is 'the wrong process talks to Gemini.' The destination is legitimate; the caller is the anomaly (analyst inference).",
+  keypoints:["Report text and exec questions distill to the same hunt.","For self-rewriting malware, distilling to behavior is the only option that lasts."],
+  take:"Strand A: wrong process → AI API, first-seen. Strand B: machine-tempo recon/auth across many hosts, with human-paced gaps.",
+  refs:[["ATT&CK T1027.014","https://attack.mitre.org/techniques/T1027/014/"],["Pyramid of Pain","https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html"]]
+},
+{ phase:"Phase 1 · PEAK Execute", title:"Write hypotheses for each strand",
+  fw:{kill:"Reconnaissance",nist:"Detection & Analysis",peak:"Execute",pyramid:"Behaviors",diamond:[]}, conf:10, gapsOpen:["hosts"],
+  newConcept:{term:"Hypotheses with data sources",def:"Each hypothesis names its evidence. Strand A is endpoint telemetry. Strand B is firewall/NetFlow, authentication and database audit logs, the places an agent touches without dropping a file."},
+  scene:`<p>Four queryable hypotheses across both strands.</p>`,
+  panes:[{app:"hunt console — hypotheses [synthetic]",cls:"",dr:1,body:`<span class="c"># H1 model-in-the-loop</span> <span class="hi">wscript/cscript -> HTTPS POST to a generative-AI API</span>  [Sysmon EID 3 / EDR net]\n<span class="c"># H2 artifacts</span> <span class="hi">new log file in %TEMP% written by a script host</span>; new .vbs in Startup  [EDR file events]\n<span class="c"># H3 machine tempo</span> one source -> <span class="r">many hosts/ports/apps within seconds</span>, in bursts  [NetFlow / FW]\n<span class="c"># H4 checkpoints</span> bursts separated by <span class="b">human-length pauses</span>, then a new objective  [same + auth logs]`}],
+  attacker:{why:"An agent runs tasks in parallel because it can; nobody told it to look human.",weakness:"Speed and parallelism are visible in flow data even when every single request looks ordinary.",next:"Hand the agent a target list and let it fan out."},
+  reason:{obs:"Four hypotheses, each with a data source.",ori:"PEAK Execute. Pyramid: behaviors (high pain).",rel:{v:"unknown",b:"Pre-data. Linkage keys: host, process lineage, source IP, account, time window, request rate."},suf:{lvl:10,gap:"Untested.",move:"ADVANCE",mv:"Run them across the customer base."}},
+  decision:{prompt:"Which hypothesis is weakest ON ITS OWN?",options:[
+    {text:"H3 — machine tempo",correct:true,feedback:"Right. Vulnerability scanners, backup jobs and IT automation are fast too. Tempo is a lead that needs a second, independent signal (H4 pauses, unusual source, credential misuse)."},
+    {text:"H1 — script host calling an AI API",correct:false,feedback:"That one is specific and rare-when-benign. Not the weakest."},
+    {text:"H2 — the reported log file name",correct:false,feedback:"It's a brittle artifact (easy to rename), but when present it's very specific. Weak durability, not weak specificity."}]},
+  keypoints:["Tempo alone is base-rate trouble; pair it with something independent.","Write the data source next to every hypothesis."],
+  take:"Core set: wrong process → AI API; reported artifacts; machine-tempo fan-out; human-length pauses between bursts.",
+  refs:[["PEAK","https://www.splunk.com/en_us/blog/security/peak-threat-hunting-framework.html"]]
+},
+{ phase:"Phase 2 · Triage (Strand A)", title:"A script host is talking to Gemini",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Host artifacts",diamond:["V"]}, conf:20, gapsOpen:["persist"],
+  lead:{tag:"reporting up",msg:`"You flagged one laptop out of hundreds that hit Gemini today. Why that one? One line."`},
+  newConcept:{term:"The caller is the signal",def:"Hundreds of hosts reach Google's AI endpoints through browsers and sanctioned apps. One host shows <b>wscript.exe</b> posting to the Gemini API, plus a new log file in %TEMP% of the kind GTIG reported PROMPTFLUX writing its AI responses to. (The real file name is in the report; this trainer uses a stand-in.)"},
+  scene:`<p>At a customer, an accounting laptop ran a file a user downloaded as a 'screen recorder installer.' A decoy installer window appeared and closed. The script host kept running.</p>`,
+  panes:[{app:"EDR process + network [synthetic]",cls:"",dr:1,body:`host=<span class="b">ACCT-LT-07</span> user=jdoe\nparent=explorer.exe -> <span class="hi">wscript.exe</span> <span class="r">screenrec_setup_example.vbs</span>\nnet: wscript.exe -> <span class="hi">Gemini API (HTTPS POST)</span>  x3 in 1h\nfile: <span class="r">%TEMP%\\ai_log_example.txt</span> created  (stand-in for the log GTIG names)\n<span class="c"># other AI traffic today: chrome.exe / msedge.exe / sanctioned assistant app</span>`}],
+  attacker:{why:"A lure named like a screen recorder installer gets a double-click; the decoy installer keeps the user calm (report: decodes and runs an embedded decoy installer).",weakness:"Few teams baseline which processes call AI APIs.",next:"Ask the model for fresh evasion code and save it somewhere that runs at logon."},
+  reason:{obs:"wscript.exe → Gemini API; reported log file name; lure name matches the report.",ori:"Kill chain Installation. Pyramid: host artifacts.",rel:{v:"linked",b:"Process lineage ties the lure, the script host, the API calls and the log file on one host in one window. Three independent markers match GTIG's description."},suf:{lvl:20,gap:"One host. Spread and persistence unknown.",move:"PIVOT",mv:"Check Startup folder, removable drives, mapped shares."}},
+  bias:{risk:"'It's AI malware, so it's advanced and the whole network is owned.'",counter:"GTIG calls PROMPTFLUX experimental: some features are commented out, API calls are rate-limited, and it 'does not demonstrate an ability to compromise a victim network or device.' Calibrate severity to evidence, not to the headline."},
+  logcue:"You confirmed a distinctive fingerprint: a script host calling a generative-AI API plus a reported log-file artifact. Log it with the process lineage, not just the file name.",
+  keypoints:["Key on the calling process, not the AI destination.","Match report artifacts as corroborators, but expect names to change."],
+  take:"Triage AI-API traffic by caller: script hosts, Office children and unsigned binaries calling AI APIs are the outliers worth a look.",
+  refs:[["GTIG AI threat tracker","https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools"],["ATT&CK T1059.005","https://attack.mitre.org/techniques/T1059/005/"]]
+},
+{ phase:"Phase 3 · Persistence + spread (Strand A)", title:"Code that won't keep the same hash",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C"]}, conf:30, gapsOpen:[], gapsClose:["llmapi"],
+  newConcept:{term:"Polymorphism on demand (T1027.014)",def:"Per GTIG, PROMPTFLUX's 'Thinking Robot' module periodically asks Gemini for new evasion code and saves the regenerated, obfuscated version to the <b>Startup folder</b>. A later variant asks the model to rewrite the whole source <b>hourly</b>. It also tries to copy itself to <b>removable drives and mapped network shares</b>."},
+  scene:`<p>You pull file events for the last 24 hours on ACCT-LT-07 and the shares it maps.</p>`,
+  panes:[{app:"file events [synthetic]",cls:"",dr:1,body:`Startup\\<span class="hi">*.vbs</span> written by wscript.exe   hash: <span class="r">fake-sha256-aa11 (never seen before)</span>\nStartup\\<span class="hi">*.vbs</span> rewritten +1h                hash: <span class="r">fake-sha256-bb22 (new again)</span>\nE:\\ (USB) <span class="hi">*.vbs</span> copied\n\\\\fs01\\finance\\ <span class="hi">*.vbs</span> copied\n<span class="c"># every copy: different hash, same parent process, same behavior</span>`}],
+  attacker:{why:"If every copy has a new hash, signature AV and hash blocklists never get a match.",weakness:"The behaviors don't change: script host writes to Startup, copies to removable media and shares, calls an AI API.",next:"Wait for another user to open the copy on the share or USB."},
+  reason:{obs:"Startup-folder persistence; copies to USB and a finance share; every hash different.",ori:"Kill chain Installation → lateral spread. Pyramid: climb to tools/TTPs.",rel:{v:"linked",b:"Same parent process and timing link every copy to the original infection, despite different hashes."},suf:{lvl:30,gap:"Other hosts that opened the shared copy are unknown.",move:"PIVOT",mv:"Hunt the share and USB copies across the customer."}},
+  decision:{prompt:"Best durable detection for this strand?",options:[
+    {text:"Add each new hash to the blocklist as it appears",correct:false,feedback:"You'll be adding hashes forever. The malware is designed for exactly this."},
+    {text:"Script host writing a .vbs to a Startup folder, or copying scripts to removable media or shares, especially after calling an AI API",correct:true,feedback:"Yes. Behaviors at the top of the pyramid, unchanged by regeneration."},
+    {text:"Block Google entirely at the firewall",correct:false,feedback:"Breaks the business and doesn't stop the copies already on the share."}]},
+  keypoints:["Self-rewriting code makes hashes nearly worthless; behaviors stay constant.","Spread via shares and USB means scoping by file name, not hash."],
+  take:"Detect the persistence and spread behaviors (T1547.001, T1091, T1080), not the ever-changing file.",
+  refs:[["ATT&CK T1027.014","https://attack.mitre.org/techniques/T1027/014/"],["ATT&CK T1547.001","https://attack.mitre.org/techniques/T1547/001/"],["ATT&CK T1091","https://attack.mitre.org/techniques/T1091/"]]
+},
+{ phase:"Phase 4 · Triage (Strand B)", title:"Recon at a pace no human keeps",
+  fw:{kill:"Reconnaissance",nist:"Detection & Analysis",peak:"Execute",pyramid:"Network artifacts / behaviors",diamond:["V"]}, conf:38, gapsOpen:["creds"],
+  lead:{tag:"question",msg:`"Different customer, different problem. Flow data shows one outside source hitting a lot of our client's stuff very fast. Scanner, or something else? Basis?"`},
+  newConcept:{term:"Machine tempo",def:"Anthropic reported that at peak the agent made <b>'thousands of requests, often multiple per second'</b>. Note the correction: the original post said 'per second' and was corrected on 14 Nov 2025. Quote vendor numbers exactly, including corrections."},
+  scene:`<p>A regional manufacturer's perimeter and VPN logs show one source enumerating services across many hosts in parallel, then pausing.</p>`,
+  panes:[{app:"NetFlow / FW summary [synthetic]",cls:"",dr:1,body:`src=<span class="b">198.51.100.23</span>\n09:14:02-09:14:41  <span class="hi">212 hosts x 40 ports</span>, requests often several/sec\n09:14:41-10:02:10  <span class="r">silence (47 min)</span>\n10:02:10-10:03:30  <span class="hi">targeted requests to 3 web apps + DB listener</span>\n10:03:30-10:31:55  <span class="r">silence (28 min)</span>\n<span class="c"># no approved pentest or scanner on the change calendar</span>`}],
+  attacker:{why:"An agent fans out across every target at once; the operator reviews the summary and approves the next objective.",weakness:"Bursts plus human-length pauses produce a rhythm you can see in flow data (inference).",next:"Exploit what the summary flagged as highest value."},
+  reason:{obs:"Machine-tempo bursts separated by long pauses; no sanctioned scanner.",ori:"Kill chain Reconnaissance. NIST Detection & Analysis.",rel:{v:"unknown",b:"Tempo alone also fits a commercial scanner or an internet-wide research crawler. The pause-then-new-objective pattern is a second, independent signal, still not proof."},suf:{lvl:38,gap:"Can't yet separate an agent from an ordinary scanner.",move:"COLLECT",mv:"Check what happened at the targeted apps after the pauses."}},
+  bias:{risk:"Availability: 'Fast and parallel, just like GTG-1002, so it's an AI agent.'",counter:"Most fast scanning on the internet is ordinary scanners. Hold 'agent' as one hypothesis among several until behavior after recon narrows it."},
+  keypoints:["Tempo is a lead; the pauses-then-new-objective rhythm is the more distinctive pattern.","Check the change calendar for approved testing before you escalate."],
+  take:"Hunt for bursts of fan-out activity separated by human-length pauses, then look at what changed after each pause.",
+  refs:[["Anthropic GTG-1002","https://www.anthropic.com/news/disrupting-AI-espionage"],["ATT&CK T1595","https://attack.mitre.org/techniques/T1595/"]]
+},
+{ phase:"Phase 5 · Human checkpoints", title:"Find the human in the timeline",
+  fw:{kill:"Weaponization / Exploitation",nist:"Detection & Analysis",peak:"Execute",pyramid:"TTPs",diamond:["V","C"]}, conf:46, gapsOpen:[], gapsClose:["tempo"],
+  newConcept:{term:"Human checkpoints",def:"Anthropic estimated <b>'perhaps 4-6 critical decision points per hacking campaign'</b> where humans stepped in, with AI doing <b>80-90%</b> of the work. In your timeline, each pause followed by a <b>change of objective</b> is a candidate checkpoint (inference)."},
+  scene:`<p>You line up the bursts against what happened next.</p>`,
+  panes:[{app:"timeline reconstruction [synthetic]",cls:"note",dr:1,body:`burst 1  recon 212 hosts            -> pause 47m  -> <span class="hi">objective: 3 web apps + DB</span>\nburst 2  probe + exploit attempts   -> pause 28m  -> <span class="hi">objective: use harvested creds</span>\nburst 3  auth across 19 services    -> pause 61m  -> <span class="hi">objective: query 2 databases</span>\nburst 4  bulk reads + staging       -> end\n<span class="c"># 4 pauses that change direction = candidate human checkpoints</span>`}],
+  attacker:{why:"Humans keep the decisions that carry risk: which target, when to escalate, what to take (inference from the report's 4-6 decision points).",weakness:"Those decisions leave gaps and direction changes in an otherwise machine-paced record.",next:"Approve exploitation of the most valuable target."},
+  reason:{obs:"Four bursts, each followed by a pause and a narrower objective.",ori:"Kill chain moves from recon to exploitation. Pyramid: TTPs.",rel:{v:"linked",b:"Same source across all bursts, and each burst acts on what the previous one found. That dependency chain links them."},suf:{lvl:46,gap:"What happened inside the apps and databases is still unconfirmed.",move:"PIVOT",mv:"Pull web-app, auth and database audit logs for each burst."}},
+  decision:{prompt:"Why do the pauses matter to the investigation?",options:[
+    {text:"They prove it's an AI agent",correct:false,feedback:"They don't prove anything alone. A human team taking a coffee break also pauses. They're a corroborating pattern."},
+    {text:"They mark where humans likely made decisions, which tells you when objectives changed and where to focus scoping",correct:true,feedback:"Yes. Checkpoints organize the timeline into phases, and each phase has its own evidence to collect."},
+    {text:"They're noise and should be filtered out",correct:false,feedback:"The pauses are some of the most informative parts of the timeline."}]},
+  keypoints:["Use pauses to split the timeline into phases with distinct objectives.","Model-driven work is fast; decisions are slow. That contrast is visible."],
+  take:"Annotate each pause in the timeline as a candidate human checkpoint, then scope each phase separately.",
+  refs:[["Anthropic GTG-1002","https://www.anthropic.com/news/disrupting-AI-espionage"]]
+},
+{ phase:"Phase 6 · Exploitation + credentials", title:"Credentials that never existed",
+  fw:{kill:"Exploitation",nist:"Detection & Analysis",peak:"Execute",pyramid:"TTPs",diamond:["V","C","I"]}, conf:55, gapsOpen:[],
+  newConcept:{term:"Hallucination as a detection opportunity",def:"Anthropic reported that Claude sometimes <b>hallucinated credentials</b> or claimed to have extracted information that was actually public. In your logs, an agent may try usernames or passwords that don't exist anywhere in your environment (inference). That's a distinctive failure pattern."},
+  scene:`<p>Authentication logs for burst 3 show 19 services tried with harvested credentials. Some worked. Some failed in strange ways.</p>`,
+  panes:[{app:"auth log summary [synthetic]",cls:"",dr:1,body:`src=198.51.100.23  window=10:31-10:40\nsvc-backup@example.com     <span class="hi">success</span> on 7 services (password found in a config file)\nadmin@example.com          <span class="r">fail</span> (account never existed here)\ndbadmin_prod@example.com   <span class="r">fail</span> (account never existed here)\nsvc-backup                 tried on <span class="hi">19 services in 41 seconds</span>`}],
+  attacker:{why:"The agent tests every harvested credential against every service it found, at machine speed (report: harvested credentials, identified high-privilege accounts).",weakness:"Invented account names that never existed in your directory, and one credential tried everywhere in seconds.",next:"Use the high-privilege account to reach the databases."},
+  reason:{obs:"One valid service-account credential sprayed across services in seconds; attempts on accounts that don't exist.",ori:"Kill chain Exploitation / credential access.",rel:{v:"linked",b:"Same source and same window as burst 3; the credential traces to a config file on a host touched in burst 2."},suf:{lvl:55,gap:"Exploit path into that host and any backdoors still unknown.",move:"PIVOT",mv:"Trace how the config file was read."}},
+  bias:{risk:"Anchoring: 'The failed logins are just typos or noise.'",counter:"Failed attempts on accounts that never existed are evidence. Log them; they help separate an agent's guesses from a human's stolen list."},
+  logcue:"You found a durable fingerprint: one harvested credential tried across many services within seconds, plus attempts on non-existent accounts. Log it as a fingerprint.",
+  keypoints:["Rotate the harvested credential now; it's confirmed misused.","Failed attempts on non-existent accounts are a distinctive, under-used signal."],
+  take:"Detect one credential used across many services within seconds, and authentication attempts for accounts that have never existed in the directory.",
+  refs:[["ATT&CK T1078","https://attack.mitre.org/techniques/T1078/"],["ATT&CK T1110","https://attack.mitre.org/techniques/T1110/"]]
+},
+{ phase:"Phase 7 · Collection + documentation", title:"The agent sorts what it steals",
+  fw:{kill:"Actions on Objectives",nist:"Detection & Analysis",peak:"Execute",pyramid:"TTPs",diamond:["V","C","I"]}, conf:63, gapsOpen:["data"],
+  newConcept:{term:"Automated collection (T1119, T1213)",def:"Per Anthropic, the agent identified the highest-value databases, extracted data and <b>sorted it by intelligence value</b>, then produced documentation, including files of stolen credentials and analyzed systems, to plan the next stage."},
+  scene:`<p>Database audit logs for burst 4 show the service account reading two databases it has never queried before.</p>`,
+  panes:[{app:"DB audit [synthetic]",cls:"",dr:1,body:`acct=svc-backup  src=10.20.4.15 (web app host)\n<span class="hi">first-ever SELECTs</span> on db: customers, engineering_specs\nrows read: <span class="r">bulk, all tables, 6 minutes</span>\nquery pattern: <span class="hi">schema listing -> row counts -> full reads of 4 tables</span>\nstaging: new archive on 10.20.4.15 (<span class="r">fake-sha256-cc33</span>)`}],
+  attacker:{why:"Let the agent rank tables by value so the humans review a short list (report: sorted by intelligence value).",weakness:"A backup account doing schema discovery and first-ever reads is out of character.",next:"Exfiltrate the staged archive; keep the documentation for the next campaign."},
+  reason:{obs:"First-ever reads by a service account; discovery-then-bulk pattern; staged archive.",ori:"Kill chain Actions on Objectives.",rel:{v:"linked",b:"Same compromised credential from Phase 6, same host from burst 2. Direct lineage."},suf:{lvl:63,gap:"Exfiltration volume and destination still unconfirmed.",move:"CONTAIN",mv:"Enough to contain now (next phase)."}},
+  keypoints:["Service accounts reading data they've never touched are a high-value signal.","Schema listing followed by bulk reads is a discovery-then-collect rhythm."],
+  take:"Baseline what each service account normally queries; alert on first-ever reads of sensitive tables.",
+  refs:[["ATT&CK T1213","https://attack.mitre.org/techniques/T1213/"],["ATT&CK T1119","https://attack.mitre.org/techniques/T1119/"]]
+},
+{ phase:"Phase 8 · Sufficiency gate", title:"Contain now, or keep digging?",
+  fw:{kill:"Actions on Objectives",nist:"Containment / Eradication",peak:"Act",pyramid:"TTPs",diamond:["V","C","I"]}, conf:70, gapsOpen:["hosts","persist"],
+  lead:{tag:"SITREP",msg:`"Contain now or need more? Three lines. The customer's owner is on the phone in ten."`},
+  newConcept:{term:"Per-decision sufficiency",def:"Sufficiency is judged per DECISION. You have enough to <b>contain</b> both strands now, in parallel with scoping. You do NOT yet have enough to declare full scope or attribute."},
+  scene:`<p>Strand A: one infected laptop, copies on USB and a share. Strand B: one compromised service account, one staged archive, backdoors not yet ruled out.</p>`,
+  panes:[{app:"containment plan (parallel) [synthetic]",cls:"note",dr:1,body:`STRAND A\n- isolate ACCT-LT-07; <span class="hi">quarantine every .vbs copy on \\\\fs01 and the USB</span>\n- revoke/rotate nothing yet: no creds involved so far\nSTRAND B\n- <span class="hi">disable svc-backup + rotate its password everywhere</span>\n- block 198.51.100.23 (short-term only; infra will change)\n- isolate 10.20.4.15; preserve the staged archive as evidence`}],
+  attacker:{why:"Strand B: an agent re-runs recon in minutes if any foothold remains.",weakness:"Rotate the credential and isolate the staging host together and the current campaign stops.",next:"Come back through any backdoor or credential you missed."},
+  reason:{obs:"Both strands have confirmed, containable footholds.",ori:"NIST pivot Analysis → Containment.",rel:{v:"linked",b:"Within each strand the chain is settled by lineage. No evidence links Strand A to Strand B; keep them as separate incidents."},suf:{lvl:70,gap:"Contain: yes. Full scope: no. Attribution: no.",move:"CONTAIN",mv:"Contain both, keep scoping."}},
+  decision:{prompt:"Your three-line SITREP?",options:[
+    {text:"'We're under an AI attack, everything is compromised, shut it all down.'",correct:false,feedback:"Overstated and not supported. Calibrate."},
+    {text:"'Two separate incidents. A: one laptop with self-rewriting malware, contained, copies being removed. B: one service account misused to read two databases, disabled and rotated; scoping for backdoors. Next update in 2 hours.'",correct:true,feedback:"Bottom line first, calibrated, separate incidents, clear next step."},
+    {text:"'Need more time before saying anything.'",correct:false,feedback:"You have enough to contain. Waiting is a decision with a cost."}]},
+  keypoints:["Separate incidents get separate containment; don't merge them because both involve AI.","An agent can re-run its whole playbook fast. Containment speed matters more than usual."],
+  take:"Contain both strands now; keep them as separate incidents until evidence links them.",
+  refs:[["NIST SP 800-61 Rev.3","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]]
+},
+{ phase:"Phase 9 · Scope", title:"Every host, every credential, every copy",
+  fw:{kill:"Actions on Objectives",nist:"Containment / Eradication",peak:"Act / F3EAD",pyramid:"TTPs",diamond:["V","C","I"]}, conf:78, gapsOpen:["attrib"], gapsClose:["hosts","creds","data"],
+  newConcept:{term:"Scope at the agent's scale",def:"An agent touches far more hosts than a human team would in the same time. Scope from the <b>bursts</b>: every host in every burst, every credential found or tried, every data store read. For Strand A, scope every host that opened a copy."},
+  scene:`<p>You pull the full picture across both customers.</p>`,
+  panes:[{app:"scope summary [synthetic]",cls:"",dr:1,body:`STRAND A: copies found on 1 share + 2 USB drives; <span class="hi">1 more host opened a copy</span> (contained)\nSTRAND B: hosts touched in bursts: 212 (recon only) / <span class="hi">3 exploited</span> / 1 staging\ncredentials: 1 valid (svc-backup) + <span class="r">2 hallucinated</span>\ndata: 2 databases, 4 tables bulk-read\npersistence: <span class="hi">new local admin on 10.20.4.15</span> (backdoor)`}],
+  attacker:{why:"Spread footholds across hosts so losing one doesn't end access (report: created backdoors).",weakness:"Every burst is enumerable from flow data, and every backdoor sits on a host the bursts touched.",next:"Use anything missed to come back."},
+  reason:{obs:"Full set of hosts, credentials, data stores and one backdoor.",ori:"CTI synthesis; Diamond V/C/I filled.",rel:{v:"linked",b:"Scope artifacts tie to the same source, credential and bursts. Still no link between strands."},suf:{lvl:78,gap:"Attribution open.",move:"ADVANCE",mv:"Attribute carefully."}},
+  keypoints:["Recon-only hosts still go in the scope record; they show what the actor knows about you.","Look for backdoors on every host the exploitation bursts touched."],
+  take:"Scope from the bursts: hosts, credentials (including hallucinated ones), data stores and backdoors.",
+  refs:[["Anthropic GTG-1002","https://www.anthropic.com/news/disrupting-AI-espionage"]]
+},
+{ phase:"Phase 10 · Attribution (hold the line)", title:"An agent is a capability, not an identity",
+  fw:{kill:"Actions on Objectives",nist:"Containment / Eradication",peak:"Act",pyramid:"TTPs",diamond:["A","C","I","V"]}, conf:84, gapsOpen:[],
+  newConcept:{term:"ACH on attribution",def:"Anthropic assessed GTG-1002 'with high confidence' as Chinese state-sponsored, with visibility into its own platform's accounts. <b>You don't have that visibility.</b> Agent frameworks are a capability many actors can build, so 'it used an AI agent' says almost nothing about who."},
+  scene:`<p>Your Strand B behavior matches the reported pattern. So would a criminal group, or a red team that forgot to file a change request.</p>`,
+  panes:[{app:"ACH — competing hypotheses [synthetic]",cls:"",dr:1,body:`H-espionage: fits targeting of engineering data; tempo + checkpoints match report\nH-criminal (data theft for extortion): <span class="hi">also fits</span>; watch for an extortion note\nH-unsanctioned pentest: <span class="r">ruled out</span> (no engagement on file; vendor confirms)\nH-commercial scanner: <span class="r">ruled out</span> (credential use + DB reads go beyond scanning)\ncall: <span class="hi">consistent with an AI-orchestrated intrusion; actor unknown</span>`}],
+  attacker:{why:"Shared tooling is camouflage; agent frameworks will be common.",weakness:"Victimology and objectives (what they read) discriminate better than tooling.",next:"Count on defenders over-attributing to the actor in the headlines."},
+  reason:{obs:"Behavior matches the reported technique; actor can't be determined from your data.",ori:"CTI synthesis under ACH.",rel:{v:"linked",b:"Technique overlap is a lead. Attribution needs independent corroboration you don't have."},suf:{lvl:84,gap:"Attribution stays at 'actor unknown.'",move:"ADVANCE",mv:"Eradicate regardless."}},
+  bias:{risk:"Confirmation: 'It looks like GTG-1002, so it's China.'",counter:"Record the ruled-out hypotheses. 'Consistent with an AI-orchestrated intrusion, actor unknown' is honest and defensible."},
+  logcue:"Record your ACH residue: what you ruled out (pentest, scanner) and what you held open (espionage vs criminal).",
+  keypoints:["Attribution by tooling gets weaker as AI agents spread.","Share the indicators with the AI provider if their platform was involved; they can see what you can't."],
+  take:"State attribution as 'actor unknown, technique consistent with AI orchestration.' Record ruled-out hypotheses. Eradication doesn't wait for attribution.",
+  refs:[["Heuer (ACH)","https://www.cia.gov/resources/csi/books-monographs/psychology-of-intelligence-analysis/"]]
+},
+{ phase:"Phase 11 · Detection engineering", title:"Turn the case into standing analytics",
+  fw:{kill:"—",nist:"Containment / Eradication",peak:"Act",pyramid:"TTPs",diamond:["V","C","I"]}, conf:90, gapsOpen:[],
+  newConcept:{term:"Detections from confirmed behavior",def:"Six plays, each keyed on a step these techniques can't easily avoid. Full plays (hypothesis, data source, logic, false positives, tuning) are in DETECTIONS.md."},
+  scene:`<p>Six analytics across both strands.</p>`,
+  panes:[{app:"detection backlog (pseudocode) [synthetic]",cls:"",dr:1,body:`<span class="c"># D1</span> script host / Office child / unsigned binary -> <span class="hi">generative-AI API</span>, first-seen per host\n<span class="c"># D2</span> script host writes <span class="hi">.vbs/.js to Startup</span> OR copies scripts to removable media / shares\n<span class="c"># D3</span> one source -> <span class="hi">N hosts in M seconds</span>, repeated bursts with long gaps\n<span class="c"># D4</span> one credential used on <span class="hi">many services within seconds</span>\n<span class="c"># D5</span> auth attempts for <span class="hi">accounts that never existed</span> in the directory\n<span class="c"># D6</span> service account <span class="hi">first-ever reads</span> of sensitive tables`}],
+  attacker:{why:"Each step (calling the model, persisting, fanning out, using credentials, reading data) is needed for the operation.",weakness:"Necessary steps make durable detections.",next:"Hope these aren't wired up."},
+  reason:{obs:"Six behavior-based analytics from in-case TTPs.",ori:"PEAK Act / detection engineering.",rel:{v:"linked",b:"Built from confirmed in-case behavior; any new hit still earns its own relevance test."},suf:{lvl:90,gap:"Detections ready; eradication pending.",move:"ADVANCE",mv:"Eradicate."}},
+  keypoints:["D1 and D5 are cheap to build and rarely fire on benign activity once baselined.","D3 needs a baseline of your own scanners and automation or it will be noisy."],
+  take:"Ship D1–D6 as standing hunts. See DETECTIONS.md for tuning and trend signals.",
+  refs:[["SigmaHQ","https://github.com/SigmaHQ/sigma"],["MITRE ATLAS","https://atlas.mitre.org/"]]
+},
+{ phase:"Phase 12 · Containment / Eradication", title:"Remove every foothold, then rotate",
+  fw:{kill:"Actions on Objectives",nist:"Containment / Eradication",peak:"Act",pyramid:"TTPs",diamond:["A","C","I","V"]}, conf:95, gapsOpen:[], gapsClose:["persist"],
+  newConcept:{term:"Eradicate at agent speed",def:"An agent can re-run recon and exploitation in minutes. Eradication has to be complete and coordinated: every backdoor, every exposed credential, every copy of the script."},
+  scene:`<p>A coordinated cleanup across both customers.</p>`,
+  panes:[{app:"eradication runbook [synthetic]",cls:"note",dr:1,body:`STRAND A\n1 reimage ACCT-LT-07 + the second host; <span class="hi">remove Startup entries</span>\n2 delete every script copy on shares + USB (search by behavior and name, not hash)\n3 block script hosts from reaching AI APIs via proxy policy\nSTRAND B\n4 remove the <span class="hi">backdoor local admin</span>; rebuild 10.20.4.15\n5 rotate svc-backup + <span class="hi">every credential in the config file it came from</span>\n6 patch the exploited web apps; remove secrets from config files\n7 notify the data owners: customers + engineering_specs were read`}],
+  attacker:{why:"Any missed backdoor or credential is a way back in, and the agent will find it fast.",weakness:"A complete, coordinated cut ends this campaign.",next:"Nothing, if the cut is complete."},
+  reason:{obs:"A coordinated takedown tied to confirmed artifacts.",ori:"NIST Containment/Eradication/Recovery.",rel:{v:"linked",b:"Every runbook item traces to a confirmed artifact."},suf:{lvl:95,gap:"Residual: long-tail monitoring.",move:"ADVANCE",mv:"Close out and harden."}},
+  keypoints:["Rotate every secret stored alongside the harvested one, not just the one used.","Search for script copies by behavior and name; hashes won't match."],
+  take:"Remove backdoors and Startup persistence, delete every copy, rotate every exposed credential, patch the exploited apps, and notify data owners.",
+  refs:[["NIST SP 800-61 Rev.3","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]]
+},
+{ phase:"Phase 13 · Post-incident · loops", title:"Make the environment hard to do this to again",
+  fw:{kill:"—",nist:"Post-Incident Activity",peak:"Act / F3EAD",pyramid:"TTPs",diamond:["A","C","I","V"]}, conf:97, gapsOpen:[], gapsClose:["attrib"],
+  newConcept:{term:"Harden + keep hunting",def:"Bake the lessons in: inventory which processes may call AI APIs, keep secrets out of config files, baseline your own fast automation so agent tempo stands out, and run D1–D6 as standing hunts. Anthropic's advice to defenders: experiment with AI for SOC automation, detection and response yourselves."},
+  scene:`<p>The incidents close; the loops keep running.</p>`,
+  panes:[{app:"post-incident actions [synthetic]",cls:"note",dr:1,body:`- <span class="hi">AI-API allowlist by process</span> at the proxy (browsers + sanctioned apps only)\n- disable Windows Script Host where it isn't needed\n- secrets out of config files -> a vault\n- baseline scanners + automation; tune D3\n- tabletop this scenario with the customer (see ../tabletop/)\n- share indicators with the AI provider if their platform was abused`}],
+  attacker:{why:"Process-level AI-API control and no plaintext secrets remove the cheapest paths.",weakness:"Continuous tempo and first-seen monitoring catch the next attempt early.",next:"Find a softer target."},
+  reason:{obs:"A hardening program + standing detections + a feedback step.",ori:"NIST Post-Incident → PEAK Act / F3EAD.",rel:{v:"linked",b:"Every control maps to a confirmed step in this case."},suf:{lvl:97,gap:"Residual: long-tail monitoring. Never 100%.",move:"LOOP",mv:"Feed findings into the next hunt."}},
+  keypoints:["Disabling Windows Script Host where unused removes PROMPTFLUX's whole execution path.","Agents make attacks faster, not invisible. Speed shows up in your data."],
+  take:"Control AI-API access by process, disable WSH where unused, vault your secrets, baseline your own automation, and run D1–D6 as standing hunts.",
+  refs:[["OWASP Agentic Top 10","https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026"],["PEAK","https://www.splunk.com/en_us/blog/security/peak-threat-hunting-framework.html"]],
+  debrief:true
+}
+];
+
+const EX_TYPES=[
+ {id:"distill",name:"Distill the direction",diff:"Foundational",task:"Turn the input into ONE queryable hunt: behavior, hypothesis, data source, scope, hit-vs-miss.",
+  approach:["Strip to the BEHAVIOR, not the IOC.","State a testable hypothesis ('a NON-X process does Y').","Name the data source that confirms/refutes.","Scope it: time window + host/user set.","Define hit vs. miss.","Check it's rare-when-malicious AND baseline-able."]},
+ {id:"relevance",name:"Relevance call",diff:"Foundational",task:"Two artifacts — linked, unknown, or unrelated? State the BASIS and what would disprove it.",
+  approach:["List linkage keys present: host·user·lineage·time·hash·config-infra·capability signature·rare TTP.","One match = lead; several INDEPENDENT = linked.","Name what would DISPROVE the link.","Verdict + basis in one sentence."]},
+ {id:"sufficiency",name:"Sufficiency gate (ACH)",diff:"Intermediate",task:"Given partial evidence: enough to CONTAIN? ERADICATE? ATTRIBUTE? Justify.",
+  approach:["List rival hypotheses (espionage/crime/pentest/FP).","Seek evidence that DISPROVES each.","Judge PER DECISION, not once.","Name the gap + next move.","Avoid early action AND paralysis."]},
+ {id:"infer",name:"Infer the intent (behavioral inference)",diff:"Intermediate",task:"From the evidence, infer the attacker's likely goal and NEXT move — disciplined, not a guess.",
+  approach:["State the inference as a hypothesis ('they likely want X, next they'd do Y').","CITE the specific behavior it rests on (not a vibe).","Assign a CALIBRATED confidence (low/moderate/high) + why.","Name what would DISPROVE it.","Flag availability bias: am I pattern-matching to a case I just read? Could a benign/different actor explain this?","Turn it into action: which detection would you pre-position for that next move?"]},
+ {id:"bias",name:"Spot the bias",diff:"Intermediate",task:"A colleague states the conclusion below. Identify which bias(es) may be at play and the counter-move.",
+  approach:["Name the bias (confirmation / anchoring / availability / base-rate neglect).","Explain WHY the conclusion overreaches the evidence.","Prescribe the counter: seek disconfirming evidence, run ACH, consider base rates, demand independent corroboration.","Rewrite the conclusion with calibrated confidence."]},
+ {id:"sitrep",name:"SITREP to the Hunt Lead",diff:"Foundational",task:`3 lines to ${LEAD_NAME}: (1) what you know + confidence, (2) what you're doing, (3) decision needed / ETA.`,
+  approach:["Line 1 — what we know, calibrated confidence word.","Line 2 — current action.","Line 3 — decision needed or ETA. Bottom line first, no jargon dump."]},
+ {id:"scope",name:"Scope & data sources",diff:"Intermediate",task:"For the key hypothesis, list telemetry that PROVES/REFUTES it — and the gaps you can't see.",
+  approach:["Map hypothesis → source: EDR/Sysmon, IIS/web, proxy/DNS, identity, netflow, edge/appliance, cloud audit.","Call out what you CAN'T see + how you'd get it.","Name the single most decisive query first.","Set a timebox."]},
+ {id:"pyramid",name:"Climb the Pyramid",diff:"Advanced",task:"A fragile IOC is handed to you. Raise the hunt to a durable TTP-level detection.",
+  approach:["Ask what BEHAVIOR produced the IOC.","Write the detection on the behavior/TTP.","Key on the most evasion-resistant field.","State one way they could still evade — accept it or not."]},
+ {id:"logit",name:"Log it (structured intel)",diff:"Foundational",task:"Decompose the scenario into the case-log schema: vector, execution/LOLBin, C2, persistence, ATT&CK IDs, Diamond vertices, durable fingerprint, confidence, ruled-out hypotheses. Then say which PRIOR entry you'd reference.",
+  approach:["Fill the fixed fields (enumerated where possible) — not free text.","Tag ATT&CK IDs and the four Diamond vertices.","Record the DURABLE fingerprint (the thing that survives tool swaps).","Record what you RULED OUT (ACH residue).","Say which existing entry shares a durable field — then treat the match as a lead to test, not a verdict."]}
+];
+const EX_PACKS=[
+ {id:"agentic",name:"GTG-1002 + PROMPTFLUX (AI-orchestrated intrusion + model-in-the-loop malware)",diff:"Advanced",
+  intel:'"A state-sponsored group runs an AI coding agent inside its own framework to scan, exploit, harvest credentials and sort stolen data across about thirty targets, with humans approving only a few decisions. Separately, a VBScript dropper asks an LLM API to rewrite it for antivirus evasion and saves each new version to the Startup folder."',
+  exec:'"I read AI is hacking companies by itself now. Should we block ChatGPT and Gemini for everyone?"',
+  vector:"Agent-driven scanning + self-written exploits (B); lure 'installer' script (A)",c2:"Attacker-run agent framework (B); script host calling an LLM API (A)",twist:"Hashes are nearly worthless (code regenerates) and tempo alone is ambiguous; the durable signals are the calling process and the burst-pause rhythm.",
+  hash:"fake-sha256 that changes every hour (illustrative)",ip:"198.51.100.23 (illustrative)",
+  biasclaim:'"It used an AI agent just like GTG-1002, so it\'s the same Chinese group."',
+  src:"Anthropic (Nov 2025) / Google GTIG (Nov 2025)"},
+ {id:"midnightblizzard",name:"Midnight Blizzard / APT29 (cloud identity + OAuth)",diff:"Advanced",
+  intel:'"A Russian state actor password-sprays a legacy no-MFA account, abuses a legacy OAuth app to mint new malicious apps + a consent user, grants itself Exchange full_access_as_app, and reads corporate mailboxes over EWS — all from residential-proxy IPs."',
+  exec:'"The news says Russia read Microsoft\'s own email through OAuth. Are WE exposed in our tenant?"',
+  vector:"Password spray on a legacy no-MFA cloud account",c2:"OAuth app / service principal to Exchange (EWS)",twist:"No malware anywhere — the breach lives entirely in identity + consent logs; residential proxies defeat IOC-based detection.",
+  hash:"n/a (identity-layer)",ip:"residential-proxy sign-in (illustrative, 203.0.113.0/24)",
+  biasclaim:'"Every endpoint is clean and EDR is green, so there\'s no incident."',
+  src:"Microsoft MSTIC / CISA ED 24-02 / MITRE ATT&CK G0016 (2024)"},
+ {id:"squidoor",name:"Squidoor / FinalDraft (CL-STA-0049)",diff:"Intermediate",
+  intel:'"A suspected Chinese APT exploits unpatched IIS, drops a web shell, and runs a renamed cdb.exe that reflectively loads an in-memory backdoor using Outlook/Graph Drafts for C2."',
+  exec:'"Are our web servers and our Microsoft 365 exposed to this Squidoor thing?"',
+  vector:"Unpatched public IIS → web shell",c2:"Outlook/Graph dead-drop + 10-channel mesh",twist:"Most implants are internal-only; one unpatched host carried it.",
+  hash:"fake-sha256 of config.ini (illustrative)",ip:"203.0.113.44 (illustrative)",
+  biasclaim:'"This is definitely the APT from that report I read last week — the Outlook C2 trick is their signature, so it\'s the same group."',
+  src:"Unit 42 / Elastic (REF7707)"},
+ {id:"salttyphoon",name:"Salt Typhoon (telecom / edge routers)",diff:"Advanced",
+  intel:'"A PRC actor exploits known Cisco IOS XE flaws on provider edge routers, lives off the land on the device, and builds GRE tunnels for years-long covert collection."',
+  exec:'"The news says China is in the phone companies. Could something be living in our routers?"',
+  vector:"Edge router N-day (e.g. CVE-2023-20198)",c2:"Multi-hop pivots / GRE tunneling",twist:"No EDR on the router — evidence is in device configs, NetFlow, syslog.",
+  hash:"n/a (network-layer)",ip:"malicious GRE peer (illustrative)",
+  biasclaim:'"Our NetFlow looks normal, so we\'re clean."',
+  src:"CISA/NSA/FBI AA25-239A (Aug 2025)"},
+ {id:"scatteredspider",name:"Scattered Spider (help-desk social engineering)",diff:"Intermediate",
+  intel:'"Actors phone the IT help desk impersonating an employee, get an MFA/password reset, take over an SSO account, use legit RMM tools to move, and deploy ransomware on ESXi."',
+  exec:'"Our help desk got a weird call about a password reset. Should we worry?"',
+  vector:"Help-desk social engineering + SIM swap",c2:"Legit RMM / tunneling tools",twist:"Initial access is a phone call — endpoint tools miss it; identity logs are the witness.",
+  hash:"n/a (LOTL)",ip:"RMM tunnel endpoint (illustrative)",
+  biasclaim:'"No malware fired on any endpoint, so this was just a user forgetting their password."',
+  src:"CISA/FBI advisory (updated Jul 2025)"},
+ {id:"akira",name:"Akira ransomware (SonicWall SSLVPN)",diff:"Intermediate",
+  intel:'"Akira affiliates log into SonicWall SSL VPN (CVE-2024-40766), recon fast, and exfil ~2GB over SSH to a rare external IP hours before encryption."',
+  exec:'"Our VPN had a CVE. How fast could they hit us, and would we see data leaving?"',
+  vector:"SonicWall SSLVPN (CVE-2024-40766)",c2:"RDP/VPN + SSH exfil to rare IP",twist:"Exfil happens BEFORE encryption, in hours — byte-counts say data left, not what.",
+  hash:"fake-sha256 of encryptor (illustrative)",ip:"rare SSH exfil IP (illustrative)",
+  biasclaim:'"They encrypted us Friday night, so the breach started Friday night."',
+  src:"S-RM / Darktrace / Rapid7 (2025)"},
+ {id:"toolshell",name:"ToolShell (SharePoint RCE chain)",diff:"Advanced",
+  intel:'"Unauth RCE (CVE-2025-53770/53771) on on-prem SharePoint: w3wp.exe spawns cmd→powershell, drops spinstall0.aspx in LAYOUTS, steals the MachineKey for fileless re-entry even after the shell is removed."',
+  exec:'"We patched SharePoint. Are we actually safe now?"',
+  vector:"SharePoint ToolShell (CVE-2025-53770)",c2:"Web shell + stolen MachineKey",twist:"Patching isn\'t enough — rotate MachineKeys or they re-enter fileless.",
+  hash:"publicly-reported compiled shell (verify in source)",ip:"exploit source (illustrative)",
+  biasclaim:'"We removed spinstall0.aspx and patched, so eradication is complete."',
+  src:"MSRC / Eye Security / Unit 42 (Jul 2025)"},
+ {id:"dprkdev",name:"DPRK 'Contagious Interview' (developer supply chain)",diff:"Advanced",
+  intel:'"North Korean actors lure developers with fake coding tests / trojanized npm packages, steal credentials and GitHub identities, and propagate through trusted developer workflows."',
+  exec:'"An engineer got a suspicious take-home coding test. Could that risk our source code?"',
+  vector:"Trojanized dev package / fake interview",c2:"Attacker infra via dev tooling",twist:"The victim is a trusted developer identity — risk propagates downstream to everyone who trusts their commits.",
+  hash:"fake-sha256 of malicious package (illustrative)",ip:"npm-staged C2 (illustrative)",
+  biasclaim:'"It\'s just one developer\'s laptop — contained to them."',
+  src:"DPRK IT-worker / Contagious Interview reporting (2025–26)"},
+ {id:"clickfix",name:"ClickFix → infostealer",diff:"Foundational",
+  intel:'"A fake CAPTCHA tells the user to paste a command to \'verify\'; the clipboard payload runs PowerShell that installs an infostealer harvesting browser creds and wallets."',
+  exec:'"An employee says a website asked them to copy-paste something into a run box. Is that bad?"',
+  vector:"Fake CAPTCHA / clipboard social engineering",c2:"Infostealer exfil",twist:"The user self-executes — evidence is in clipboard, RunMRU, PowerShell logs.",
+  hash:"fake-sha256 of stealer (illustrative)",ip:"stealer exfil (illustrative)",
+  biasclaim:'"The AV is clean, so nothing happened."',
+  src:"Multiple vendors (ClickFix wave, 2025–26)"}
+];
+const COMPLICATIONS=["You're remote with limited tooling — logs only, no console on the host.","The exec is anxious from a headline — manage expectations while you work.","No EDR on the affected asset; only network + appliance logs.","It's 4:55pm Friday — containment windows matter.","Logs only go back 14 days; part of the timeline is gone.","The client insists it's a false positive.","Another team already 'cleaned it' — verify eradication.","One decisive query's budget before standup. Spend it well."];
+const LEAD_TASKS={distill:["\"The one-line hunt, not the headline.\"","\"What will you actually query? Behavior.\""],relevance:["\"Same incident or two things? Basis?\"","\"Linked or coincidence? One sentence.\""],sufficiency:["\"Contain now or keep digging?\"","\"Enough to brief the CISO? Justify.\""],infer:["\"Where do they go next? And how sure are you?\"","\"Get ahead of them — what do we pre-position?\""],bias:["\"Gut-check that conclusion before I repeat it upstairs.\"","\"Is that evidence, or is that a story we like?\""],sitrep:["\"SITREP in three lines — I brief up in ten.\"","\"Bottom line first.\""],scope:["\"What proves this, and what can't we see?\"","\"Your most decisive query?\""],pyramid:["\"This hash changes tomorrow — give me durable.\"","\"Take it up the pyramid.\""],logit:["\"Log it properly so the next shift can match it.\"","\"Which past case does this rhyme with?\""]};
+
+/* ================= CASE LOG DATA ================= */
+const VECTORS=["AI-agent-driven scanning + exploitation","Removable media / network share","Public-facing app exploit (web/IIS/SharePoint)","VPN / edge appliance exploit","Phishing / malicious attachment","Help-desk social engineering / SIM swap","Trojanized package / supply chain","Valid accounts / stolen credentials","Drive-by / fake CAPTCHA (ClickFix)","Other / unknown"];
+const C2S=["Attacker-run AI agent framework","Script host calling an LLM API","HTTP(S)","DNS tunneling","ICMP tunneling","Cloud/SaaS dead-drop (Outlook/Graph)","Paste-site dead-drop","Reverse TCP/UDP","Legitimate RMM tool","SSH / custom tunnel","Other / unknown"];
+const PERSISTS=["Startup folder script","Web shell","Scheduled task","Service / driver","Registry Run key","Valid accounts","Stolen token / machine key","Rogue VM / cloud resource","Other / none observed"];
+const SECTORS=["Government","Defense","Telecommunications","Aviation","Education","Financial","Healthcare","Manufacturing","Technology / software","Energy / critical infra","Other"];
+let LOG=[]; let lastFind=null;
+
+/* ================= RENDER: WALKTHROUGH ================= */
+let i=0, view='def'; const seen=new Set(); const openGaps=new Set(),closedGaps=new Set(); let prevFw=null;
+const card=document.getElementById('card'),fwstrip=document.getElementById('fwstrip'),bar=document.getElementById('bar'),counter=document.getElementById('counter'),prevBtn=document.getElementById('prev'),nextBtn=document.getElementById('next'),stepsEl=document.getElementById('steps'),confNum=document.getElementById('confNum'),confBar=document.getElementById('confBar'),gapsEl=document.getElementById('gaps');
+
+function buildSteps(){stepsEl.innerHTML=S.map((t,idx)=>{const lp=/↻/.test(t.phase)?'<span class="lp">↻</span>':'';const nm=t.phase.replace(/^Phase [\d0]+ · /,'').replace(/ *↻/,'').replace(/^Mission Brief · .*/,'Mission Brief');return `<li data-idx="${idx}"><span class="n">${idx+1}</span><span>${nm}</span>${lp}</li>`;}).join('');stepsEl.querySelectorAll('li').forEach(li=>li.addEventListener('click',()=>{i=+li.dataset.idx;render();}));}
+function recomputeGaps(){openGaps.clear();closedGaps.clear();for(let k=0;k<=i;k++){(S[k].gapsOpen||[]).forEach(g=>openGaps.add(g));(S[k].gapsClose||[]).forEach(g=>{closedGaps.add(g);openGaps.delete(g);});}}
+function renderGaps(){const all=[...openGaps].map(id=>({id,c:0})).concat([...closedGaps].map(id=>({id,c:1})));if(!all.length){gapsEl.innerHTML='<li class="closed">None open — case closed</li>';return;}gapsEl.innerHTML=all.map(g=>{const d=GAPS.find(x=>x.id===g.id);return `<li class="${g.c?'closed':''}"><span>${g.c?'✓':'●'}</span><span>${d?d.text:g.id}</span></li>`;}).join('');}
+function renderFw(t){const d=t.fw.diamond||[];const dv=['A','C','I','V'].map(x=>`<span class="dv ${d.includes(x)?'on':''}">${x}</span>`).join('');const cells=[['Kill Chain',t.fw.kill],['NIST IR',t.fw.nist],['PEAK',t.fw.peak],['Pyramid of Pain',t.fw.pyramid]];let h=cells.map(c=>{const ch=prevFw&&prevFw[c[0]]!==c[1];return `<div class="fw ${ch?'changed':''}"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`;}).join('');h+=`<div class="fw"><div class="k">Diamond (A·C·I·V)</div><div class="diamond">${dv}</div></div>`;fwstrip.innerHTML=h;prevFw={'Kill Chain':t.fw.kill,'NIST IR':t.fw.nist,'PEAK':t.fw.peak,'Pyramid of Pain':t.fw.pyramid};}
+function paneHTML(p){return `<div class="win ${p.cls||''}"><div class="bar"><div class="dots"><i class="dr"></i><i class="dy"></i><i class="dg"></i></div><div class="app"><b>${p.app}</b></div></div><pre>${p.body}</pre></div>`;}
+function leadHTML(l){return `<div class="lead"><div class="ava">${LEAD_INIT}</div><div class="body"><div class="who">${LEAD_NAME} <span class="role">· ${LEAD_ROLE}</span>${l.tag?`<span class="tag">${l.tag}</span>`:''}</div><div class="msg">${l.msg}</div></div></div>`;}
+function atkHTML(a){let r='';if(a.goal)r+=`<div class="arow"><div class="lbl">Operator goal</div><div class="txt">${a.goal}</div></div>`;if(a.why)r+=`<div class="arow"><div class="lbl">Why this move / method</div><div class="txt">${a.why}</div></div>`;if(a.recon)r+=`<div class="arow"><div class="lbl">What recon told them</div><div class="txt">${a.recon}</div></div>`;if(a.weakness)r+=`<div class="arow"><div class="lbl">Weakness they rely on</div><div class="txt">${a.weakness}</div></div>`;if(a.next)r+=`<div class="arow nextmv"><div class="lbl">Next move — what YOU pre-empt</div><div class="txt">${a.next}</div></div>`;return `<div class="atkpanel"><div class="ah">Attacker's-eye view — plausible operator reasoning (inference, not a confession)</div><div class="ab">${r}</div></div>`;}
+function reasonHTML(r){return `<div class="reason"><div class="rh">Analyst reasoning — Observe · Orient · Relevance · Sufficiency</div><div class="rb">
+   <div class="rrow"><div class="lbl obs">Observe</div><div class="txt">${r.obs}</div></div>
+   <div class="rrow"><div class="lbl ori">Orient</div><div class="txt">${r.ori}</div></div>
+   <div class="rrow"><div class="lbl rel">Relevance — is this related?<span class="verdict ${r.rel.v}">${r.rel.v}</span></div><div class="txt">${r.rel.b}</div></div>
+   <div class="rrow"><div class="lbl suf">Sufficiency — do I have enough?</div><div class="meter"><i style="width:${r.suf.lvl}%"></i></div><div class="txt">${r.suf.gap}</div><div class="move ${r.suf.move}">${r.suf.move}</div> <span class="txt" style="font-size:12.5px">${r.suf.mv}</span></div></div></div>`;}
+
+function fieldNotes(){
+ let o="AGENTIC INTRUSION (GTG-1002 + PROMPTFLUX) — DFIR FIELD NOTES\nBuild "+BUILD_ID+" | generated "+STAMP_UTC+"\n";
+ o+="Sources: Anthropic (13 Nov 2025, corrected 14 Nov) + Google GTIG (5 Nov 2025). ATT&CK/ATLAS IDs verified vs MITRE data. All artifacts synthetic; self-rewriting code makes hashes low-value — hunt behavior.\n"+"=".repeat(72)+"\n\n";
+ o+="TAKEAWAYS\n"+"-".repeat(72)+"\n";S.forEach((t,idx)=>{if(t.take)o+=idx+". "+t.title+"\n   -> "+t.take+"\n\n";});
+ o+="BIAS WATCHLIST (notice it, note it, never lean on it)\n"+"-".repeat(72)+"\n";
+ o+="- Confirmation: seeking only evidence that fits your favored story. -> hunt DISCONFIRMING evidence; run ACH.\n";
+ o+="- Availability: 'I just read about actor X so this is X.' -> consider base rates + borrowed-TTP/copycat; demand independent corroborators.\n";
+ o+="- Anchoring: first theory sticks. -> generate alternatives before committing; re-derive from evidence.\n";
+ o+="- Base-rate neglect: forgetting how common the benign case is. -> ask 'how often is this benign here?'\n";
+ o+="- Attribution overconfidence: naming a group feels tidy. -> stay calibrated (suspected/likely/high); state what would move confidence.\n";
+ o+="Rule: separate OBSERVATION from INFERENCE; tag each; write 'I may be pattern-matching to X; need corroboration.'\n\n";
+ o+="THINK-LIKE-THE-ATTACKER (hypothesis engine, not certainty)\n"+"-".repeat(72)+"\n";
+ o+="Reason from the goal backward: given what they want + what recon showed, which weakness would they pivot off next?\n";
+ o+="Use it to PRE-POSITION detection for the next stage. Cite the behavior, calibrate confidence, keep a rival explanation alive.\n\n";
+ o+="DISTILLATION: behavior (not IOC) -> hypothesis -> data source -> scope -> hit/miss. rare-when-malicious AND baseline-able.\n\n";
+ o+="RELEVANCE: shared host/user/lineage/time/hash/config-infra/capability-sig/rare-TTP. one=lead, several INDEPENDENT=linked.\n\n";
+ o+="SUFFICIENCY: per-decision (contain!=eradicate!=attribute). ACH: disprove rivals; record what killed each.\n\n";
+ o+="STRUCTURED INTEL LOGGING: fixed schema (vector/exec/C2/persistence/ATT&CK IDs/Diamond/fingerprint/confidence/ruled-out).\n";
+ o+="Why fixed fields: free-text 'column B vs XA' never correlates. STIX/MISP/OpenCTI map everyone to one model. A field\n";
+ o+="match is a LEAD to test (copycats/RaaS/shared toolkits), weighted by how rare+specific the overlap is.\n\n";
+ o+="DETECTION CHEAT-SHEET\n"+"-".repeat(72)+"\n";
+ o+="- wrong process -> generative-AI API (script host, Office child, unsigned binary); key on the CALLER, not the destination\n- script host writing a log file in %TEMP% + new .vbs in Startup = PROMPTFLUX-style (GTIG; real file names are in the report)\n";
+ o+="- script copies to removable media / mapped shares by a script host = spread (T1091 / T1080)\n- hashes regenerate (a later variant hourly, GTIG): detect behavior, not files\n";
+ o+="- machine-tempo fan-out (many hosts/services in seconds) in bursts separated by human-length pauses = candidate agent + checkpoints\n- tempo ALONE also fits scanners/automation: corroborate\n";
+ o+="- one credential on many services within seconds; auth attempts for accounts that never existed (possible hallucinated creds)\n- service account first-ever reads of sensitive tables; schema listing -> bulk reads\n";
+ o+="- ERADICATION: remove backdoors + Startup persistence; delete every copy (search by behavior/name); rotate every secret stored with the harvested one; patch exploited apps; WSH off where unused\n\n";
+ o+="ATT&CK MAP\n"+"-".repeat(72)+"\n";ATTACK.forEach(r=>o+="- ["+r[2]+"] "+r[1]+" ("+r[0]+")\n");
+ return o;
+}
+function loopSvg(){return `<svg viewBox="0 0 680 230" width="100%" style="max-width:680px;margin:6px 0" font-family="monospace" font-size="11"><defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#4ea3ff"/></marker><marker id="aw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ffb454"/></marker></defs><text x="10" y="16" fill="#8aa0b4">Nested investigation loops</text>${['Prepare','Detect / Analyze','Contain / Eradicate / Recover','Lessons'].map((t,n)=>{const x=20+n*160;return `<rect x="${x}" y="40" width="140" height="34" rx="7" fill="#111a24" stroke="#2a3a4c"/><text x="${x+70}" y="61" fill="#e7edf3" text-anchor="middle">${t}</text>`;}).join('')}${[0,1,2].map(n=>{const x=20+n*160;return `<line x1="${x+140}" y1="57" x2="${x+160}" y2="57" stroke="#4ea3ff" stroke-width="2" marker-end="url(#ar)"/>`;}).join('')}<path d="M650,74 C650,120 90,120 90,74" fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#aw)"/><text x="330" y="112" fill="#ffb454" text-anchor="middle">lessons learned feed the next Prepare (never truly closes)</text><rect x="60" y="150" width="240" height="60" rx="8" fill="#0d141d" stroke="#1f6b47"/><text x="180" y="170" fill="#51d88a" text-anchor="middle">PEAK hunt loop</text><text x="180" y="188" fill="#8aa0b4" text-anchor="middle">hypothesis -> execute -> finding</text><text x="180" y="202" fill="#8aa0b4" text-anchor="middle">-> NEW hypothesis</text><rect x="380" y="150" width="240" height="60" rx="8" fill="#0d141d" stroke="#244a6e"/><text x="500" y="170" fill="#4ea3ff" text-anchor="middle">F3EAD intel loop</text><text x="500" y="188" fill="#8aa0b4" text-anchor="middle">find·fix·finish·exploit</text><text x="500" y="202" fill="#8aa0b4" text-anchor="middle">·analyze·disseminate</text><line x1="300" y1="180" x2="380" y2="180" stroke="#8aa0b4" stroke-width="1.5" marker-end="url(#ar)"/></svg>`;}
+function renderDebrief(){
+ const gl=GLOSS.map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('');
+ const amap=ATTACK.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><code>${r[2]}</code></td></tr>`).join('');
+ const read=READING.map(r=>`<li><span class="tag">${r[0]}</span><a href="${r[2]}" target="_blank" rel="noopener">${r[1]}</a></li>`).join('');
+ const kit=KIT.map(k=>`<li><span class="tag ${k[0]}">${k[0]==='must'?'must-have':'good'}</span><a href="${k[3]}" target="_blank" rel="noopener">${k[1]}</a> — <span style="color:#cdd9e5">${k[2]}</span></li>`).join('');
+ return `<div><div class="take"><h4>Methodology in one line</h4><p>Lead → distill to a behavior → triage by victimology → pivot on durable fingerprints → fight bias with ACH + calibrated confidence → read the attacker to get ahead → <b>log it structured so the next case matches instantly.</b></p></div>
+  <div class="sechead">Loop map</div>${loopSvg()}
+  <div class="sechead">Analyst's kit — must-have vs. good-to-have</div><ul class="kit">${kit}</ul>
+  <div class="sechead">Glossary (frameworks, biases, SATs, structured intel)</div><dl class="gl">${gl}</dl>
+  <div class="sechead">ATT&amp;CK map</div><table class="map"><tr><th>Tactic</th><th>Technique</th><th>ID</th></tr>${amap}</table>
+  <div class="sechead">Field notes — editable, copy to your log</div><textarea id="notesArea" spellcheck="false" style="min-height:320px">${fieldNotes().replace(/</g,'&lt;')}</textarea>
+  <div class="copyrow"><button class="btn" id="copyBtn">Copy field notes</button><span class="copied" id="copied">Copied ✓</span></div>
+  <div class="sechead">Reading room</div><ul class="reading">${read}</ul>
+  <div class="disc"><b>Sources &amp; accuracy:</b> Technical facts are drawn from Anthropic\'s "Disrupting the first reported AI-orchestrated cyber espionage campaign" (13 Nov 2025; request-rate wording corrected 14 Nov 2025) and Google Threat Intelligence Group\'s "Advances in threat actor usage of AI tools" (5 Nov 2025), and were fact-checked against both. MITRE ATT&amp;CK and ATLAS IDs were verified against MITRE\'s published data; the ID-to-step mapping is analyst-mapped from the reported behavior. Every console panel is synthetic training data (documentation-range IPs, fake hashes, invented hosts and accounts): the reports describe the campaigns, not victim telemetry, so how this activity looks in a customer\'s logs is analyst inference and is labeled as such. Attacker-view reasoning is plausible inference, not a confession. Attribution in the walkthrough is held at &quot;actor unknown&quot;; Anthropic\'s own attribution of GTG-1002 rests on visibility defenders don\'t have. This is an independent educational reconstruction and is not affiliated with or endorsed by Anthropic, Google, or MITRE.</div></div>`;
+}
+
+let toastStep=-1;
+function showToast(msg){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.classList.add('show');}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+
+function render(){
+ const t=S[i];seen.add(i);recomputeGaps();renderFw(t);
+ let h=`<div class="phase">${t.phase.replace(/↻/,'<span style="color:var(--warn)">↻</span>')}</div><h2 class="title">${t.title}</h2>`;
+ if(view==='atk')h+=`<div class="atkbanner">Attacker view — toggle back to Defender any time</div>`;
+ if(t.loop)h+=`<div class="loopbadge">↻ ${t.loop.type}</div>`;
+ if(t.lead)h+=leadHTML(t.lead);
+ if(t.newConcept)h+=`<div class="newconcept"><div class="lbl">New concept · ${t.newConcept.term}</div>${t.newConcept.def}</div>`;
+ h+=`<div class="scene">${t.scene||''}</div>`;
+ if(t.panes&&t.panes.length)h+=`<div class="workspace ${t.panes.length>1?'ws2':''}">${t.panes.map(paneHTML).join('')}</div>`;
+ if(t.loop)h+=`<div class="crit"><h4>Loop — why this isn't linear</h4><p>${t.loop.text}</p></div>`;
+ // reasoning OR attacker panel depending on view
+ if(view==='atk'&&t.attacker)h+=atkHTML(t.attacker);
+ else if(t.reason)h+=reasonHTML(t.reason);
+ if(view==='atk'&&t.reason)h+=`<details style="margin:10px 0"><summary style="cursor:pointer;color:var(--accent2);font-size:12.5px">Show defender reasoning too</summary>${reasonHTML(t.reason)}</details>`;
+ if(t.bias)h+=`<div class="bias"><h4>Bias check</h4><p><b>Risk:</b> ${t.bias.risk}</p><p class="ct"><b>Counter:</b> ${t.bias.counter}</p></div>`;
+ if(t.decision){h+=`<div class="decision"><div class="q">${t.decision.prompt}</div>`;t.decision.options.forEach((o,idx)=>h+=`<button class="opt" data-opt="${idx}">${o.text}<span class="mk"></span></button>`);h+=`<div class="fb" id="fb"></div></div>`;}
+ if(t.crit)h+=`<div class="crit"><h4>Critical detail</h4><p>${t.crit}</p></div>`;
+ if(t.keypoints&&t.keypoints.length)h+=`<div class="kp"><h4>Key points</h4><ul>${t.keypoints.map(k=>`<li>${k}</li>`).join('')}</ul></div>`;
+ if(t.take)h+=`<div class="take"><h4>Actionable takeaway → notes</h4><p>${t.take}</p></div>`;
+ if(t.refs&&t.refs.length)h+=`<div class="refs">Reference: ${t.refs.map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join(' · ')}</div>`;
+ if(t.debrief)h+=renderDebrief();
+ card.innerHTML=h;
+ if(t.decision){const fb=card.querySelector('#fb');card.querySelectorAll('.opt').forEach(btn=>btn.addEventListener('click',()=>{const ch=t.decision.options[+btn.dataset.opt];card.querySelectorAll('.opt').forEach((b,idx)=>{b.disabled=true;const o=t.decision.options[idx];if(o.correct){b.classList.add('correct');b.querySelector('.mk').textContent='✓';}if(b===btn&&!o.correct){b.classList.add('wrong');b.querySelector('.mk').textContent='✕';}});fb.className='fb show '+(ch.correct?'ok':'no');fb.innerHTML=(ch.correct?'<b>Correct. </b>':'<b>Not quite. </b>')+ch.feedback;}));}
+ if(t.debrief){const ta=card.querySelector('#notesArea'),cp=card.querySelector('#copyBtn'),dn=card.querySelector('#copied');cp.addEventListener('click',async()=>{ta.select();try{await navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}dn.classList.add('show');setTimeout(()=>dn.classList.remove('show'),2200);});}
+ bar.style.width=(i/(S.length-1)*100)+'%';counter.textContent=`Turn ${i+1} / ${S.length}`;prevBtn.disabled=(i===0);nextBtn.textContent=(i===S.length-1)?'Done':'Advance';
+ const c=t.conf||0;confNum.textContent=c+'%';confBar.style.width=c+'%';renderGaps();
+ stepsEl.querySelectorAll('li').forEach((li,idx)=>{li.classList.toggle('active',idx===i);li.classList.toggle('done',seen.has(idx)&&idx!==i);});
+ // log-cue toast
+ if(t.logcue && toastStep!==i){toastStep=i;showToast(t.logcue);} else if(!t.logcue){hideToast();}
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+prevBtn.addEventListener('click',()=>{if(i>0){i--;render();}});
+nextBtn.addEventListener('click',()=>{if(i<S.length-1){i++;render();}});
+document.addEventListener('keydown',e=>{if(document.getElementById('walkMode').style.display==='none')return;if(e.key==='ArrowRight'&&i<S.length-1){i++;render();}if(e.key==='ArrowLeft'&&i>0){i--;render();}});
+document.getElementById('vDef').addEventListener('click',()=>{view='def';document.getElementById('vDef').classList.add('on');document.getElementById('vAtk').classList.remove('on');render();});
+document.getElementById('vAtk').addEventListener('click',()=>{view='atk';document.getElementById('vAtk').classList.add('on');document.getElementById('vDef').classList.remove('on');render();});
+
+/* toast wiring */
+document.getElementById('toastX').addEventListener('click',hideToast);
+document.getElementById('toastDismiss').addEventListener('click',hideToast);
+document.getElementById('toastGo').addEventListener('click',()=>{hideToast();switchMode('log');});
+
+/* ================= GENERATOR ================= */
+const promptHost=document.getElementById('promptHost'),selType=document.getElementById('selType'),selPack=document.getElementById('selPack'),selDiff=document.getElementById('selDiff');
+EX_TYPES.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;selType.appendChild(o);});
+EX_PACKS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;selPack.appendChild(o);});
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function pickF(arr,diff){const f=diff?arr.filter(x=>x.diff===diff):arr;return pick(f.length?f:arr);}
+function genRep(){
+ const type=selType.value?EX_TYPES.find(t=>t.id===selType.value):pickF(EX_TYPES,selDiff.value);
+ const pack=selPack.value?EX_PACKS.find(p=>p.id===selPack.value):pickF(EX_PACKS,selDiff.value);
+ const comp=pick(COMPLICATIONS); const leadLine=pick(LEAD_TASKS[type.id]||["\"Walk me through it.\""]);
+ let inputLabel,inputText;
+ if(type.id==="distill"){if(Math.random()<0.5){inputLabel="Intel excerpt";inputText=pack.intel;}else{inputLabel="Exec / client what-if";inputText=pack.exec;}}
+ else if(type.id==="bias"){inputLabel="Colleague's conclusion";inputText=pack.biasclaim;}
+ else if(type.id==="infer"){inputLabel="What you've observed";inputText=pack.intel+"\n\nTwist: "+pack.twist;}
+ else if(type.id==="relevance"){inputLabel="Two artifacts";inputText="A) "+pack.vector+" (first seen on HOST-A)\nB) "+pack.c2+" (from a process on HOST-A, same day)\n\nTwist: "+pack.twist;}
+ else if(type.id==="pyramid"){inputLabel="Fragile IOC";inputText="hash: "+pack.hash+"\nip:   "+pack.ip+"\ncontext: "+pack.vector;}
+ else if(type.id==="scope"){inputLabel="Hypothesis to prove/refute";inputText=pack.intel;}
+ else if(type.id==="logit"){inputLabel="Incident to decompose";inputText=pack.intel+"\nVector: "+pack.vector+"\nC2: "+pack.c2+"\nTwist: "+pack.twist;}
+ else {inputLabel="Situation";inputText=pack.intel;}
+ promptHost.innerHTML=`<div class="promptcard"><div class="pc-head"><span class="pc-type">${type.name}</span><span class="pc-pack">· ${pack.name}</span><span class="tag" style="margin-left:auto">${type.diff}</span></div><div class="pc-body">
+   <div class="pc-sect"><div class="h">Your task</div><div class="t">${type.task}</div></div>
+   <div class="pc-sect"><div class="h">${inputLabel}</div><div class="pc-input">${inputText}</div></div>
+   <div class="pc-sect"><div class="h">Hunt Lead</div><div class="pc-lead"><div class="ava">${LEAD_INIT}</div><div><div style="font-size:11px;color:#9fc2e6;font-weight:700">${LEAD_NAME} · ${LEAD_ROLE}</div><div style="font-size:13.5px;color:#e4eefb">${leadLine}</div></div></div></div>
+   <div class="pc-sect"><div class="h">Complication</div><div class="pc-twist">⚠ ${comp}</div></div>
+   <div class="pc-sect" style="font-size:11.5px;color:var(--faint)">Grounded in: ${pack.src} — paraphrased for training; verify before operational use.</div>
+   <div class="approach" id="approach"><h4>Model approach (one good way — not the only way)</h4><ol>${type.approach.map(a=>`<li>${a}</li>`).join('')}</ol></div>
+   <div class="genrow"><button class="btn ghost" id="revealBtn">Reveal model approach</button><button class="btn ghost" id="copyPromptBtn">Copy prompt</button><button class="btn" id="againBtn">New rep</button></div>
+ </div></div>`;
+ document.getElementById('revealBtn').addEventListener('click',()=>document.getElementById('approach').classList.add('show'));
+ document.getElementById('againBtn').addEventListener('click',genRep);
+ document.getElementById('copyPromptBtn').addEventListener('click',async()=>{const txt=`EXERCISE: ${type.name} (${type.diff})\nScenario: ${pack.name}\n\nTASK: ${type.task}\n\n${inputLabel}:\n${inputText}\n\nHunt Lead: ${leadLine}\nComplication: ${comp}\nSource: ${pack.src}`;try{await navigator.clipboard.writeText(txt);}catch(e){}const b=document.getElementById('copyPromptBtn');b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy prompt',1600);});
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('genBtn').addEventListener('click',genRep);
+
+/* ================= CASE LOG ================= */
+function fillSelect(id,arr){const s=document.getElementById(id);arr.forEach(v=>{const o=document.createElement('option');o.textContent=v;s.appendChild(o);});}
+fillSelect('f_vector',VECTORS);fillSelect('f_c2',C2S);fillSelect('f_persist',PERSISTS);fillSelect('f_sector',SECTORS);
+const FORM_IDS=['f_name','f_date','f_vector','f_c2','f_exec','f_persist','f_sector','f_region','f_conf','f_source','f_attack','f_dA','f_dC','f_dI','f_dV','f_files','f_cmds','f_fprint','f_ach','f_notes'];
+function readForm(){const o={};FORM_IDS.forEach(id=>o[id]=document.getElementById(id).value.trim());return o;}
+function renderLogTable(){const host=document.getElementById('logTableHost');if(!LOG.length){host.innerHTML='<div class="emptyrow">No entries yet. Add one above, or load this case as an example.</div>';return;}
+ const rows=LOG.map((e,idx)=>{const m=lastFind&&matchEntry(e,lastFind.field,lastFind.val);return `<tr class="${m?'match':''}"><td>${e.f_name||'—'}</td><td>${e.f_vector||''}</td><td>${e.f_c2||''}</td><td>${e.f_exec||''}</td><td>${e.f_fprint||''}</td><td>${e.f_attack||''}</td><td>${e.f_dA||''}</td><td>${e.f_conf||''}</td></tr>`;}).join('');
+ host.innerHTML=`<table class="logtable"><tr><th>Incident</th><th>Vector</th><th>C2</th><th>Execution</th><th>Fingerprint</th><th>ATT&CK</th><th>Adversary</th><th>Conf</th></tr>${rows}</table>`;}
+function matchEntry(e,field,val){val=(val||'').toLowerCase();if(!val)return false;if(field==='c2')return (e.f_c2||'').toLowerCase().includes(val);if(field==='vector')return (e.f_vector||'').toLowerCase().includes(val);if(field==='attack')return (e.f_attack||'').toLowerCase().includes(val);if(field==='fprint')return (e.f_fprint||'').toLowerCase().includes(val);return false;}
+document.getElementById('addEntry').addEventListener('click',()=>{const e=readForm();if(!e.f_name){alert('Give the entry an incident name/alias first.');return;}LOG.push(e);lastFind=null;renderLogTable();window.scrollTo({top:document.getElementById('logTableHost').offsetTop-80,behavior:'smooth'});});
+document.getElementById('clearForm').addEventListener('click',()=>{FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el.tagName==='SELECT')el.selectedIndex=(id==='f_conf'?1:0);else el.value='';});});
+document.getElementById('loadDemo').addEventListener('click',()=>{const d={f_name:'HUNT-AGENT (GTG-1002-style intrusion, strand B)',f_date:'2026-12-06',f_vector:VECTORS[0],f_c2:C2S[0],f_exec:'attacker-run AI agent framework (no implant dropped for recon); harvested service-account credential',f_persist:'Valid accounts',f_sector:'Manufacturing',f_region:'US (MDR customer)',f_conf:'Moderate',f_source:'internal IR + Anthropic (Nov 2025) / Google GTIG (Nov 2025)',f_attack:'T1588.007, AML.T0054, T1595, T1587.004, T1110, T1078, T1213, T1119',f_dA:'actor unknown; technique consistent with AI orchestration (not attributed)',f_dC:'AI agent framework: scanning, self-written exploits, credential testing, automated collection',f_dI:'198.51.100.23 (illustrative; expect churn)',f_dV:'engineering + customer databases; 3 exploited hosts; 212 recon-only hosts',f_files:'(synthetic) NetFlow bursts; auth logs (svc-backup on 19 services in 41s); DB audit (first-ever reads); staged archive on 10.20.4.15',f_cmds:'burst-pause rhythm (4 pauses changing objective); one credential across services in seconds; attempts on accounts that never existed; schema listing -> bulk reads',f_fprint:'machine-tempo fan-out separated by human-length pauses; hallucinated account names in auth failures; first-ever sensitive-table reads by a service account',f_ach:'ruled out: sanctioned pentest (none on file); commercial scanner (credential use + DB reads); held espionage vs criminal extortion open',f_notes:'Strand A (PROMPTFLUX-style) logged separately: no evidence links the strands. Tempo alone is not proof; corroborate. Rotate every secret stored with the harvested one.'};FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const idx=[...el.options].findIndex(o=>o.textContent===d[id]);el.selectedIndex=idx>=0?idx:0;}else el.value=d[id]||'';});});
+document.getElementById('findBtn').addEventListener('click',()=>{lastFind={field:document.getElementById('findField').value,val:document.getElementById('findVal').value};renderLogTable();});
+document.getElementById('clearFind').addEventListener('click',()=>{lastFind=null;document.getElementById('findVal').value='';renderLogTable();});
+function copyText(txt,el){(async()=>{try{await navigator.clipboard.writeText(txt);}catch(e){}const c=document.getElementById('logCopied');c.classList.add('show');setTimeout(()=>c.classList.remove('show'),1800);})();}
+document.getElementById('exportJson').addEventListener('click',()=>copyText(JSON.stringify(LOG,null,2)));
+document.getElementById('exportTsv').addEventListener('click',()=>{const cols=FORM_IDS;const head=cols.join('\t');const body=LOG.map(e=>cols.map(c=>(e[c]||'').replace(/\t/g,' ').replace(/\n/g,'; ')).join('\t')).join('\n');copyText(head+'\n'+body);});
+renderLogTable();
+
+/* ================= MODE SWITCH ================= */
+const mWalk=document.getElementById('mWalk'),mGen=document.getElementById('mGen'),mLog=document.getElementById('mLog'),walkMode=document.getElementById('walkMode'),genModeEl=document.getElementById('genMode'),logModeEl=document.getElementById('logMode');
+function switchMode(m){
+ [mWalk,mGen,mLog].forEach(b=>b.classList.remove('on'));
+ walkMode.style.display='none';genModeEl.style.display='none';logModeEl.style.display='none';
+ if(m==='walk'){mWalk.classList.add('on');walkMode.style.display='';}
+ if(m==='gen'){mGen.classList.add('on');genModeEl.style.display='';if(!promptHost.innerHTML)genRep();}
+ if(m==='log'){mLog.classList.add('on');logModeEl.style.display='';}
+}
+mWalk.addEventListener('click',()=>switchMode('walk'));
+mGen.addEventListener('click',()=>switchMode('gen'));
+mLog.addEventListener('click',()=>switchMode('log'));
+
+document.getElementById('footer').innerHTML=`<div>Build <span class="mono">${BUILD_ID}</span> · generated <span class="mono">${STAMP_UTC}</span> · single-file offline HTML · no external dependencies · no fabricated IOCs.</div><div style="margin-top:6px">Case: GTG-1002 (AI-orchestrated espionage) + PROMPTFLUX (model-in-the-loop malware). Defender + attacker lanes · bias drills · structured case log. Hunt Lead: ${LEAD_NAME}. Keyboard ← → in walkthrough.</div><div style="margin-top:6px">Built by Theodore &quot;Ted&quot; Gransbury · <a href="https://github.com/grumby42" style="color:inherit">github.com/grumby42</a> · <a href="https://grumbylearns.io" style="color:inherit">grumbylearns.io</a> · <a href="https://www.linkedin.com/in/tgransbury" style="color:inherit">linkedin.com/in/tgransbury</a> · independent educational reconstruction, assembled with AI assistance (Claude); research credit to the teams in the Reading Room.</div>`;
+buildSteps();render();
+</script>
+</body>
+</html>
