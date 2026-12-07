@@ -100,7 +100,7 @@ Keyboard: `←` / `→` to navigate a walkthrough.
 
 ## Build / provenance
 
-- **Author:** Theodore "Ted" Gransbury — [github.com/grumby42](https://github.com/grumby42) · [grumbylearns.io](https://grumbylearns.io) · [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Independent educational reconstruction, **assembled with AI assistance (Claude)** and fact-checked line-by-line against the primary sources below.
+- **Author:** Theodore "Ted" Gransbury — [github.com/grumby42](https://github.com/grumby42) · [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Independent educational reconstruction, **assembled with AI assistance (Claude)** and fact-checked line-by-line against the primary sources below.
 - **Primary sources:** listed above under *Credit where it's due* and in-app under the *Reading Room* — every technical claim traces to them; all research credit belongs to those teams.
 - Build ID: `HUNT-20261016-1650Z` · design-rev 2026-10-16 (fact-checked revision)
 - Single file, offline, no external dependencies, no network calls, no telemetry.

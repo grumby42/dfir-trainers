@@ -78,6 +78,6 @@ Neither report includes victim-side telemetry, so this case leans harder on labe
 `BUILD_ID: HUNT-20261206-2120Z` · `STAMP_UTC: 2026-12-06T21:20Z`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
-[grumbylearns.io](https://grumbylearns.io) · [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury).
+[linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury).
 Assembled with AI assistance (Claude) and fact-checked against the primary sources above. MIT licensed (see the
 repo [`LICENSE`](../LICENSE)).

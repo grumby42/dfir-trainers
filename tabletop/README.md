@@ -64,7 +64,7 @@ has a **Print / Save as PDF** button for a clean one-page handout.
 
 ## Build / provenance
 
-- **Author:** Theodore "Ted" Gransbury — [github.com/grumby42](https://github.com/grumby42) · [grumbylearns.io](https://grumbylearns.io) · [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Independent educational tool, **assembled with AI assistance (Claude)**.
+- **Author:** Theodore "Ted" Gransbury — [github.com/grumby42](https://github.com/grumby42) · [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Independent educational tool, **assembled with AI assistance (Claude)**.
 - Build ID: `HUNT-20261017-0054Z` · design-rev 2026-10-16
 - Single file, offline, no external dependencies, no network calls, no telemetry.
 
