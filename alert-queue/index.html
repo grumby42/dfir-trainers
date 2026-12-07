@@ -101,7 +101,7 @@ a{color:var(--accent)}
 </div>
 
 <script>
-const BUILD_ID="HUNT-20261207-1645Z · ATT&CK v20.1";
+const BUILD_ID="HUNT-20261207-1813Z · ATT&CK v20.1";
 const STAMP_UTC="2026-12-07T16:25Z";
 const SLA={Critical:3,High:5,Medium:8,Low:12};
 const DISPO=["True positive","Benign true positive","False positive"];
@@ -593,15 +593,24 @@ function renderQueue(light){
   renderQueue(true);
 }
 function select(id){cur=id;tabSel="Alert";if(!state.opened[id]){state.opened[id]=Date.now();save()}renderQueue();renderDetail()}
+const PIVOTS={
+ EDR:["Walk the process tree: parent, children and the full command line (decode anything encoded)","Search for the same file hash or command line on the customer's other hosts","List the process's network connections; check each destination's reputation and first-seen date","Look for files written and persistence added (services, scheduled tasks, Run keys) around the alert time","Who was logged on? Is the account an admin? Its other logons in the last 24 hours","Confirm whether the EDR's own block or quarantine actually succeeded"],
+ Email:["Message trace: who else received it, and who clicked, replied or opened the attachment","Read the headers: SPF, DKIM, DMARC, Reply-To and the sending IP","Detonate or look up the URL or attachment; is the link still live?","Check sign-ins for any recipient who clicked, in the hour after the click","Look for new inbox rules or forwarding on recipients' mailboxes"],
+ Identity:["Sign-in history for 30 days: usual locations, devices, ISPs, client apps","MFA method and any recent MFA registration, reset or help-desk ticket","Was the same session or token used from a different IP or device?","Activity after sign-in: mailbox rules, file downloads, OAuth consents, admin changes","Is the account privileged, shared or a service account?","Confirm with the user out of band (a phone call, not email)"],
+ Network:["Join to endpoint data: which internal host and which process made the connection","Destination: reputation, domain age, hosting provider, and who else in the fleet talks to it","Pattern over time: interval, bytes out vs. in, duration","Does the port match the protocol seen (TLS on 443, DNS on 53)?","Change tickets, scheduled scans or approved tools that explain it"],
+ DLP:["What data, how much, and how it's classified","Destination: personal account, approved vendor or removable media","Has this user or team made similar transfers before?","Business context from the customer contact (not directly from HR)"],
+ SaaS:["Which app or integration: who consented, when, and what scopes it holds","API calls made with the token: volume, objects queried, exports","Source IPs and user agents of those calls vs. the vendor's documented ranges","Vendor advisories: are other tenants affected?","Secrets (keys, passwords) stored in records that may have been read"]};
+function investigateHTML(a){const P=PIVOTS[a.src]||PIVOTS.EDR;const ck=(state.inv&&state.inv[a.id])||{};
+ return `<div class="inv"><p class="meta">What you'd check next in a real console, beyond the alert, enrichment and customer notes. This trainer doesn't simulate the results; tick what you'd run and add it to your note so the next analyst knows what's been checked.</p>${P.map((p,i)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" data-pv="${i}" ${ck[i]?"checked":""}> <span>${esc(p)}</span></label>`).join("")}<button class="btn" id="pvAdd" style="margin-top:6px">Add checked steps to ticket note</button></div>`}
 function renderDetail(){
   const a=byId(cur),r=state.res[cur]; const d=$("detail");
-  const tabs=["Alert","Enrichment","Customer notes"];
+  const tabs=["Alert","Enrichment","Customer notes","Investigate"];
   const content={Alert:a.body,Enrichment:a.enrich,"Customer notes":a.notes}[tabSel];
   const sel=r||{dispo:"",action:"",note:""};
   d.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sev ${a.sev}">${a.sev}</span><b>${esc(a.title)}</b></div>
   <div class="meta">${a.id} · ${esc(a.cust)} · ${a.src} · fired ${a.time} · SLA ${SLA[a.sev]} min</div>
   <div class="tabs">${tabs.map(t=>`<span class="tab ${t===tabSel?"on":""}" tabindex="0" data-t="${t}">${t}</span>`).join("")}</div>
-  <pre>${allowB(content)}</pre>
+  ${tabSel==="Investigate"?investigateHTML(a):`<pre>${allowB(content)}</pre>`}
   <label>Disposition</label><div class="opts" id="dOpts">${DISPO.map(x=>`<span class="opt ${sel.dispo===x?"on":""}" tabindex="0" title="${esc(DISPO_HELP[x])}" data-v="${x}">${x}</span>`).join("")}</div>
   <div class="meta" id="dHelp">${sel.dispo?esc(DISPO_HELP[sel.dispo]):"Hover or select for a definition."}</div>
   <label>Action</label><div class="opts" id="aOpts">${ACTIONS.map(x=>`<span class="opt ${sel.action===x?"on":""}" tabindex="0" data-v="${x}">${x}</span>`).join("")}</div>
@@ -610,6 +619,8 @@ function renderDetail(){
   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="submit" ${r?"disabled":""}>Submit disposition</button></div>
   <div id="fbHost">${r&&state.mode==="practice"?feedbackHTML(a,r):(r?'<div class="fb">Submitted. Feedback arrives at end of shift.</div>':"")}</div>`;
   d.querySelectorAll(".tab").forEach(t=>{const go=()=>{tabSel=t.dataset.t;renderDetail()};t.onclick=go;t.onkeydown=e=>{if(e.key==="Enter")go()}});
+  if(tabSel==="Investigate"){state.inv=state.inv||{};const ck=state.inv[a.id]=state.inv[a.id]||{};d.querySelectorAll("[data-pv]").forEach(x=>x.onchange=()=>{ck[x.dataset.pv]=x.checked;save()});
+    $("pvAdd").onclick=()=>{const P=PIVOTS[a.src]||PIVOTS.EDR;const lines=P.filter((_,i)=>ck[i]);if(!lines.length)return;const n=$("note");if(!n||n.disabled||r){alert("Already submitted.");return}n.value=(n.value.trim()?n.value.trim()+"\n":"")+"Checked: "+lines.map(l=>l.split(":")[0].split(";")[0]).join("; ")+".";n.focus()}}
   if(!r){
     let pick={dispo:sel.dispo,action:sel.action};
     const wire=(host,key)=>host.querySelectorAll(".opt").forEach(o=>{const go=()=>{pick[key]=o.dataset.v;host.querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x===o));if(key==="dispo")$("dHelp").textContent=DISPO_HELP[o.dataset.v]};o.onclick=go;o.onkeydown=e=>{if(e.key==="Enter")go()}});
@@ -657,6 +668,7 @@ function endShift(){
   if(!state.handoff)state.handoff=stub;
   S.innerHTML=`<h2 style="margin-top:0">Shift results</h2>
   <div><span class="stat">Average score<br><b>${tot}</b>/100</span><span class="stat">Disposition accuracy<br><b>${dAcc}%</b></span><span class="stat">Dispositioned<br><b>${done.length}/${state.order.length}</b></span><span class="stat">Missed true positives<br><b class="${missedTP.length?"breach":""}">${missedTP.length}</b></span><span class="stat">Over-escalations<br><b>${overEsc.length}</b></span><span class="stat">SLA misses<br><b>${breaches.length}</b></span><span class="stat">Avg time / alert<br><b>${avg}s</b></span></div>
+  <div class="fb">Next: work full incidents (questions, AI-summary checks, response actions and reports) in the <a href="../soc-workstation/index.html#app=inbox">SOC Workstation</a> inbox.</div>
   ${missedTP.length?`<div class="fb bad"><b>Missed or misjudged true positives</b> (the most serious mistakes on a SOC desk): ${missedTP.map(a=>`${a.id} ${esc(a.title)}`).join("; ")}</div>`:`<div class="fb good">No true positives missed.</div>`}
   ${(state.interrupts&&state.interrupts.length)?`<div class="fb"><b>Interruptions you handled (${state.interrupts.length})</b>${state.interrupts.map(x=>`<p><b>${esc(x.who)}:</b> "${esc(x.msg)}"<br><span class="meta">You (${x.secs}s):</span> ${esc(x.resp)}<br><span class="meta">What good looks like:</span> ${esc(INTERRUPTS[x.k].tip)}</p>`).join("")}</div>`:""}
   ${state.pack===3?`<div class="fb"><b>Pack 3 lesson:</b> most of these involved no malware and no exploit. A phone call, a stolen token, a replayed session cookie or a password-only account was enough. C01/C02 and C03/C04 are look-alike pairs; C06 shows why a credible extortion claim gets escalated even with no alert. Sources: Google Threat Intelligence Group reports on UNC6040 and UNC6395.</div>`:""}

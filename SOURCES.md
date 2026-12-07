@@ -39,8 +39,15 @@ Reference: [FIRST TLP 2.0](https://www.first.org/tlp/).
 ## Detections and test data
 
 - [SigmaHQ](https://github.com/SigmaHQ/sigma) · [MITRE CAR](https://car.mitre.org/) · [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
-- **Used in this repo:** [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) (MIT) powers the SOC Workstation cases.
+- **Used in this repo:** [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) (MIT) powers the SOC Workstation cases: Windows Sysmon and Security logs, Sysmon for Linux and auditd (Log4Shell), Zeek (LSASS campaign 03) and AWS CloudTrail (EC2 proxy to S3).
 - Practice datasets: Splunk Boss of the SOC (BOTS), [OTRF Security Datasets](https://github.com/OTRF/Security-Datasets), [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), [malware-traffic-analysis.net](https://www.malware-traffic-analysis.net/) (PCAPs with exercises)
+
+## Console design references (public announcements)
+
+The SOC Workstation v2 layout follows features vendors have described publicly; nothing is copied from their products.
+
+- SentinelOne: [Purple AI agentic investigation for all customers](https://www.sentinelone.com/press/sentinelone-opens-purple-ai-agentic-investigation-to-all-customers-bringing-frontier-ai-directly-into-the-soc/) (June 2026: verdicts with an auditable evidence chain, adjustable human-in-the-loop), [Wayfinder Frontier AI Services](https://www.sentinelone.com/press/sentinelone-unveils-wayfinder-ai/) (April 2026)
+- CrowdStrike: [Next evolution of the agentic SOC](https://crowdstrike.com/en-us/blog/crowdstrike-delivers-next-evolution-of-agentic-soc) (Sept 2026: specialist agents converging on a verdict, approval steps in Charlotte Agentic SOAR), [Agentic Security Workforce](https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-unleashes-agentic-security-workforce-transform) (Sept 2025)
 
 ## Using personal blogs
 

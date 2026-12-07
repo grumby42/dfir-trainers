@@ -59,6 +59,14 @@ and data extortion, 2025) and [UNC6395](https://cloud.google.com/blog/topics/thr
   typically needs to do next (prompt notice to the insurer, approved responders and counsel, no solo dealing with
   extortionists).
 
+## Investigate tab
+
+Each alert has an **Investigate** tab listing the pivots an analyst would run next for that alert type (EDR,
+email, identity, network, DLP, SaaS): process tree, same hash on other hosts, message trace, sign-in history,
+token use, destination reputation and so on. The trainer doesn't simulate their results; tick the ones you'd run
+and add them to the ticket note. For incidents where you do run the queries, use the
+[SOC Workstation](../soc-workstation/).
+
 ## Accuracy
 
 - **Every** customer, host, user, IP address (RFC 5737 documentation ranges), domain (`.example` / `.test`) and
@@ -71,7 +79,7 @@ and data extortion, 2025) and [UNC6395](https://cloud.google.com/blog/topics/thr
 
 ## Build
 
-`BUILD_ID: HUNT-20261207-1645Z · ATT&CK v20.1` · `Packs 2–3 + chaos mode added 2026-12-07`
+`BUILD_ID: HUNT-20261207-1645Z · ATT&CK v20.1` · `Packs 2–3, chaos mode and Investigate tab added 2026-12-07`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Assembled with AI assistance (Claude).

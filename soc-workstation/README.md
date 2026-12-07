@@ -1,44 +1,62 @@
-# SOC Workstation — a training desktop in the browser
+# SOC Workstation v2 — a training desktop in the browser
 
-One offline page that works like an analyst's desk: a SIEM, an EDR process-tree viewer, a decoder, a phishing
-header lab, investigation cases with checked answers, a case notebook, and a launcher for the
-[Alert Queue](../alert-queue/).
+One offline page that works like an MDR analyst's desk: an incident inbox, an incident workbench, a SIEM, an
+EDR process-tree viewer, a network view, a cloud identity timeline, a pivot search across every dataset, a
+decoder, a phishing header lab, a case notebook, and a launcher for the [Alert Queue](../alert-queue/).
 
-**[Open the workstation](index.html)** · no install, no network calls, no telemetry. Notes and answers save in your
-browser.
+**[Open the workstation](index.html)** · no install, no network calls, no telemetry. Notes, answers and shift
+results save in your browser. Deep links work: `index.html#case=linux_log4shell_jndi` or `index.html#app=cloud`.
 
-## Apps
+## What changed in v2
 
-| App | What it does |
+The v2 layout follows the shape of current MDR and XDR consoles as their vendors describe them publicly:
+alerts grouped into incidents, process lineage, an AI verdict that comes with an evidence chain, and response
+actions that a human approves. It doesn't copy any vendor's screens, and the AI summaries are scripted.
+
+| Area | What it does |
 |---|---|
-| **Cases** | Six investigations built on real lab recordings of attacker techniques. Each has 4–6 questions checked against the data, hints that run as SIEM queries, and an answer key with SPL and Defender-style KQL equivalents. |
-| **SIEM** | Pipe query language (`field=value`, wildcards, `OR`, `where`, `stats count by`, `sort`, `head`, `table`, `dedup`), events-over-time histogram, clickable field/value sidebar, stats bar charts, a **beacon-interval** chart for spotting regular call-backs, CSV export. |
-| **EDR** | Process trees rebuilt from Sysmon process GUIDs per host, flagged branches, and per-process command line, parent, hashes, network, files, registry and process access. One-click decoding of PowerShell `-enc` payloads. |
-| **Mail lab** | Four reported messages with raw headers: parsed From/Reply-To/Return-Path domains, SPF/DKIM/DMARC, the Received chain first hop first, defanged links with shown-text vs. real destination. Decide and act; graded with reasons. |
-| **Decoder** | PowerShell `-enc` (Base64 UTF-16LE), Base64, URL decode, defang and refang. |
-| **Notebook** | Side panel for timestamps, findings and IOCs; export as text. |
+| **Inbox** | Thirteen incidents by severity. Practice mode shows them all; **timed shift** releases one every 2, 4 or 8 minutes with practice SLAs (Critical 15 min, High 30, Medium 60, Low 120) and ends with a shift report (.md / .json). |
+| **Incident workbench** | Tabs for each incident: **Overview** (brief, asset and identity context, storyline), **Questions** (checked against the data), **Verify the AI** (a scripted AI summary; mark each claim supported or not, using the query beside it; some claims are wrong), **Respond** (verdict plus 14 response actions, each logged with a UTC time, graded with reasons for harmful choices), **Report** (ticket note with a rubric; the capstone has a full customer report), **Answer key** (with SPL and KQL equivalents). |
+| **Storyline** | The first event behind each question, in time order, on lanes for each host, network source or cloud identity. Click a step to run it in the SIEM. |
+| **SIEM** | Pipe query language (`field=value`, wildcards, `OR`, `where`, `stats count by`, `sort`, `head`, `table`, `dedup`), events-over-time histogram, clickable field sidebar, stats bar charts, a **beacon-interval** chart, CSV export. |
+| **EDR** | Process trees from Sysmon process GUIDs on Windows and Linux, flagged branches, per-process detail, one-click decoding of PowerShell `-enc` and shell base64 payloads. |
+| **Network** | Connection graph and conversation table from Zeek `conn` logs or Sysmon network events, with HTTP and file transfers. |
+| **Cloud** | CloudTrail identity timeline (one lane per identity) and an identity table that flags role sessions used with a CLI from outside AWS. |
+| **Pivot** | Ctrl+K searches every field of every dataset for an IP, host, user or hash and opens the hit in the SIEM. |
+| **Mail lab, Decoder, Notebook** | As in v1. |
 
-## The cases
+## The incidents
 
-| Case | Technique (ATT&CK v20.1) |
-|---|---|
-| LSASS dump via comsvcs.dll | T1003.001 |
-| Regsvr32 scriptlet launcher + C2 beaconing | T1218.010 |
-| PsExec-style service execution | T1569.002 (dataset tagged T1021) |
-| Remote scheduled task | T1053.005 |
-| BITS download of a script | T1197 |
-| NTDS.dit copied from a volume shadow copy | T1003.003 |
-| **Capstone: lateral movement, end to end** | Cross-host: 4624 Type 3 source and account, 4697/7045 service, decoded PowerShell stager, C2, first discovery command, then a customer report checked against a rubric and exported as Markdown |
+| Incident | Data | Verdict | ATT&CK (v20.1) |
+|---|---|---|---|
+| LSASS dump via comsvcs.dll | Windows Sysmon | True positive | T1003.001 |
+| Regsvr32 scriptlet launcher + C2 | Windows Sysmon | True positive | T1218.010 |
+| PsExec-style service execution | Windows Sysmon + Security | True positive | T1569.002 (dataset tagged T1021) |
+| Remote scheduled task | Windows Sysmon | True positive | T1053.005 |
+| BITS download of a script | Windows Sysmon | True positive | T1197 |
+| NTDS.dit copied from a volume shadow copy | Windows Sysmon | True positive | T1003.003 |
+| **Capstone: lateral movement, end to end** | Windows, two hosts | True positive | cross-host, with customer report |
+| Cloud: instance-role keys used against S3 | AWS CloudTrail | True positive | T1552.005, T1078.004, T1530 |
+| Network: payload download and C2 on a non-standard port | Zeek | True positive | T1204.002, T1571 |
+| Linux: Log4Shell on a Tomcat server | Sysmon for Linux + auditd | True positive | T1190, T1059.004 |
+| Triage: burst of EC2 discovery calls by an admin | AWS CloudTrail | Benign true positive | |
+| Triage: possible DGA, random single-word lookups | Zeek | False positive | |
+| Triage: package queries as `nobody` on a web server | Sysmon for Linux | Benign true positive | |
+
+The three triage alerts share data with real incidents on purpose: an alert can be benign on a host that's
+compromised for another reason.
 
 ## Data and accuracy
 
 - Log data comes from **[OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets)** (MIT License,
   © 2021 Open Threat Research Forge): recordings of attacker techniques run in lab environments by Roberto and
   Jose Rodriguez and contributors. Repetitive noise events were sampled down so the page stays fast; events tied
-  to the technique were kept whole. Hostnames and IPs are from those labs.
-- Case questions were written for this trainer and checked against the rows. ATT&CK IDs come from OTRF's
-  dataset metadata, verified against MITRE ATT&CK v20.1. The NTDS dataset had no matching metadata file, so its
-  key was written from the data.
+  to the technique were kept whole. Hostnames and IPs are from those labs. The cloud dataset replaced its real
+  source IP with `1.2.3.4`, which matters in that case. The Zeek sensor saw mostly one direction of traffic.
+- Case questions, AI-summary claims and response plans were written for this trainer. Every question and claim
+  was checked against the rows; ATT&CK IDs come from OTRF's metadata, plus three added for this trainer
+  (T1552.005, T1571, T1059.004); all were verified against MITRE ATT&CK v20.1. The NTDS dataset had no matching metadata file, so its key was written from the data.
+- **Asset and identity context on each incident is invented** for training and labeled that way.
 - The query language is a teaching subset modeled on SPL and KQL, not either product. Field names in real
   environments differ; the answer keys show real-syntax equivalents.
 - The mail lab is synthetic and uses reserved example domains and documentation IP ranges.
