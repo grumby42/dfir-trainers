@@ -41,19 +41,37 @@ high-entropy DNS from an AV agent. Several are grounded in [CISA AA23-320A (Scat
 [LOLBAS project](https://lolbas-project.github.io/lolbas/Binaries/Certutil), cited in each alert's feedback;
 those alerts use the techniques and tool names the sources document, never their indicators.
 
+## Pack 3: Identity and SaaS
+
+9 alerts where no malware or exploit is needed: a phone call that gets a user to authorize an attacker's CRM app,
+a stolen third-party integration token hunting for secrets, a replayed session cookie after MFA, a password-only
+service account on a cloud data platform, a credible extortion email, secrets sitting in CRM records, and
+look-alike benign versions. Grounded in Google Threat Intelligence Group's reports on
+[UNC6040](https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion) (voice phishing
+and data extortion, 2025) and [UNC6395](https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift)
+(data theft through Salesloft Drift tokens, 2025), using their techniques, not their indicators.
+
+## Chaos mode and insurance context
+
+- **Chaos mode** (any pack): some alerts arrive mid-shift, and a customer, your SOC lead or another analyst
+  interrupts with a question you must answer in writing. The results show what a good reply covers.
+- **Insurance context:** every true positive that goes to incident response shows what a cyber-insured customer
+  typically needs to do next (prompt notice to the insurer, approved responders and counsel, no solo dealing with
+  extortionists).
+
 ## Accuracy
 
 - **Every** customer, host, user, IP address (RFC 5737 documentation ranges), domain (`.example` / `.test`) and
   hash is invented. **No real indicators of compromise.**
 - Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console.
 - ATT&CK technique IDs on true positives are verified against **MITRE ATT&CK v20.1** (T1003.001, T1046, T1059.005,
-  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621; Pack 2 adds T1071.001, T1098.005, T1105, T1110.001, T1114.003, T1133, T1140).
+  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621; Pack 2 adds T1071.001, T1098.005, T1105, T1110.001, T1114.003, T1133, T1140; Pack 3 adds T1078.004, T1528, T1550.001, T1550.004, T1552.001, T1566.004, T1657).
 - One alert echoes PROMPTFLUX-style behavior reported by Google Threat Intelligence Group (Nov 2025); see the
   [Agentic Intrusion trainer](../agentic-intrusion/) for the full case and sources.
 
 ## Build
 
-`BUILD_ID: HUNT-20261207-1628Z · ATT&CK v20.1` · `Pack 2 added 2026-12-07`
+`BUILD_ID: HUNT-20261207-1645Z · ATT&CK v20.1` · `Packs 2–3 + chaos mode added 2026-12-07`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Assembled with AI assistance (Claude).

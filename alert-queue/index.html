@@ -77,7 +77,8 @@ a{color:var(--accent)}
   <p>You're the tier-1 analyst on a managed detection and response desk serving small and mid-size businesses. The queue holds <b id="nAlerts"></b> alerts across EDR, email, identity, network and DLP. Most are false positives or authorized activity. A few are real, and some real ones are connected.</p>
   <p>For each alert: read the details, check the enrichment and the customer's notes, choose a <b>disposition</b> and an <b>action</b>, and write the <b>ticket note</b> another analyst or the customer would read. Each alert has a practice SLA by severity (Critical 3 min, High 5, Medium 8, Low 12, real time).</p>
   <label style="font-weight:600">Choose a pack</label>
-  <div class="opts"><label class="opt"><input type="radio" name="pack" value="1" checked> Pack 1: Core shift (26 alerts, 2 linked incidents)</label><label class="opt"><input type="radio" name="pack" value="2"> Pack 2: Noise that isn't (16 alerts in look-alike pairs)</label></div>
+  <div class="opts"><label class="opt"><input type="radio" name="pack" value="1" checked> Pack 1: Core shift (26 alerts, 2 linked incidents)</label><label class="opt"><input type="radio" name="pack" value="2"> Pack 2: Noise that isn't (16 alerts in look-alike pairs)</label><label class="opt"><input type="radio" name="pack" value="3"> Pack 3: Identity and SaaS (9 alerts from 2025 campaigns)</label></div>
+  <label class="opt" style="display:inline-block;margin-top:8px"><input type="checkbox" id="chaos"> Chaos mode: alerts keep arriving and people interrupt you mid-triage</label>
   <p class="meta">Pack 2 pairs alerts that look alike: slow beaconing vs. a software heartbeat, a valid login by the wrong person vs. an after-hours admin, a trusted tool doing harm vs. doing its job, data movement, overseas sign-ins, open ports, pentest scope and DNS entropy. Several are grounded in CISA advisories and the LOLBAS project, cited in the feedback.</p>
   <p><b>Practice mode</b> shows the answer, a model note and a rubric after each alert. <b>Shift mode</b> holds all feedback until you end the shift, like a real queue.</p>
   <div class="opts" style="margin-top:10px">
@@ -85,7 +86,7 @@ a{color:var(--accent)}
     <button class="btn" id="startShift">Start shift mode</button>
     <button class="btn hide" id="resumeBtn">Resume saved shift</button>
   </div>
-  <div class="disc"><b>Sources &amp; accuracy:</b> every alert, customer, host, user, IP address (RFC 5737 documentation ranges), domain and hash in this trainer is invented for training. Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console. ATT&amp;CK technique IDs on the true positives were verified against MITRE ATT&amp;CK v20.1. Two alerts echo techniques from public reporting (PROMPTFLUX-style script-host calls to an AI API, from Google Threat Intelligence Group, Nov 2025; MFA-fatigue and inbox-rule chains, a widely reported pattern) but contain no real indicators. Pack 2 alerts that cite CISA advisories AA23-320A (Scattered Spider) and AA25-071A (Medusa) or the LOLBAS project use the techniques and tool names those sources document, never their indicators. Independent educational project by Ted Gransbury; not affiliated with any vendor.</div>
+  <div class="disc"><b>Sources &amp; accuracy:</b> every alert, customer, host, user, IP address (RFC 5737 documentation ranges), domain and hash in this trainer is invented for training. Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console. ATT&amp;CK technique IDs on the true positives were verified against MITRE ATT&amp;CK v20.1. Two alerts echo techniques from public reporting (PROMPTFLUX-style script-host calls to an AI API, from Google Threat Intelligence Group, Nov 2025; MFA-fatigue and inbox-rule chains, a widely reported pattern) but contain no real indicators. Pack 2 and 3 alerts that cite CISA advisories AA23-320A (Scattered Spider) and AA25-071A (Medusa), the LOLBAS project, or Google Threat Intelligence Group reports (UNC6040, UNC6395) use the techniques and tool names those sources document, never their indicators. Independent educational project by Ted Gransbury; not affiliated with any vendor.</div>
 </section>
 
 <section id="desk" class="grid hide">
@@ -100,7 +101,7 @@ a{color:var(--accent)}
 </div>
 
 <script>
-const BUILD_ID="HUNT-20261207-1628Z · ATT&CK v20.1";
+const BUILD_ID="HUNT-20261207-1645Z · ATT&CK v20.1";
 const STAMP_UTC="2026-12-07T16:25Z";
 const SLA={Critical:3,High:5,Medium:8,Low:12};
 const DISPO=["True positive","Benign true positive","False positive"];
@@ -454,7 +455,93 @@ const ALERTS2=[
 ];
 
 let ALERTS=ALERTS1;
-const PACKS={1:{name:"Pack 1: Core shift",list:ALERTS1},2:{name:"Pack 2: Noise that isn't",list:ALERTS2}};
+const GT1="Google Threat Intelligence Group, UNC6040 voice phishing and data extortion report (Jun 2025): https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion";
+const GT2="Google Threat Intelligence Group, UNC6395 data theft via Salesloft Drift report (Aug 2025): https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift";
+const ALERTS3=[
+{id:"C01",pack:3,cust:"Okafor & Lane Law",src:"SaaS",sev:"High",time:"09:02",title:"New connected app authorized in CRM, then bulk export",
+ body:`user=paralegal2@okaforlane.example\n08:41 connected app authorized: "IT Help Desk Portal" (OAuth, via connection code)\n08:44-08:58 API: bulk export Accounts (4,210), Contacts (18,902), Cases (6,300)\nsource IPs: commercial VPN provider ranges`,
+ enrich:`app not in the customer's approved app list; first seen today\nparalegal2 took a call from "IT support" at 08:35 (help desk has no record of it)\nprofile has "API Enabled" permission`,
+ notes:`Customer notes: CRM used for client intake; only IT installs apps.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1566.004 (Phishing: Spearphishing Voice); T1528 (Steal Application Access Token)",
+ why:"No vulnerability was exploited: a phone call talked a user into authorizing an attacker's app, which then exported whole tables. Google's threat team documented this exact pattern (UNC6040), including a malicious app disguised as an IT ticketing portal and commercial VPN infrastructure.",
+ model:"TP, escalating to IR. paralegal2 authorized unapproved connected app 'IT Help Desk Portal' at 08:41 after a fake IT-support call (08:35); app bulk-exported Accounts, Contacts and Cases (~29k records) 08:44-08:58 from commercial VPN IPs. ATT&CK T1566.004, T1528. Recommend: revoke the app and its tokens, reset paralegal2, review other users' app authorizations, restrict API Enabled and connected-app installs, prepare for possible extortion contact.",
+ keys:["paralegal2","IT Help Desk Portal|connected app","export","call|vish","revok"],ref:GT1},
+{id:"C02",pack:3,cust:"Summit Tool & Die",src:"SaaS",sev:"Low",time:"09:06",title:"Data loader app connected by admin",
+ body:`user=crm-admin@summittool.example\n08:30 connected app authorized: vendor's official data loader\n08:32-08:50 API: export Opportunities (2,140) to admin workstation\nsource IP: office egress 198.51.100.10 (in login IP range)`,
+ enrich:`change ticket CHG-3110: "Quarterly pipeline export for finance"\napp on the customer's approved list; admin has done this quarterly`,
+ notes:`Customer notes: quarterly exports by the CRM admin.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"Same mechanics as C01, but an admin, an approved app, a ticket, the office IP inside the allowed login range, and a normal quarterly volume.",
+ model:"Benign TP. crm-admin used the approved data loader from office IP 198.51.100.10 (in login range) to export 2,140 Opportunities per CHG-3110 (quarterly finance export). Closing.",
+ keys:["crm-admin","CHG-3110","approved"],ref:GT1},
+{id:"C03",pack:3,cust:"Riverside Veterinary",src:"SaaS",sev:"High",time:"09:11",title:"Integration account running unusual queries overnight",
+ body:`account=integration user for the sales-engagement app (OAuth token)\n03:02 SELECT COUNT() FROM Account / Opportunity / User / Case\n03:05 SELECT ... FROM Case LIMIT 10000\n03:20 queries searching Case text for "AKIA", "password", "snowflakecomputing.com"\nuser agent: python-requests; source: hosting provider + Tor exit IPs`,
+ enrich:`this integration normally syncs Contacts during business hours from the vendor's published IPs\nquery jobs created 03:02-03:25 were deleted at 03:31`,
+ notes:`Customer notes: sales-engagement integration connected in 2024.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1550.001 (Use Alternate Authentication Material: Application Access Token)",
+ why:"A stolen integration token used from hosting and Tor IPs, counting tables, pulling Cases, hunting for secrets like AWS keys, then deleting the query jobs. Google's threat team documented this pattern (UNC6395) via a compromised third-party integration's tokens.",
+ model:"TP, escalating to IR. Sales-engagement integration token used 03:02-03:25 from hosting/Tor IPs (python-requests): COUNT() on Account/Opportunity/User/Case, Case export (10k), searches for AKIA/password/snowflake strings; query jobs deleted 03:31. Normal use is business-hours Contacts sync from vendor IPs. ATT&CK T1550.001. Recommend: revoke the integration's tokens, rotate any secrets found in Cases, review event logs, contact the vendor.",
+ keys:["integration|token","AKIA|secret","tor|hosting","delet","revok|rotat"],ref:GT2},
+{id:"C04",pack:3,cust:"Riverside Veterinary",src:"SaaS",sev:"Low",time:"09:15",title:"Integration account high API volume",
+ body:`account=integration user for the sales-engagement app\n10:00-10:40 API calls: 12,400 (Contacts upsert)\nsource: vendor's published IP ranges; user agent: vendor's connector`,
+ enrich:`same volume first business day of each month (bulk contact refresh)\nobjects touched: Contacts only`,
+ notes:`Customer notes: monthly contact refresh.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"High volume by itself is normal for integrations. Right objects, right time, the vendor's own IPs and connector, and the documented monthly pattern. Contrast C03.",
+ model:"Benign TP. Sales-engagement integration made 12,400 Contacts upserts 10:00-10:40 from vendor IPs with the vendor connector; matches the monthly refresh. Closing.",
+ keys:["integration","contacts","vendor","monthly"],ref:GT2},
+{id:"C05",pack:3,cust:"Northgate Realty",src:"Identity",sev:"High",time:"09:20",title:"Same session cookie used from two networks",
+ body:`user=agent7@northgate.example\n08:10 sign-in with MFA from home ISP 198.51.100.44 (session S-8812)\n08:16 session S-8812 used from 203.0.113.90 (hosting provider), no new sign-in or MFA prompt\n08:17 mailbox search: "wire", "closing", "escrow"`,
+ enrich:`agent7 clicked a "shared closing documents" link at 08:09 (proxy log: lookalike login page)\nno other activity from 203.0.113.90 in tenant`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1550.004 (Use Alternate Authentication Material: Web Session Cookie)",
+ why:"An adversary-in-the-middle phishing page relayed the real login and captured the session cookie after MFA, then the attacker reused it. MFA passed; the theft happened after it. A password reset alone won't stop a valid session.",
+ model:"TP, escalating to IR. agent7 signed in with MFA at 08:10 after clicking a lookalike login page (08:09); the same session S-8812 was reused at 08:16 from hosting IP 203.0.113.90 without a new MFA prompt, followed by mailbox searches for wire/closing/escrow. ATT&CK T1550.004. Recommend: revoke all sessions, reset password, review mailbox rules and sent mail, warn closing team; consider phishing-resistant MFA.",
+ keys:["agent7","session|cookie","203.0.113.90","revok","wire|escrow"],ref:"Analyst knowledge (adversary-in-the-middle phishing)"},
+{id:"C06",pack:3,cust:"Summit Tool & Die",src:"Email",sev:"High",time:"09:24",title:"Extortion email claiming stolen data",
+ body:`to: ceo@summittool.example, cfo@summittool.example\nfrom: an encrypted-mail provider address\nsubject: Your customer database\nbody: claims to hold the company's CRM data; sample of 20 rows attached; demands bitcoin within 72 hours`,
+ enrich:`sample rows match real CRM records (customer service confirmed 3)\nno CRM alerts in the last 30 days for this customer (data retention on MDR side: 30 days)`,
+ notes:`Customer notes: CRM is a SaaS platform; MDR doesn't receive its audit logs.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1657 (Financial Theft)",
+ why:"The sample is real, so treat the theft claim as credible even without an alert: the intrusion may predate your log window or sit in a SaaS platform you don't monitor. Google reported extortion arriving sometimes months after the original theft. Escalate; don't reply to the extortionist.",
+ model:"TP (credible extortion). CEO and CFO received a demand claiming theft of CRM data with a 20-row sample; 3 rows confirmed real. No MDR visibility into CRM audit logs; theft may predate our 30-day window. Escalating to IR: preserve the email, pull CRM audit/event logs and connected-app history, do not engage the sender, involve the customer's leadership and insurer.",
+ keys:["extortion|demand","sample","crm","insurer|counsel|leadership","do not|don't"],ref:GT1},
+{id:"C07",pack:3,cust:"Okafor & Lane Law",src:"SaaS",sev:"Medium",time:"09:29",title:"Secret pattern found in CRM case records",
+ body:`scheduled secret scan of CRM text fields\n3 Case records contain strings matching AWS access key format (AKIA…)\n1 Case contains a VPN password pasted by a user in 2024`,
+ enrich:`no access to these records outside normal staff in the last 30 days\nkeys belong to the customer's document-storage account (per customer IT)`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Notify customer",alt:"Escalate to IR",attack:"T1552.001 (Unsecured Credentials: Credentials In Files)",
+ why:"No attack, but a real exposure: live secrets sitting in CRM text are exactly what UNC6395 searched for after stealing access. The fix is the customer's: rotate the keys and the VPN password and scrub the records.",
+ model:"TP (exposure, no misuse seen). Secret scan found 3 AWS access keys and 1 VPN password in CRM Case text; no unusual access in 30 days. Notifying customer to rotate the keys and VPN password and remove the text; recommend periodic secret scanning.",
+ keys:["AKIA|aws","vpn password|password","rotat","scrub|remove"],ref:GT2},
+{id:"C08",pack:3,cust:"Northgate Realty",src:"Identity",sev:"Low",time:"09:33",title:"Many users consented to the same app",
+ body:`app: "MeetNotes AI" (publisher verified)\n42 users consented over 3 days\npermissions: Calendars.Read, OnlineMeetings.Read, User.Read`,
+ enrich:`IT announcement 3 days ago: "MeetNotes AI approved for all staff"\nadmin consent policy: app pre-approved by IT for these scopes`,
+ notes:`Customer notes: AI meeting notes rollout this week.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"Mass consent can mean a consent-phishing campaign, but this is a verified publisher with limited scopes, announced and pre-approved by IT.",
+ model:"Benign TP. 42 users consented to verified-publisher app MeetNotes AI (calendar/meeting read scopes); IT approved and announced it 3 days ago. Closing.",
+ keys:["MeetNotes|app","approved|announce","verified"],ref:"Analyst knowledge"},
+{id:"C09",pack:3,cust:"Riverside Veterinary",src:"Identity",sev:"Medium",time:"09:37",title:"Service account signed in without MFA from new IP",
+ body:`account=svc-reporting@riversidevet.example (cloud data warehouse)\n02:14 password-only sign-in from 203.0.113.33 (hosting provider)\n02:15-02:40 SELECT * on 6 tables, results downloaded (2.1 GB)`,
+ enrich:`svc-reporting normally connects from the reporting server 198.51.100.60 at 06:00 daily\nMFA and network policy not enforced on this account\nthe contractor who set it up had a laptop infected with an infostealer last year (customer note)`,
+ notes:`Customer notes: reporting account set up by a contractor in 2023.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1078.004 (Valid Accounts: Cloud Accounts)",
+ why:"A password-only service account, credentials possibly harvested by an infostealer, used from a hosting IP at 2 a.m. to dump whole tables. No exploit needed when an account has no MFA or network restriction.",
+ model:"TP, escalating to IR. svc-reporting (cloud data warehouse) password-only sign-in at 02:14 from hosting IP 203.0.113.33, SELECT * on 6 tables, 2.1 GB downloaded by 02:40. Normal: reporting server 198.51.100.60 at 06:00. No MFA or network policy; creds possibly from a past infostealer infection. ATT&CK T1078.004. Recommend: disable/rotate, enforce network policy + MFA where possible, review all service accounts.",
+ keys:["svc-reporting","203.0.113.33","mfa","2.1 gb|download","rotat|disable"],ref:"Analyst knowledge (credential theft against cloud data platforms)"}
+];
+
+const PACKS={1:{name:"Pack 1: Core shift",list:ALERTS1},2:{name:"Pack 2: Noise that isn't",list:ALERTS2},3:{name:"Pack 3: Identity and SaaS",list:ALERTS3}};
+
+const INTERRUPTS=[
+ {who:"Customer (office manager)",msg:"Hi, our IT person said you flagged something on one of our machines. Is everything OK? Should we be worried?",tip:"Calm, plain language: what you know so far, what you're doing, when they'll hear back. Don't speculate or promise it's nothing."},
+ {who:"SOC lead",msg:"Quick status: anything in your queue I should know about right now? One or two lines.",tip:"Lead with the most severe open or escalated item, then counts. Short."},
+ {who:"Another analyst",msg:"I'm seeing a weird sign-in on a different customer from a hosting IP. Seen anything similar on your side today?",tip:"Check your queue for the same IP, user agent or pattern before answering; share specifics if yes."},
+ {who:"Customer (owner)",msg:"We got an email saying our data was stolen and they want money. What do we do?",tip:"Don't reply or pay; preserve the email; you'll escalate to IR now; they should contact their cyber insurer and leadership."},
+ {who:"SOC lead",msg:"Your oldest High is past SLA. What's the holdup?",tip:"Own it: what you've checked, what's blocking, and when you'll disposition or escalate."}
+];
+const INSURANCE="If the customer carries cyber insurance: policies commonly require prompt notice of a suspected incident, and many expect the insured to use the insurer's approved incident-response firms and breach counsel. Recommend they notify their insurer early, preserve evidence, and not pay or negotiate with an extortionist on their own.";
 let state=null, cur=null, tabSel="Alert", tick=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -466,16 +553,29 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function start(mode){
   const pk=+((document.querySelector('input[name=pack]:checked')||{}).value||1); ALERTS=PACKS[pk].list;
   const order=shuffle(ALERTS.map(a=>a.id)).sort((x,y)=>["Critical","High","Medium","Low"].indexOf(byId(x).sev)-["Critical","High","Medium","Low"].indexOf(byId(y).sev));
-  state={mode,pack:pk,order,started:Date.now(),res:{},opened:{},handoff:"",ended:false};
+  const chaos=!!($("chaos")&&$("chaos").checked);let reserve=[];
+  if(chaos){const pool=order.filter(id=>byId(id).sev!=="Critical");reserve=shuffle(pool).slice(0,Math.min(3,Math.floor(order.length/4)));reserve.forEach(id=>order.splice(order.indexOf(id),1))}
+  state={mode,pack:pk,order,reserve,chaos,interrupts:[],nextEvent:Date.now()+75000,started:Date.now(),res:{},opened:{},handoff:"",ended:false};
   save(); openDesk();
 }
 function byId(id){return ALERTS.find(a=>a.id===id)}
 function openDesk(){
   $("intro").classList.add("hide");$("summary").classList.add("hide");$("desk").classList.remove("hide");
   $("endBtn").disabled=false;$("modeTag").textContent=state.mode==="practice"?"Practice mode":"Shift mode";
-  renderQueue(); if(tick)clearInterval(tick); tick=setInterval(()=>{renderClock();renderQueue(true)},1000); renderClock();
+  renderQueue(); if(tick)clearInterval(tick); tick=setInterval(()=>{renderClock();renderQueue(true);chaosTick()},1000); renderClock();
 }
 function mins(ms){return ms/60000}
+const SEVO=["Critical","High","Medium","Low"];
+function toast(t){let d=document.createElement("div");d.className="fb";d.style.cssText="position:fixed;right:16px;bottom:16px;z-index:20;max-width:360px;background:var(--panel);box-shadow:0 4px 20px #0008";d.innerHTML=t;document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
+function chaosTick(){if(!state||!state.chaos||state.ended||Date.now()<state.nextEvent||$("intr"))return;
+  state.nextEvent=Date.now()+60000+Math.random()*60000;
+  if(state.reserve.length&&Math.random()<.55){const id=state.reserve.shift();state.order.push(id);state.order.sort((x,y)=>SEVO.indexOf(byId(x).sev)-SEVO.indexOf(byId(y).sev));save();renderQueue();toast(`<b>New ${byId(id).sev} alert:</b> ${esc(byId(id).title)}`);return}
+  const used=new Set((state.interrupts||[]).map(x=>x.k));const cand=INTERRUPTS.map((x,k)=>k).filter(k=>!used.has(k));if(!cand.length)return;
+  const k=cand[Math.floor(Math.random()*cand.length)],it=INTERRUPTS[k],t0=Date.now();
+  const o=document.createElement("div");o.id="intr";o.style.cssText="position:fixed;inset:0;background:#000a;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px";
+  o.innerHTML=`<div class="card" style="max-width:520px;width:100%"><b>${esc(it.who)}:</b><p>"${esc(it.msg)}"</p><textarea id="intrR" placeholder="Your reply (a few lines)"></textarea><div style="margin-top:8px"><button class="btn primary" id="intrS">Send reply</button></div></div>`;
+  document.body.appendChild(o);$("intrR").focus();
+  $("intrS").onclick=()=>{const r=$("intrR").value.trim();if(r.length<10){alert("Write a short reply.");return}state.interrupts.push({k,who:it.who,msg:it.msg,resp:r,secs:Math.round((Date.now()-t0)/1000)});save();o.remove()}}
 function renderClock(){
   const el=mins(Date.now()-state.started); const done=Object.keys(state.res).length;
   $("clock").textContent="Shift "+String(Math.floor(el)).padStart(2,"0")+":"+String(Math.floor((el%1)*60)).padStart(2,"0");
@@ -531,7 +631,7 @@ function feedbackHTML(a,r){
   const hints=noteHints(a,r.note);
   return `<div class="fb ${cls}"><b>Answer:</b> ${a.t} → ${a.a}${a.alt?` <span class="meta">(also acceptable: ${a.alt})</span>`:""}<br>
   Your call: ${esc(r.dispo)} → ${esc(r.action)} ${dOk?"✓":"✗"} / ${aOk?"✓":aPart?"~ acceptable":"✗"}${a.attack?`<br><b>ATT&amp;CK:</b> ${a.attack}`:""}
-  <p>${esc(a.why)}</p>${a.ref?`<p class="meta"><b>Grounded in:</b> ${refHTML(a.ref)}</p>`:""}<b>Model note</b><pre style="white-space:pre-wrap">${esc(a.model)}</pre>
+  <p>${esc(a.why)}</p>${a.t==="True positive"&&a.a==="Escalate to IR"?`<div class="fb" style="border-color:var(--warn)"><b>Insurance context:</b> ${esc(INSURANCE)}</div>`:""}${a.ref?`<p class="meta"><b>Grounded in:</b> ${refHTML(a.ref)}</p>`:""}<b>Model note</b><pre style="white-space:pre-wrap">${esc(a.model)}</pre>
   <p><b>Key facts your note should carry:</b> ${hints.map(h=>`<span class="tag" style="${h.hit?"color:var(--good);border-color:var(--good)":""}">${esc(h.k.split("|")[0])}${h.hit?" ✓":""}</span>`).join(" ")}</p>
   <b>Self-check your note</b>${RUBRIC.map((x,k)=>`<div class="chk"><input type="checkbox" id="rb${k}" ${r.rubric&&r.rubric[k]?"checked":""}><label for="rb${k}" style="font-weight:400;margin:0">${x}</label></div>`).join("")}
   <div class="meta">Score for this alert: <b id="sc">${scoreOf(a,r)}</b>/100 · time to disposition ${r.secs}s (SLA ${SLA[a.sev]*60}s)</div></div>`;
@@ -542,24 +642,27 @@ function endShift(){
   if(!confirm("End the shift and see your results?"))return;
   state.ended=true;save();clearInterval(tick);
   $("desk").classList.add("hide");const S=$("summary");S.classList.remove("hide");$("endBtn").disabled=true;
+  const arrived=a=>state.order.includes(a.id);
   const done=ALERTS.filter(a=>state.res[a.id]);
-  const tp=ALERTS.filter(a=>a.t==="True positive");
+  const tp=ALERTS.filter(a=>a.t==="True positive"&&arrived(a));
   const missedTP=tp.filter(a=>!state.res[a.id]||state.res[a.id].dispo!=="True positive");
   const overEsc=ALERTS.filter(a=>a.t!=="True positive"&&state.res[a.id]&&state.res[a.id].action==="Escalate to IR");
   const dAcc=done.length?Math.round(100*done.filter(a=>state.res[a.id].dispo===a.t).length/done.length):0;
-  const breaches=ALERTS.filter(a=>{const r=state.res[a.id];return !r||r.secs>SLA[a.sev]*60});
+  const breaches=ALERTS.filter(a=>{if(!arrived(a))return false;const r=state.res[a.id];return !r||r.secs>SLA[a.sev]*60});
   const avg=done.length?Math.round(done.reduce((s,a)=>s+state.res[a.id].secs,0)/done.length):0;
   const tot=done.length?Math.round(done.reduce((s,a)=>s+scoreOf(a,state.res[a.id]),0)/done.length):0;
   const esc2=ALERTS.filter(a=>state.res[a.id]&&state.res[a.id].action!=="Close");
-  const open=ALERTS.filter(a=>!state.res[a.id]);
+  const open=ALERTS.filter(a=>!state.res[a.id]&&arrived(a));
   const stub=`SHIFT HANDOFF — ${new Date().toISOString().slice(0,16)}Z\nEscalated / customer-notified (${esc2.length}):\n${esc2.map(a=>`- ${a.id} ${a.cust}: ${a.title} -> ${state.res[a.id].action}`).join("\n")||"- none"}\nOpen, not yet triaged (${open.length}):\n${open.map(a=>`- ${a.id} ${a.sev} ${a.cust}: ${a.title}`).join("\n")||"- none"}\nWatch items / linked activity:\n- \nTuning requests:\n- `;
   if(!state.handoff)state.handoff=stub;
   S.innerHTML=`<h2 style="margin-top:0">Shift results</h2>
-  <div><span class="stat">Average score<br><b>${tot}</b>/100</span><span class="stat">Disposition accuracy<br><b>${dAcc}%</b></span><span class="stat">Dispositioned<br><b>${done.length}/${ALERTS.length}</b></span><span class="stat">Missed true positives<br><b class="${missedTP.length?"breach":""}">${missedTP.length}</b></span><span class="stat">Over-escalations<br><b>${overEsc.length}</b></span><span class="stat">SLA misses<br><b>${breaches.length}</b></span><span class="stat">Avg time / alert<br><b>${avg}s</b></span></div>
+  <div><span class="stat">Average score<br><b>${tot}</b>/100</span><span class="stat">Disposition accuracy<br><b>${dAcc}%</b></span><span class="stat">Dispositioned<br><b>${done.length}/${state.order.length}</b></span><span class="stat">Missed true positives<br><b class="${missedTP.length?"breach":""}">${missedTP.length}</b></span><span class="stat">Over-escalations<br><b>${overEsc.length}</b></span><span class="stat">SLA misses<br><b>${breaches.length}</b></span><span class="stat">Avg time / alert<br><b>${avg}s</b></span></div>
   ${missedTP.length?`<div class="fb bad"><b>Missed or misjudged true positives</b> (the most serious mistakes on a SOC desk): ${missedTP.map(a=>`${a.id} ${esc(a.title)}`).join("; ")}</div>`:`<div class="fb good">No true positives missed.</div>`}
+  ${(state.interrupts&&state.interrupts.length)?`<div class="fb"><b>Interruptions you handled (${state.interrupts.length})</b>${state.interrupts.map(x=>`<p><b>${esc(x.who)}:</b> "${esc(x.msg)}"<br><span class="meta">You (${x.secs}s):</span> ${esc(x.resp)}<br><span class="meta">What good looks like:</span> ${esc(INTERRUPTS[x.k].tip)}</p>`).join("")}</div>`:""}
+  ${state.pack===3?`<div class="fb"><b>Pack 3 lesson:</b> most of these involved no malware and no exploit. A phone call, a stolen token, a replayed session cookie or a password-only account was enough. C01/C02 and C03/C04 are look-alike pairs; C06 shows why a credible extortion claim gets escalated even with no alert. Sources: Google Threat Intelligence Group reports on UNC6040 and UNC6395.</div>`:""}
   ${state.pack===2?`<div class="fb"><b>The pairs to compare:</b> B01 vs B02 (beacon vs heartbeat: rarity), B03 vs B04 (valid login: context), B05 vs B06 (remote tool: approval), B07 vs B08 (certutil: command line), B09 vs B10 (rclone: destination and account), B11 vs B12 (overseas: device and history), B13 vs B14 (open port: exposure and ticket), B15 (scope), B16 (DNS entropy: who and how many). The tool never decided; the context did.</div>`:`<div class="fb"><b>Linked incidents to have caught:</b> Northgate / kpatel (A05 MFA fatigue → A06 inbox rule → A21 OAuth consent) and Carver / CL-WS-114 (A02 LSASS dump on the DC → A10 workstation scanning). Did your notes connect them?</div>`}
   <h3>Every alert</h3><div style="overflow-x:auto"><table><tr><th>Alert</th><th>Answer</th><th>You</th><th>Score</th><th>Time</th></tr>
-  ${ALERTS.map(a=>{const r=state.res[a.id];return `<tr><td>${a.id} <span class="sev ${a.sev}">${a.sev}</span> ${esc(a.title)}<details><summary class="meta">Why + model note</summary><p>${esc(a.why)}</p><pre style="white-space:pre-wrap">${esc(a.model)}</pre></details></td><td>${a.t}<br>${a.a}</td><td>${r?esc(r.dispo)+"<br>"+esc(r.action):"—"}</td><td>${r?scoreOf(a,r):0}</td><td class="${!r||r.secs>SLA[a.sev]*60?"breach":""}">${r?r.secs+"s":"open"}</td></tr>`}).join("")}</table></div>
+  ${ALERTS.filter(arrived).map(a=>{const r=state.res[a.id];return `<tr><td>${a.id} <span class="sev ${a.sev}">${a.sev}</span> ${esc(a.title)}<details><summary class="meta">Why + model note</summary><p>${esc(a.why)}</p><pre style="white-space:pre-wrap">${esc(a.model)}</pre></details></td><td>${a.t}<br>${a.a}</td><td>${r?esc(r.dispo)+"<br>"+esc(r.action):"—"}</td><td>${r?scoreOf(a,r):0}</td><td class="${!r||r.secs>SLA[a.sev]*60?"breach":""}">${r?r.secs+"s":"open"}</td></tr>`}).join("")}</table></div>
   <h3>Shift handoff note</h3><p class="meta">Write what the next analyst needs: what's escalated and waiting, what's open, what's linked, what needs tuning. The stub is pre-filled from your queue.</p>
   <textarea id="handoff" style="min-height:200px">${esc(state.handoff)}</textarea>
   <div class="opts" style="margin-top:8px"><button class="btn" id="expJson">Export shift (JSON)</button><button class="btn primary" id="again">New shift</button></div>
