@@ -28,6 +28,7 @@ browser.
 | Remote scheduled task | T1053.005 |
 | BITS download of a script | T1197 |
 | NTDS.dit copied from a volume shadow copy | T1003.003 |
+| **Capstone: lateral movement, end to end** | Cross-host: 4624 Type 3 source and account, 4697/7045 service, decoded PowerShell stager, C2, first discovery command, then a customer report checked against a rubric and exported as Markdown |
 
 ## Data and accuracy
 
@@ -43,4 +44,4 @@ browser.
 - The mail lab is synthetic and uses reserved example domains and documentation IP ranges.
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42). Assembled with AI
-assistance (Claude). Not affiliated with OTRF or any vendor. MIT licensed (see [`LICENSE`](../LICENSE)).
+assistance (Claude). Not affiliated with OTRF or any vendor. MIT licensed (see [`LICENSE`](../LICENSE)); dataset license in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).

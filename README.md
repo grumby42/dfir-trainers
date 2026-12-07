@@ -42,6 +42,8 @@ Beyond the analyst trainers, **[`tabletop/`](tabletop/)** runs any case — plus
 **[`alert-queue/`](alert-queue/)** is the tier-1 companion: a timed MDR shift of 26 synthetic alerts across EDR, email, identity, network and DLP, mostly false positives and authorized activity, with two multi-alert incidents to correlate. You choose a disposition and action, write the ticket note, get graded against a model note and rubric, and finish with a shift handoff. Pack 2 ("Noise that isn't") adds 16 look-alike pairs. Served at `…/alert-queue/`.
 
 
+**[`soc-workstation/`](soc-workstation/)** turns the browser into an analyst desk: a SIEM with a pipe query language, histogram, stats charts and beacon-interval analysis; an EDR process-tree viewer with PowerShell decoding; a phishing header lab; a decoder; a case notebook; and seven investigations, including a cross-host capstone with a customer report, built on real lab recordings from OTRF Security-Datasets (MIT) with answers checked against the data. Served at `…/soc-workstation/`.
+
 **[`SOURCES.md`](SOURCES.md)** lists the public advisories, write-ups, datasets and frameworks behind the repo, with TLP sharing rules.
 
 ---

@@ -116,6 +116,17 @@ const CHALLENGES={
    {q:"Local path of the downloaded file?",a:["c:\\users\\wardog\\appdata\\local\\temp\\bitsadmin1_flag.ps1","bitsadmin1_flag.ps1"],hint:"Last argument of the command line",spl:"",kql:""},
    {q:"What launched bitsadmin?",a:["cmd.exe","cmd"],hint:"ParentImage",spl:"",kql:""},
    {q:"ATT&CK technique ID?",a:["t1197"],hint:"BITS Jobs",spl:"",kql:""}]},
+ capstone_psexec:{ds:"empire_psexec_dcerpc_tcp_svcctl",capstone:true,name:"CAPSTONE: lateral movement, end to end",host:"WORKSTATION6.theshire.local",
+  brief:"The EDR on WORKSTATION6 alerted on encoded PowerShell started by a new service. Work the whole incident across hosts: where it came from, which account, what ran, where it called home, what the attacker did first, and then write the customer report.",
+  qs:[
+   {q:"Which source IP logged on to WORKSTATION6 just before the service appeared?",a:["172.18.39.5"],hint:"EventID=4624 Hostname=WORKSTATION6* | table Time,TargetUserName,LogonType,IpAddress",spl:'index=wineventlog EventCode=4624 host=WORKSTATION6* | table _time TargetUserName LogonType IpAddress',kql:'DeviceLogonEvents | where DeviceName startswith "workstation6" | project Timestamp, AccountName, LogonType, RemoteIP'},
+   {q:"Which host is that? (check where the PowerShell connecting to WORKSTATION6 ran)",a:["workstation5","workstation5.theshire.local"],hint:"EventID=3 Image=*powershell.exe DestinationIp=172.18.39.6 | table Time,Hostname,DestinationPort",spl:"",kql:""},
+   {q:"Which account was used, and what logon type?",a:["pgustavo"],hint:"Same 4624 event",spl:"",kql:""},
+   {q:"Which two event IDs on WORKSTATION6 record the new service?",a:["4697 and 7045","4697, 7045","7045 and 4697","4697 7045","7045 4697","4697,7045","7045,4697"],hint:"Updater | stats count by EventID,Channel",spl:"",kql:""},
+   {q:"Decode the service's PowerShell in the EDR app. What does the decoded script start with? (first word)",a:["if"],hint:"EDR → WORKSTATION6 → powershell.exe → Decode -enc payload",spl:"",kql:""},
+   {q:"Where did the implant on WORKSTATION6 call home (IP:port)?",a:["10.10.10.5:80","10.10.10.5 80"],hint:"EventID=3 Hostname=WORKSTATION6* Image=*powershell.exe | stats count by DestinationIp,DestinationPort",spl:"",kql:""},
+   {q:"What was the attacker's first discovery command on WORKSTATION6?",a:["whoami","whoami.exe"],hint:"EventID=1 Hostname=WORKSTATION6* | table Time,ParentImage,Image,CommandLine | sort Time",spl:"",kql:""},
+   {q:"In one sentence for the customer: what happened?",a:["workstation5","pgustavo","service","workstation6"],any:true,free:true,hint:"Who, from where, to where, how, and what it means",spl:"",kql:""}]},
  cmd_dumping_ntds_dit_file_volume_shadow_copy:{name:"NTDS.dit copied from a shadow copy",host:"DC01.pandalab.com",
   brief:"A domain controller shows vssadmin activity. Determine whether the AD database was copied.",
   qs:[
@@ -196,7 +207,7 @@ This week's listings near you. <a href="https://listings-mailer.example/c/xyz">S
   why:["DMARC passes with DKIM aligned to the From domain (northgate.example) via its email platform","Has a List-Unsubscribe header, typical of real bulk mail","Expected weekly newsletter","Links go through the email platform's click-tracking domain, which is normal for newsletters"]}
 ];
 
-const BUILD_ID="HUNT-20261207-1642Z · ATT&CK v20.1";
+const BUILD_ID="HUNT-20261207-1647Z · ATT&CK v20.1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("ws_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("ws_"+k,JSON.stringify(v))}catch(e){}}};
@@ -213,29 +224,33 @@ setInterval(()=>{$("clock").textContent=new Date().toISOString().slice(11,19)+"Z
 /* ---------- Cases ---------- */
 function cases(){$("appTitle").textContent="Cases";
  $("body").innerHTML=`<div class="card"><b>Investigations</b><p class="meta">Each case is a real lab dataset of attacker activity (OTRF Security-Datasets). Use the SIEM and EDR apps to answer each question; answers are checked against what's in the data. Write findings in the notebook as you go.</p></div>`+
- Object.entries(CHALLENGES).map(([k,c])=>{const d=DATA[k];const done=c.qs.filter((q,i)=>ans[k+":"+i]&&ans[k+":"+i].ok).length;
+ Object.entries(CHALLENGES).map(([k,c])=>{const d=DATA[c.ds||k];const done=c.qs.filter((q,i)=>ans[k+":"+i]&&ans[k+":"+i].ok).length;
   return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(c.name)}</b><span class="pill">${done}/${c.qs.length} answered · ${d.rows.length} events</span></div>
-  <p>${esc(c.brief)}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" data-go="${k}">Work this case</button><button class="btn" data-siem="${k}">Open in SIEM</button><button class="btn" data-edr="${k}">Open in EDR</button></div></div>`}).join("");
+  <p>${esc(c.brief)}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" data-go="${k}">Work this case</button><button class="btn" data-siem="${c.ds||k}">Open in SIEM</button><button class="btn" data-edr="${c.ds||k}">Open in EDR</button></div></div>`}).join("");
  $("body").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>caseView(b.dataset.go));
  $("body").querySelectorAll("[data-siem]").forEach(b=>b.onclick=()=>{ds=b.dataset.siem;store.set("ds",ds);open("siem")});
  $("body").querySelectorAll("[data-edr]").forEach(b=>b.onclick=()=>{ds=b.dataset.edr;store.set("ds",ds);open("edr")});
 }
 function norm(s){return String(s||"").toLowerCase().replace(/\s+/g," ").trim()}
 function check(q,v){v=norm(v);if(!v)return false;return q.any||q.free?q.a.some(a=>v.includes(a)):q.a.some(a=>v===a||v.replace(/^"|"$/g,"")===a||(a.length>5&&v.includes(a)))}
-function caseView(k){const c=CHALLENGES[k],d=DATA[k];$("appTitle").textContent="Case: "+c.name;
+function caseView(k){const c=CHALLENGES[k],dk=c.ds||k,d=DATA[dk];$("appTitle").textContent="Case: "+c.name;
  $("appTools").innerHTML=`<button class="btn" id="toS">SIEM</button> <button class="btn" id="toE">EDR</button> <button class="btn" id="toC">All cases</button>`;
- $("toS").onclick=()=>{ds=k;store.set("ds",k);open("siem")};$("toE").onclick=()=>{ds=k;store.set("ds",k);open("edr")};$("toC").onclick=()=>open("cases");
- $("body").innerHTML=`<div class="card"><p>${esc(c.brief)}</p><p class="meta">Primary host: ${esc(c.host)} · Dataset: ${esc(k)} · ${d.rows.length} events</p></div>`+
+ $("toS").onclick=()=>{ds=dk;store.set("ds",dk);open("siem")};$("toE").onclick=()=>{ds=dk;store.set("ds",dk);open("edr")};$("toC").onclick=()=>open("cases");
+ $("body").innerHTML=`<div class="card"><p>${esc(c.brief)}</p><p class="meta">Primary host: ${esc(c.host)} · Dataset: ${esc(dk)} · ${d.rows.length} events</p></div>`+
  c.qs.map((q,i)=>{const a=ans[k+":"+i];return `<div class="qa ${a?(a.ok?"ok":"no"):""}" id="qa${i}"><b>Q${i+1}.</b> ${esc(q.q)}
   <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="text" id="in${i}" value="${esc(a?a.v:"")}" style="flex:1;min-width:200px" placeholder="Your answer"><button class="btn" data-chk="${i}">Check</button><button class="btn" data-hint="${i}">Hint</button><button class="btn" data-run="${i}" ${q.hint&&/[=|]/.test(q.hint)?"":"disabled"}>Run hint query</button></div>
   <div id="fb${i}" class="meta">${a?(a.ok?"Correct.":"Not yet."):""}</div></div>`}).join("")+
- `<div class="card"><b>Answer key and write-up</b><p class="meta">Reveal after you've tried. Source: ${esc(d.id||"OTRF")} · ${esc(d.title)}</p><button class="btn" id="key">Reveal key</button><div id="keyBox" class="hide"><p>${esc(d.description)}</p><p><b>ATT&amp;CK:</b> ${d.attack.map(esc).join(", ")}</p>${c.qs.map((q,i)=>`<p><b>Q${i+1}:</b> ${esc(q.a[0])}${q.spl?`<br><span class="meta">SPL:</span> <code class="mono">${esc(q.spl)}</code>`:""}${q.kql?`<br><span class="meta">KQL (Defender advanced hunting style):</span> <code class="mono">${esc(q.kql)}</code>`:""}</p>`).join("")}</div></div>`;
+ (c.capstone?`<div class="card"><b>Customer report</b><p class="meta">Write it for a small-business owner. Each box saves in this browser; export as Markdown.</p>${["What happened","What we did","What it means for you","What you should do now","Timeline (UTC)"].map((h,i)=>`<label class="meta">${h}</label><textarea id="rp${i}" style="width:100%;min-height:70px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font:13px/1.4 inherit;margin-bottom:6px">${esc((store.get("rep",{}))[i]||"")}</textarea>`).join("")}<button class="btn" id="rpChk">Check against rubric</button> <button class="btn" id="rpExp">Export report (.md)</button><div id="rpFb"></div></div>`:"")+`<div class="card"><b>Answer key and write-up</b><p class="meta">Reveal after you've tried. Source: ${esc(d.id||"OTRF")} · ${esc(d.title)}</p><button class="btn" id="key">Reveal key</button><div id="keyBox" class="hide"><p>${esc(d.description)}</p><p><b>ATT&amp;CK:</b> ${d.attack.map(esc).join(", ")}</p>${c.qs.map((q,i)=>`<p><b>Q${i+1}:</b> ${esc(q.a[0])}${q.spl?`<br><span class="meta">SPL:</span> <code class="mono">${esc(q.spl)}</code>`:""}${q.kql?`<br><span class="meta">KQL (Defender advanced hunting style):</span> <code class="mono">${esc(q.kql)}</code>`:""}</p>`).join("")}</div></div>`;
  c.qs.forEach((q,i)=>{
   $("body").querySelector(`[data-chk="${i}"]`).onclick=()=>{const v=$("in"+i).value;const ok=check(q,v);ans[k+":"+i]={v,ok};store.set("ans",ans);$("qa"+i).className="qa "+(ok?"ok":"no");$("fb"+i).textContent=ok?(q.free?"Good: that's the key idea. Compare with the write-up.":"Correct."):"Not yet. Try the hint, or query the data.";score()};
   $("body").querySelector(`[data-hint="${i}"]`).onclick=()=>{$("fb"+i).innerHTML="Hint: <code class='mono'>"+esc(q.hint)+"</code>"};
-  const r=$("body").querySelector(`[data-run="${i}"]`);r.onclick=()=>{ds=k;store.set("ds",k);open("siem");$("q").value=q.hint;runQ()};
+  const r=$("body").querySelector(`[data-run="${i}"]`);r.onclick=()=>{ds=dk;store.set("ds",dk);open("siem");$("q").value=q.hint;runQ()};
  });
  $("key").onclick=()=>$("keyBox").classList.toggle("hide");
+ if(c.capstone){const R=store.get("rep",{});[0,1,2,3,4].forEach(i=>$("rp"+i).oninput=e=>{R[i]=e.target.value;store.set("rep",R)});
+  $("rpExp").onclick=()=>dl(["What happened","What we did","What it means for you","What you should do now","Timeline (UTC)"].map((h,i)=>`## ${h}\n\n${$("rp"+i).value}\n`).join("\n"),"incident-report.md","text/markdown");
+  $("rpChk").onclick=()=>{const t=[0,1,2,3,4].map(i=>$("rp"+i).value.toLowerCase()).join(" ");const rub=[["Names both hosts",/workstation5/.test(t)&&/workstation6/.test(t)],["Names the account",/pgustavo/.test(t)],["Says how (a service / remote execution)",/service|psexec|remote/.test(t)],["Names the C2 destination",/10\.10\.10\.5/.test(t)],["Says what was done (isolate, disable, reset, block)",/isolat|disabl|reset|block/.test(t)],["Gives the customer clear next steps",/you should|please|recommend/.test(t)],["Has a timeline with times",/16:1\d/.test(t)],["Avoids jargon overload (under 400 words)",t.split(/\s+/).length<400]];
+   $("rpFb").innerHTML=`<div class="qa">${rub.map(([n,ok])=>`<div>${ok?"✓":"✗"} ${n}</div>`).join("")}<p class="meta">Model answer: An attacker using the pgustavo account on WORKSTATION5 remotely created a service on WORKSTATION6 at 16:16:58 UTC that ran hidden PowerShell, which connected out to 10.10.10.5 and began exploring the machine (whoami). We isolated both computers, disabled the account and blocked the address. Your next steps: reset pgustavo's password everywhere it's used, confirm no other computers show the same service, and expect a follow-up from our incident team today.</p></div>`}}
 }
 
 /* ---------- SIEM: query language ---------- */
@@ -364,7 +379,7 @@ function mailView(m){const {hs,body}=parseMail(m.raw);const get=n=>hs.filter(h=>
 /* ---------- About ---------- */
 function about(){$("appTitle").textContent="About this workstation";
  $("body").innerHTML=`<div class="card"><p>A training desktop in one offline page: a SIEM with a pipe query language, histogram and stats charts, an EDR process-tree viewer with PowerShell decoding, a decoder, a phishing header lab, investigation cases with checked answers, and a link to the Alert Queue trainer.</p>
- <p><b>Data.</b> Log data is from <a href="https://github.com/OTRF/Security-Datasets" target="_blank" rel="noopener">OTRF Security-Datasets</a> (MIT License, © 2021 Open Threat Research Forge): recordings of attacker techniques run in lab environments. Noisy, repetitive events were sampled down to fit a browser; attack events were kept whole. Lab IPs and hostnames are from those labs, not real victims. Case questions were written for this trainer and checked against the rows; ATT&amp;CK IDs come from OTRF's dataset metadata and were verified against MITRE ATT&amp;CK v20.1. The NTDS case's dataset had no matching metadata file, so its key was written from the data.</p>
+ <p><b>Data.</b> Log data is from <a href="https://github.com/OTRF/Security-Datasets" target="_blank" rel="noopener">OTRF Security-Datasets</a> (MIT License, Copyright (c) 2021 Open Threat Research Forge; permission is granted free of charge to use, copy, modify and distribute, provided this notice is included; the software and data are provided "as is" without warranty, see THIRD_PARTY_LICENSES.md): recordings of attacker techniques run in lab environments. Noisy, repetitive events were sampled down to fit a browser; attack events were kept whole. Lab IPs and hostnames are from those labs, not real victims. Case questions were written for this trainer and checked against the rows; ATT&amp;CK IDs come from OTRF's dataset metadata and were verified against MITRE ATT&amp;CK v20.1. The NTDS case's dataset had no matching metadata file, so its key was written from the data.</p>
  <p><b>SIEM vs. real tools.</b> The query language is a small teaching subset modeled on SPL and KQL. Each case's key shows the equivalent SPL and Defender-style KQL so you can say it in an interview; check field names against your real environment.</p>
  <p><b>Mail lab.</b> Synthetic messages using reserved example domains and documentation IPs.</p>
  <p class="meta">Build ${BUILD_ID} · Ted Gransbury · github.com/grumby42/dfir-trainers · not affiliated with OTRF or any vendor.</p></div>`}

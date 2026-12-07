@@ -26,6 +26,7 @@ Reference: [FIRST TLP 2.0](https://www.first.org/tlp/).
 
 - [The DFIR Report](https://thedfirreport.com/) — full intrusion timelines down to commands
 - Cyber Safety Review Board reports (Log4j, Lapsus$, Microsoft cloud email intrusion); still public
+- Used in Alert Queue Pack 3: Google Threat Intelligence Group reports on [UNC6040](https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion) and [UNC6395](https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift).
 - Vendor threat research: Microsoft Threat Intelligence, Google Threat Intelligence Group / Mandiant, Unit 42, Talos, Red Canary, Huntress, Elastic Security Labs, Sophos
 - Annual reports: Verizon DBIR, Mandiant M-Trends, Red Canary Threat Detection Report, Sophos Active Adversary
 - [SANS Internet Storm Center diaries](https://isc.sans.edu/) — short analyst write-ups
@@ -38,6 +39,7 @@ Reference: [FIRST TLP 2.0](https://www.first.org/tlp/).
 ## Detections and test data
 
 - [SigmaHQ](https://github.com/SigmaHQ/sigma) · [MITRE CAR](https://car.mitre.org/) · [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
+- **Used in this repo:** [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) (MIT) powers the SOC Workstation cases.
 - Practice datasets: Splunk Boss of the SOC (BOTS), [OTRF Security Datasets](https://github.com/OTRF/Security-Datasets), [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), [malware-traffic-analysis.net](https://www.malware-traffic-analysis.net/) (PCAPs with exercises)
 
 ## Using personal blogs
