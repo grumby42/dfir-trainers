@@ -1,6 +1,6 @@
 # Sources and reading list
 
-Where the cases, alerts and drills in this repo come from, and where to keep learning. Everything listed here is
+Where the cases and alerts in this repo come from, and where to keep learning. Everything listed here is
 public. **Nothing in this repo uses TLP:GREEN, TLP:AMBER or TLP:RED material**, and nothing should.
 
 ## Sharing rules (Traffic Light Protocol 2.0)
