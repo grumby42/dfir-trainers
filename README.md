@@ -39,7 +39,10 @@ dependencies, no network calls, no telemetry.
 
 Beyond the analyst trainers, **[`tabletop/`](tabletop/)** runs any case — plus five readiness-only scenarios (ransomware-extortion decision, breach-notification clock, vendor compromise, BEC wire-fraud, malicious/negligent insider) — as a **facilitated tabletop**: decision injects with role owners, a maturity rating per inject, and a one-page after-action scored against **NIST SP 800-61r3 / CSF 2.0**. It is the advisory-side companion to the trainers — for IR-readiness reviews and exercises, not analyst drills. Served at `…/tabletop/`.
 
-**[`alert-queue/`](alert-queue/)** is the tier-1 companion: a timed MDR shift of 26 synthetic alerts across EDR, email, identity, network and DLP, mostly false positives and authorized activity, with two multi-alert incidents to correlate. You choose a disposition and action, write the ticket note, get graded against a model note and rubric, and finish with a shift handoff. Served at `…/alert-queue/`.
+**[`alert-queue/`](alert-queue/)** is the tier-1 companion: a timed MDR shift of 26 synthetic alerts across EDR, email, identity, network and DLP, mostly false positives and authorized activity, with two multi-alert incidents to correlate. You choose a disposition and action, write the ticket note, get graded against a model note and rubric, and finish with a shift handoff. Pack 2 ("Noise that isn't") adds 16 look-alike pairs. Served at `…/alert-queue/`.
+
+
+**[`SOURCES.md`](SOURCES.md)** lists the public advisories, write-ups, datasets and frameworks behind the repo, with TLP sharing rules.
 
 ---
 

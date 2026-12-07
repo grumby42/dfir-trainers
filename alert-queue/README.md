@@ -30,13 +30,24 @@ Roughly a third are true positives, more than a real queue, so practice time goe
 noise is the realistic kind: RMM patching, VPN egress "impossible travel," scheduled vulnerability scans, approved
 change tickets, an authorized pentest, backups, test files, a phone retrying an old password.
 
+## Pack 2: Noise that isn't
+
+16 alerts in look-alike pairs, where the same tool or pattern is harmless in one and an attack in the other:
+slow beaconing vs. a software heartbeat, a valid login by the wrong person (help-desk MFA reset) vs. an
+after-hours admin, an unapproved remote tool vs. the MSP's, certutil downloading and decoding vs. listing
+certificates, rclone exfiltration vs. a nightly archive, overseas sign-ins, open ports, pentest scope, and
+high-entropy DNS from an AV agent. Several are grounded in [CISA AA23-320A (Scattered Spider)](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a),
+[CISA AA25-071A (Medusa)](https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-071a) and the
+[LOLBAS project](https://lolbas-project.github.io/lolbas/Binaries/Certutil), cited in each alert's feedback;
+those alerts use the techniques and tool names the sources document, never their indicators.
+
 ## Accuracy
 
 - **Every** customer, host, user, IP address (RFC 5737 documentation ranges), domain (`.example` / `.test`) and
   hash is invented. **No real indicators of compromise.**
 - Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console.
 - ATT&CK technique IDs on true positives are verified against **MITRE ATT&CK v20.1** (T1003.001, T1046, T1059.005,
-  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621).
+  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621; Pack 2 adds T1071.001, T1098.005, T1105, T1110.001, T1114.003, T1133, T1140).
 - One alert echoes PROMPTFLUX-style behavior reported by Google Threat Intelligence Group (Nov 2025); see the
   [Agentic Intrusion trainer](../agentic-intrusion/) for the full case and sources.
 
