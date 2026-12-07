@@ -52,7 +52,7 @@ compromised for another reason.
   © 2021 Open Threat Research Forge): recordings of attacker techniques run in lab environments by Roberto and
   Jose Rodriguez and contributors. Repetitive noise events were sampled down so the page stays fast; events tied
   to the technique were kept whole. Hostnames and IPs are from those labs. The cloud dataset replaced its real
-  source IP with `1.2.3.4`, which matters in that case. The Zeek sensor saw mostly one direction of traffic.
+  source IP with `1.2.3.4`, which matters in that case. The Zeek sensor saw mostly one direction of traffic. The two temporary AWS access key IDs in the CloudTrail records were replaced with `ASIA-REDACTED-…` placeholders (they were expired lab keys, already public in OTRF, but secret scanners flag them).
 - Case questions, AI-summary claims and response plans were written for this trainer. Every question and claim
   was checked against the rows; ATT&CK IDs come from OTRF's metadata, plus three added for this trainer
   (T1552.005, T1571, T1059.004); all were verified against MITRE ATT&CK v20.1. The NTDS dataset had no matching metadata file, so its key was written from the data.
