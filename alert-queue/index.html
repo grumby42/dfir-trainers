@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alert Queue Trainer — Tier-1 MDR Shift</title>
+<!-- ============================================================
+   ALERT QUEUE TRAINER — tier-1 MDR shift practice
+   Every alert, host, user, customer, IP (RFC 5737 ranges), domain
+   (example.* / .test) and hash is SYNTHETIC training data. No real IOCs.
+   ATT&CK IDs verified against MITRE ATT&CK v20.1 (enterprise STIX bundle).
+   Single file, fully offline, no network calls, no telemetry.
+   ============================================================ -->
+<style>
+:root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--crit:#ff4d8d;--evid:#0b1116;--evidink:#cfe8dd}
+:root[data-theme="light"]{--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--crit:#b0124f;--evid:#0f1720;--evidink:#cfe8dd}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--crit:#b0124f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0}
+header .sub{color:var(--mute);font-size:12px}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#04121a;border-color:var(--accent);font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{padding:14px 16px;max-width:1300px;margin:0 auto}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:14px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.q{list-style:none;margin:0;padding:0;max-height:70vh;overflow:auto}
+.q li{padding:8px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:62px 1fr;gap:8px}
+.q li:hover,.q li.sel{background:var(--panel2)}
+.q li.done{opacity:.55}
+.sev{font-size:11px;font-weight:700;border-radius:4px;padding:2px 5px;text-align:center;height:fit-content}
+.sev.Critical{background:var(--crit);color:#fff}.sev.High{background:var(--bad);color:#fff}.sev.Medium{background:var(--warn);color:#1a1200}.sev.Low{background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+.meta{color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tab{padding:5px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:var(--panel2)}
+.tab.on{border-color:var(--accent);color:var(--accent)}
+pre{margin:0;padding:10px 12px;background:var(--evid);color:var(--evidink);border-radius:6px;overflow-x:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+label{display:block;font-weight:600;margin:10px 0 4px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;background:var(--panel2)}
+.opt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2))}
+textarea{width:100%;min-height:110px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.fb{margin-top:12px;border-left:4px solid var(--accent);padding:8px 12px;background:var(--panel2);border-radius:0 6px 6px 0}
+.fb.good{border-color:var(--good)}.fb.bad{border-color:var(--bad)}.fb.part{border-color:var(--warn)}
+.chk{display:flex;gap:6px;align-items:flex-start;margin:3px 0}
+.stat{display:inline-block;margin:0 14px 6px 0}
+.stat b{font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--mute)}
+.timer{font:600 13px ui-monospace,Menlo,monospace}
+.breach{color:var(--bad)}
+.hide{display:none}
+.intro p{max-width:820px}
+.disc{color:var(--mute);font-size:12px;margin-top:14px;max-width:900px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Alert Queue Trainer</h1><div class="sub">Tier-1 MDR shift · triage, disposition, ticket notes, handoff · synthetic data</div></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="timer" id="clock">--:--</span>
+    <span class="meta" id="progress"></span>
+    <button class="btn" id="themeBtn" aria-label="Toggle light or dark theme">Theme</button>
+    <button class="btn" id="endBtn" disabled>End shift</button>
+  </div>
+</header>
+
+<div class="wrap">
+<section id="intro" class="card intro">
+  <h2 style="margin-top:0">Start a shift</h2>
+  <p>You're the tier-1 analyst on a managed detection and response desk serving small and mid-size businesses. The queue holds <b id="nAlerts"></b> alerts across EDR, email, identity, network and DLP. Most are false positives or authorized activity. A few are real, and some real ones are connected.</p>
+  <p>For each alert: read the details, check the enrichment and the customer's notes, choose a <b>disposition</b> and an <b>action</b>, and write the <b>ticket note</b> another analyst or the customer would read. Each alert has a practice SLA by severity (Critical 3 min, High 5, Medium 8, Low 12, real time).</p>
+  <p><b>Practice mode</b> shows the answer, a model note and a rubric after each alert. <b>Shift mode</b> holds all feedback until you end the shift, like a real queue.</p>
+  <div class="opts" style="margin-top:10px">
+    <button class="btn primary" id="startPractice">Start practice mode</button>
+    <button class="btn" id="startShift">Start shift mode</button>
+    <button class="btn hide" id="resumeBtn">Resume saved shift</button>
+  </div>
+  <div class="disc"><b>Sources &amp; accuracy:</b> every alert, customer, host, user, IP address (RFC 5737 documentation ranges), domain and hash in this trainer is invented for training. Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console. ATT&amp;CK technique IDs on the true positives were verified against MITRE ATT&amp;CK v20.1. Two alerts echo techniques from public reporting (PROMPTFLUX-style script-host calls to an AI API, from Google Threat Intelligence Group, Nov 2025; MFA-fatigue and inbox-rule chains, a widely reported pattern) but contain no real indicators. Independent educational project by Ted Gransbury; not affiliated with any vendor.</div>
+</section>
+
+<section id="desk" class="grid hide">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Queue</b><span class="tag" id="modeTag"></span></div>
+    <ul class="q" id="queue"></ul>
+  </div>
+  <div class="card" id="detail"><p class="meta">Select an alert from the queue. Highest severity first is a good habit; so is checking whether alerts share a user, host or customer.</p></div>
+</section>
+
+<section id="summary" class="card hide"></section>
+</div>
+
+<script>
+const BUILD_ID="HUNT-20261207-1625Z · ATT&CK v20.1";
+const STAMP_UTC="2026-12-07T16:25Z";
+const SLA={Critical:3,High:5,Medium:8,Low:12};
+const DISPO=["True positive","Benign true positive","False positive"];
+const ACTIONS=["Close","Notify customer","Escalate to IR"];
+const DISPO_HELP={"True positive":"Malicious or policy-violating activity really happened.","Benign true positive":"The detection fired correctly, but the activity is authorized or expected.","False positive":"The detection fired on something that isn't what the rule meant to catch."};
+
+/* t: truth disposition, a: correct action; alt: acceptable alternate action (partial credit) */
+const ALERTS=[
+{id:"A01",cust:"Hollis Dental Group",src:"EDR",sev:"High",time:"07:04",title:"Encoded PowerShell command",
+ body:`host=HDG-FIN-03  user=SYSTEM\nparent: <b>rmmagent.exe</b> (signed, C:\\Program Files\\RMM Agent\\)\ncmd: powershell.exe -NoProfile -EncodedCommand SQBuAHMAdABhAGwAbAAt...\ndecoded: Install-WindowsUpdate -AcceptAll -AutoReboot:$false\nnet: none outside update servers`,
+ enrich:`rmmagent.exe: signed by the customer's MSP RMM vendor; present on all 41 HDG hosts\nsame decoded command ran on 38 HDG hosts 06:55-07:10`,
+ notes:`Customer notes: MSP patches every Monday 06:30-08:00 via RMM.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"Encoded PowerShell is a real attacker habit, so the rule fired correctly. But the parent is the signed RMM agent, the decoded command installs updates, it ran fleet-wide in the patch window and the customer documented it.",
+ model:"Benign TP. Encoded PowerShell on HDG-FIN-03 from the signed RMM agent; decoded = Install-WindowsUpdate. Same command on 38/41 hosts during the documented Monday patch window. No unusual network. Closing. Tuning suggestion: suppress this exact decoded command from rmmagent.exe during the patch window.",
+ keys:["HDG-FIN-03","rmm","update","patch"]},
+{id:"A02",cust:"Carver Logistics",src:"EDR",sev:"Critical",time:"07:11",title:"LSASS memory access by procdump",
+ body:`host=CL-DC01 (domain controller)  user=CARVER\\svc_print\nparent: cmd.exe <- rdpclip session from CL-WS-114\ncmd: procdump64.exe -accepteula -ma lsass.exe C:\\PerfLogs\\l.dmp\nfile: C:\\PerfLogs\\l.dmp created (612 MB)`,
+ enrich:`svc_print: print-service account; never logged on interactively before today\nCL-WS-114: reception PC; RDP to CL-DC01 at 06:58 (first time)\nno open change tickets for CL-DC01`,
+ notes:`Customer notes: none relevant. No pentest scheduled.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1003.001 (OS Credential Dumping: LSASS Memory)",
+ why:"Dumping LSASS on a domain controller is credential theft until proven otherwise. A print-service account logging on interactively for the first time, from a reception PC, with no change ticket, removes the benign explanations. Escalate immediately; this is a Critical.",
+ model:"TP, escalating to IR (Critical). CL-DC01: procdump64 dumped LSASS to C:\\PerfLogs\\l.dmp under svc_print, via an RDP session from CL-WS-114 (first-ever interactive logon for svc_print; first RDP from that host). No change ticket or pentest. ATT&CK T1003.001. Recommend: isolate CL-WS-114, disable svc_print, treat all domain credentials as exposed. Customer contact needed now.",
+ keys:["CL-DC01","lsass","svc_print","CL-WS-114","escalat"]},
+{id:"A03",cust:"Brightwater Credit Union",src:"Email",sev:"Medium",time:"07:16",title:"User-reported phishing: invoice link",
+ body:`reporter: amorales@brightwater.example\nfrom: billing@brightwater-vendor.test (lookalike of brightwatervendor.example)\nsubject: Overdue invoice #44812\nlink: https://login-portal.example.net/m365/ (credential page)\nrecipients: 6 users`,
+ enrich:`proxy: 0 clicks to login-portal.example.net from any Brightwater host\nidentity: no sign-ins for the 6 recipients from new IPs or devices since delivery\nsender domain registered 2 days ago`,
+ notes:`Customer notes: vendor's real domain is brightwatervendor.example.`,
+ t:"True positive",a:"Notify customer",alt:"Escalate to IR",attack:"T1566.002 (Phishing: Spearphishing Link)",
+ why:"It's a real phishing attempt (new lookalike domain, credential page), so it's a true positive. No one clicked and no suspicious sign-ins followed, so there's no compromise to respond to. Purge it and tell the customer. Escalating to IR is defensible but over-escalates.",
+ model:"TP, no compromise. Credential-phishing email from lookalike domain brightwater-vendor.test (registered 2 days ago) to 6 users; link to a credential page. Proxy shows 0 clicks; no new-IP/device sign-ins for recipients. Purged from all 6 mailboxes; blocked sender domain. Notifying customer; recommend a heads-up to staff. ATT&CK T1566.002.",
+ keys:["brightwater-vendor","click","purg","6"]},
+{id:"A04",cust:"Hollis Dental Group",src:"Identity",sev:"Medium",time:"07:22",title:"Impossible travel: Indiana → Netherlands in 20 min",
+ body:`user=mbrown@hollisdental.example\n07:01 sign-in  198.51.100.14  Indianapolis, US  (home ISP)\n07:21 sign-in  203.0.113.80   Amsterdam, NL\nboth: MFA satisfied, device=HDG-LT-09 (compliant)`,
+ enrich:`203.0.113.80: egress IP of the customer's VPN provider (Amsterdam node)\nHDG-LT-09 VPN client connected 07:19`,
+ notes:`Customer notes: staff use the VPN provider when on public Wi-Fi.`,
+ t:"False positive",a:"Close",attack:"",
+ why:"The 'travel' is the VPN egress location. Same compliant device, MFA satisfied, VPN client connected two minutes before. Geolocation of VPN egress IPs is the classic impossible-travel false positive.",
+ model:"FP. mbrown's second sign-in came from the customer's VPN provider egress in Amsterdam (203.0.113.80); same compliant device HDG-LT-09, MFA satisfied, VPN client connected 07:19. Closing. Tuning: exclude the documented VPN egress range from impossible-travel for this tenant.",
+ keys:["mbrown","vpn","HDG-LT-09"]},
+{id:"A05",cust:"Northgate Realty",src:"Identity",sev:"High",time:"07:31",title:"MFA fatigue: 14 denied pushes, then approved",
+ body:`user=kpatel@northgate.example\n02:02-02:13 14 MFA push requests, 14 denied\n02:14 MFA push approved\n02:14 sign-in 203.0.113.50 (hosting provider, new device "DESKTOP-7Q2", Windows)\nuser's normal: Fishers, IN; iPhone + NGR-LT-04`,
+ enrich:`203.0.113.50: VPS hosting range; first seen for this tenant\nno travel notice for kpatel\nsee also: other alerts for kpatel today`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1621 (MFA Request Generation); T1078.004 (Valid Accounts: Cloud Accounts)",
+ why:"Repeated pushes at 2 a.m. followed by an approval and a sign-in from a hosting provider on an unknown device is a textbook MFA-fatigue compromise. Check the queue for related kpatel alerts: they're part of the same incident.",
+ model:"TP, escalating to IR. kpatel@northgate.example: 14 denied MFA pushes 02:02-02:13, approval at 02:14, then sign-in from 203.0.113.50 (hosting provider, first seen) on unknown device DESKTOP-7Q2. ATT&CK T1621, T1078.004. Linked: inbox-rule alert (A06) and OAuth consent alert (A21) for the same user. Recommend: revoke sessions, reset password, re-register MFA with number matching, review mailbox.",
+ keys:["kpatel","203.0.113.50","mfa","revok","A06|inbox","A21|oauth"],link:"kpatel"},
+{id:"A06",cust:"Northgate Realty",src:"Email",sev:"High",time:"07:33",title:"New inbox rule hides messages containing 'invoice'",
+ body:`user=kpatel@northgate.example\n02:21 New-InboxRule  name="."\n  condition: subject or body contains "invoice","payment","wire"\n  action: move to "RSS Feeds"; mark as read\nclient IP: 203.0.113.50`,
+ enrich:`203.0.113.50: same IP as the 02:14 sign-in (see MFA alert)\nkpatel has never created an inbox rule before`,
+ notes:`Customer notes: kpatel handles closing payments for property sales.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1564.008 (Hide Artifacts: Email Hiding Rules)",
+ why:"A one-character rule name, payment keywords, a hidden folder, and the same hosting IP as the suspicious sign-in seven minutes earlier: this is business email compromise setting up to intercept payment emails. For a user who handles closing payments, the stakes are high.",
+ model:"TP, escalating to IR (linked to A05). kpatel: inbox rule '.' created 02:21 from 203.0.113.50 (same IP as the MFA-fatigue sign-in) moving mail with 'invoice/payment/wire' to RSS Feeds and marking read. ATT&CK T1564.008. BEC setup; kpatel handles closing payments. Recommend: remove rule, review sent items and recent payment instructions, warn the closing team to verify wire details by phone.",
+ keys:["kpatel","rule","203.0.113.50","payment|wire","A05|mfa"],link:"kpatel"},
+{id:"A07",cust:"Brightwater Credit Union",src:"EDR",sev:"Medium",time:"07:40",title:"Script host connected to generative-AI API",
+ body:`host=BCU-ACCT-07  user=jdoe\nprocess: <b>wscript.exe</b> screenrec_setup_example.vbs (from Downloads)\nnet: wscript.exe -> generative-AI API (HTTPS POST) x3 in 50 min\nfile: %TEMP%\\ai_log_example.txt created\nfile: Startup\\*.vbs written by wscript.exe`,
+ enrich:`wscript.exe has never made an AI-API call on any BCU host\nhash of the Startup .vbs: never seen before\nsanctioned AI callers at BCU: browsers, the approved assistant app`,
+ notes:`Customer notes: Windows Script Host not used by IT.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1059.005 (Command and Scripting Interpreter: Visual Basic)",
+ why:"The destination is legitimate; the caller isn't. A script host calling an AI API, writing to Startup and logging to %TEMP% matches the model-in-the-loop malware pattern GTIG reported (PROMPTFLUX). Hash lookups won't help; behavior will.",
+ model:"TP, escalating to IR. BCU-ACCT-07 (jdoe): wscript.exe running screenrec_setup_example.vbs from Downloads made 3 POSTs to a generative-AI API, wrote a .vbs to Startup (new hash) and a log in %TEMP%. No sanctioned script-host AI use. ATT&CK T1059.005. Recommend: isolate, check shares/USB for script copies, block WSH.",
+ keys:["BCU-ACCT-07","wscript","startup","isolat"]},
+{id:"A08",cust:"Hollis Dental Group",src:"EDR",sev:"Low",time:"07:44",title:"Browser connected to generative-AI API",
+ body:`host=HDG-FRONT-02  user=lchen\nprocess: chrome.exe\nnet: chrome.exe -> generative-AI API (HTTPS) 22 requests in 15 min`,
+ enrich:`chrome.exe AI traffic seen on 30/41 HDG hosts this week\nno downloads, no child processes`,
+ notes:`Customer notes: staff allowed to use AI assistants in the browser.`,
+ t:"False positive",a:"Close",attack:"",
+ why:"A browser using an AI site is normal and allowed here. This rule is keyed on the destination instead of the caller, so it fires on everyone. Close it and recommend tuning.",
+ model:"FP. chrome.exe on HDG-FRONT-02 (lchen) using an AI assistant; allowed by policy, seen on 30/41 hosts, no downloads or child processes. Closing. Tuning: rule should key on non-browser, non-sanctioned callers, not the AI destination.",
+ keys:["HDG-FRONT-02","chrome","tun"]},
+{id:"A09",cust:"Carver Logistics",src:"Network",sev:"Low",time:"07:49",title:"Port scan from 10.0.5.20",
+ body:`src=10.0.5.20  dst=10.0.0.0/16  ports=1-65535  01:00-03:40\nconnections: 1.2M`,
+ enrich:`10.0.5.20: CL-VULNSCAN01 (vulnerability scanner)\nscan schedule: Tuesdays 01:00 (today is Tuesday)`,
+ notes:`Customer notes: weekly authenticated vulnerability scan.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"It really is a port scan, so the rule worked. But it's the customer's scheduled scanner, on schedule.",
+ model:"Benign TP. Full-range scan from 10.0.5.20 = CL-VULNSCAN01, the customer's weekly scanner, running in its scheduled Tuesday 01:00 window. Closing. Tuning: suppress for this source during the window.",
+ keys:["10.0.5.20","scanner","schedul"]},
+{id:"A10",cust:"Carver Logistics",src:"Network",sev:"High",time:"07:52",title:"Port scan from 10.0.8.44 (workstation)",
+ body:`src=10.0.8.44  dst=10.0.0.0/22  ports=445,3389,5985  07:38-07:41\nconnections: 3,072`,
+ enrich:`10.0.8.44: CL-WS-114 (reception PC)\nCL-WS-114 also appears in the LSASS alert (RDP to CL-DC01 at 06:58)\nnot a scanner; no IT tooling installed`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1046 (Network Service Discovery)",
+ why:"A reception PC scanning SMB, RDP and WinRM across the subnet is discovery for lateral movement. It's the same host that RDP'd into the domain controller before the LSASS dump. Link it to that incident.",
+ model:"TP, escalating to IR (linked to A02). CL-WS-114 (10.0.8.44, reception PC) scanned 445/3389/5985 across 10.0.0.0/22 at 07:38-07:41. Same host that RDP'd to CL-DC01 before the LSASS dump. ATT&CK T1046. Recommend immediate isolation of CL-WS-114.",
+ keys:["CL-WS-114","10.0.8.44","A02|lsass","isolat"],link:"CL-WS-114"},
+{id:"A11",cust:"Hollis Dental Group",src:"EDR",sev:"High",time:"07:58",title:"PsExec service installed on file server",
+ body:`host=HDG-FS01  user=HOLLIS\\it-admin\nsource: HDG-JUMP01\nservice: PSEXESVC installed, ran: msiexec /i backupagent_v8.msi /qn`,
+ enrich:`HDG-JUMP01: IT jump box; it-admin logs on there daily\nchange ticket CHG-1042: "Upgrade backup agent on HDG-FS01, Tue 07:30-09:00"`,
+ notes:`Customer notes: MSP uses PsExec from the jump box for installs.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"PsExec is a favorite lateral-movement tool, so the rule fired correctly. Here it's the IT admin, from the jump box, installing the backup agent inside an approved change window. Verify the ticket matches before you close.",
+ model:"Benign TP. PsExec from HDG-JUMP01 by it-admin installed backupagent_v8.msi on HDG-FS01; matches change ticket CHG-1042 (Tue 07:30-09:00). Closing.",
+ keys:["HDG-FS01","CHG-1042","it-admin"]},
+{id:"A12",cust:"Brightwater Credit Union",src:"EDR",sev:"Critical",time:"08:03",title:"Shadow copies deleted",
+ body:`host=BCU-HR-02  user=rwilson\nprocess tree: winword.exe -> cmd.exe -> vssadmin.exe\ncmd: vssadmin delete shadows /all /quiet\nfollowed by: 140 files renamed *.locked in 30 seconds`,
+ enrich:`winword.exe opened "Benefits_Update.docm" from email at 07:59\nno IT maintenance on BCU-HR-02`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1490 (Inhibit System Recovery)",
+ why:"Word spawning vssadmin to delete shadow copies, followed by mass renames, is ransomware in progress. Escalate and push for isolation now. Every minute matters.",
+ model:"TP, escalating to IR (Critical, ransomware likely in progress). BCU-HR-02 (rwilson): winword.exe -> cmd -> vssadmin delete shadows /all /quiet, then 140 files renamed *.locked in 30s. Source: Benefits_Update.docm opened from email 07:59. ATT&CK T1490. Recommend: isolate host immediately, check mapped shares, pull the email from all mailboxes.",
+ keys:["BCU-HR-02","vssadmin","isolat","docm|email"]},
+{id:"A13",cust:"Northgate Realty",src:"DLP",sev:"Medium",time:"08:10",title:"500 files uploaded to personal cloud storage",
+ body:`user=tgarcia@northgate.example  host=NGR-LT-11\ndest: personal cloud storage (consumer account)\nfiles: 512 (client_list.xlsx, listings/*, contracts/*)\ntime: 07:50-08:06`,
+ enrich:`HR note in customer portal: tgarcia resigned, last day Friday\nno prior uploads to personal storage from tgarcia`,
+ notes:`Customer notes: personal cloud storage prohibited by policy.`,
+ t:"True positive",a:"Notify customer",alt:"Escalate to IR",attack:"T1567.002 (Exfiltration Over Web Service: Exfiltration to Cloud Storage)",
+ why:"A departing employee bulk-copying client lists and contracts to personal storage violates policy and is insider risk. It's a customer HR and legal matter, not a malware incident, so notify the customer quickly with the facts. IR is an acceptable alternative if the customer has an insider-risk process with you.",
+ model:"TP (policy violation / insider risk). tgarcia (resigned, last day Friday) uploaded 512 files incl. client_list.xlsx and contracts/* from NGR-LT-11 to personal cloud storage 07:50-08:06. First such uploads. Notifying customer now for HR/legal decision; recommend preserving logs and considering early access removal. ATT&CK T1567.002.",
+ keys:["tgarcia","512|500","resign","notif"]},
+{id:"A14",cust:"Carver Logistics",src:"EDR",sev:"Low",time:"08:14",title:"Unsigned binary executed from Downloads",
+ body:`host=CL-WS-021  user=bnguyen\nfile: setup_printerdriver.exe (unsigned)\nsha256: fake-sha256-9f1e...`,
+ enrich:`printer vendor's support page lists the same sha256 for driver v4.2\nno network beyond the vendor's update domain\nIT ticket: "bnguyen new printer, install driver"`,
+ notes:`Customer notes: users may install printer drivers with IT approval.`,
+ t:"False positive",a:"Close",attack:"",
+ why:"Unsigned doesn't mean malicious. The hash matches the vendor's published driver, network activity is limited to the vendor, and there's an IT ticket.",
+ model:"FP. setup_printerdriver.exe on CL-WS-021 (bnguyen): unsigned, but sha256 matches the vendor's published v4.2 driver; network only to vendor update domain; IT ticket exists. Closing.",
+ keys:["CL-WS-021","vendor","hash|sha"]},
+{id:"A15",cust:"Hollis Dental Group",src:"Identity",sev:"Medium",time:"08:19",title:"Password spray: 40 accounts, 1 failure each",
+ body:`src=198.51.100.77  08:02-08:09\n40 accounts tried, 1 attempt each, all failed\nuser agent: legacy auth client`,
+ enrich:`198.51.100.77: hosting provider; on two threat-intel blocklists\nno successful sign-ins from this IP\nlegacy authentication still enabled for 3 HDG accounts`,
+ notes:`Customer notes: none.`,
+ t:"True positive",a:"Notify customer",alt:"Escalate to IR",attack:"T1110.003 (Brute Force: Password Spraying)",
+ why:"It's a real spray, but every attempt failed. The useful outcome is telling the customer: block the IP and turn off legacy authentication, which is still enabled on 3 accounts and is how sprays often succeed.",
+ model:"TP, no successful access. Password spray from 198.51.100.77 (hosting, on blocklists): 40 HDG accounts, 1 attempt each, all failed, legacy-auth client. Notifying customer: block IP; disable legacy auth (still on for 3 accounts). ATT&CK T1110.003.",
+ keys:["198.51.100.77","legacy","fail","notif"]},
+{id:"A16",cust:"Brightwater Credit Union",src:"Identity",sev:"Low",time:"08:24",title:"Account locked: 30 failed sign-ins",
+ body:`user=pkim@brightwater.example\n30 failures 07:30-08:20 from 198.51.100.200 (mobile carrier)\nclient: mobile mail app\npassword changed: yesterday 16:40`,
+ enrich:`198.51.100.200: pkim's usual mobile carrier range\nfailures every ~100 s (mail sync interval)`,
+ notes:`Customer notes: password resets every 90 days.`,
+ t:"False positive",a:"Close",attack:"",
+ why:"A phone mail app retrying the old password after yesterday's reset, on the user's usual carrier, at the sync interval. Close, and tell the user to update the password on the phone.",
+ model:"FP. pkim lockout: 30 failures from mobile mail app on usual carrier IP, every ~100 s (sync interval), after yesterday's password change. Closing; user should update password on phone.",
+ keys:["pkim","password","mobile|phone"]},
+{id:"A17",cust:"Northgate Realty",src:"Email",sev:"Low",time:"08:27",title:"Bulk email flagged as spam-like",
+ body:`from: news@listings-mailer.example (marketing platform)\nto: 212 recipients (outbound)\nsender: marketing@northgate.example via platform`,
+ enrich:`platform authorized in SPF/DKIM for northgate.example\nsame weekly send every Tuesday 08:00`,
+ notes:`Customer notes: weekly listings newsletter.`,
+ t:"False positive",a:"Close",attack:"",
+ why:"The customer's own authorized newsletter, on its usual schedule.",
+ model:"FP. Weekly listings newsletter from northgate's authorized marketing platform (SPF/DKIM aligned), usual Tuesday 08:00 send. Closing.",
+ keys:["newsletter","spf|dkim"]},
+{id:"A18",cust:"Hollis Dental Group",src:"EDR",sev:"High",time:"08:33",title:"Remote desktop software installed and connected",
+ body:`host=HDG-RECEP-01  user=sowens\nprocess: remote-desktop tool installed from browser download 08:21\nnet: inbound session from 203.0.113.9 at 08:24\nchild: cmd.exe, powershell.exe at 08:27`,
+ enrich:`HDG standard remote tool: RMM agent only; this tool isn't approved\nsowens called the help desk line at 08:35: "Microsoft support called about a virus"`,
+ notes:`Customer notes: only the MSP may use remote access tools.`,
+ t:"True positive",a:"Escalate to IR",attack:"T1219.002 (Remote Access Tools: Remote Desktop Software)",
+ why:"An unapproved remote tool installed after a cold call from 'Microsoft support', an inbound session, and shells spawning: a tech-support scam with hands on keyboard. Escalate and isolate.",
+ model:"TP, escalating to IR. HDG-RECEP-01 (sowens): unapproved remote desktop tool installed 08:21 after a 'Microsoft support' call; inbound session from 203.0.113.9 at 08:24; cmd and powershell spawned 08:27. ATT&CK T1219.002. Recommend: isolate, uninstall tool, reset sowens' credentials, check for added persistence.",
+ keys:["HDG-RECEP-01","sowens","support","isolat"]},
+{id:"A19",cust:"Carver Logistics",src:"Identity",sev:"Low",time:"08:38",title:"Sign-in from new country: Mexico",
+ body:`user=dlee@carver.example\n08:30 sign-in 203.0.113.140  Cancún, MX\nMFA: satisfied (number matching)\ndevice: CL-LT-30 (compliant, enrolled)`,
+ enrich:`customer travel notice: dlee in Mexico Dec 5-12\nno other sign-ins from new locations`,
+ notes:`Customer notes: travel notices posted in portal.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"The sign-in really is from a new country, so the rule worked. The user is on documented travel, on the enrolled device, with number-matching MFA.",
+ model:"Benign TP. dlee sign-in from Cancún (203.0.113.140) on enrolled compliant CL-LT-30 with number-matching MFA; matches travel notice Dec 5-12. Closing.",
+ keys:["dlee","travel","CL-LT-30"]},
+{id:"A20",cust:"Brightwater Credit Union",src:"EDR",sev:"Medium",time:"08:42",title:"Office macro spawned cmd.exe",
+ body:`host=BCU-FIN-01  user=mpatel\nprocess tree: excel.exe (MonthEnd_Report.xlsm) -> cmd.exe\ncmd: net use R: \\\\bcu-fs01\\reports\nno further children, no network beyond bcu-fs01`,
+ enrich:`MonthEnd_Report.xlsm: internal workbook on the finance share, unchanged for 14 months\nsame activity on the last business day of the last 12 months\ntoday (Dec 7) is not month-end`,
+ notes:`Customer notes: finance runs month-end report macros; ran early this month for an audit.`,
+ t:"Benign true positive",a:"Close",alt:"Notify customer",attack:"",
+ why:"Office spawning cmd is a real attacker pattern, and the off-schedule date deserves a look. But the workbook is internal and unchanged, the command only maps an internal drive, and the customer noted the early run. Closing is right; confirming with the customer is a reasonable extra step.",
+ model:"Benign TP. MonthEnd_Report.xlsm (internal, unchanged 14 months) on BCU-FIN-01 (mpatel) ran cmd 'net use R: \\\\bcu-fs01\\reports'; no other children or external network. Off the usual date, but customer notes an early run for an audit. Closing. Tuning: scope an exclusion to this workbook hash + command only.",
+ keys:["BCU-FIN-01","net use","audit|early"]},
+{id:"A21",cust:"Northgate Realty",src:"Identity",sev:"High",time:"08:47",title:"User consented to OAuth app with mail access",
+ body:`user=kpatel@northgate.example\napp: "PDF Viewer Pro" (unverified publisher)\npermissions: Mail.Read, Mail.Send, offline_access\nconsent time: 02:26  client IP: 203.0.113.50`,
+ enrich:`app first seen in tenant today\n203.0.113.50: same IP as kpatel's 02:14 sign-in and 02:21 inbox rule`,
+ notes:`Customer notes: users may consent to apps (tenant default).`,
+ t:"True positive",a:"Escalate to IR",attack:"T1528 (Steal Application Access Token)",
+ why:"An unverified app granted mail read/send with offline access, from the attacker's IP, minutes after the inbox rule. This is persistence: resetting kpatel's password won't remove the app's access. Link it to the kpatel incident and make sure IR revokes the app.",
+ model:"TP, escalating to IR (linked to A05, A06). kpatel consented to unverified 'PDF Viewer Pro' with Mail.Read, Mail.Send, offline_access at 02:26 from 203.0.113.50. ATT&CK T1528. Password reset alone won't evict it: revoke consent and remove the service principal; recommend restricting user consent tenant-wide.",
+ keys:["kpatel","PDF Viewer Pro","revok","consent","A05|A06|mfa|inbox"],link:"kpatel"},
+{id:"A22",cust:"Carver Logistics",src:"EDR",sev:"High",time:"08:51",title:"Credential-theft tool strings in file",
+ body:`host=CL-PENTEST-VM  user=CARVER\\pentester01\npath: C:\\Users\\pentester01\\tools\\kit.zip\ndetection: credential-dumping tool signatures`,
+ enrich:`CL-PENTEST-VM and pentester01 listed in the engagement letter\nengagement window: Dec 1-12 (authorized internal pentest)\nno activity outside listed hosts`,
+ notes:`Customer notes: authorized pentest Dec 1-12; scope = CL-PENTEST-VM + 10.0.20.0/24.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"Pentest tools on the pentest VM, inside the engagement window and scope. Check that activity stays in scope; note that the LSASS dump on CL-DC01 is NOT from this host or account, so don't let this alert explain that one away.",
+ model:"Benign TP. Credential-dumping tool signatures in kit.zip on CL-PENTEST-VM (pentester01); host and account listed in the authorized pentest (Dec 1-12, scope 10.0.20.0/24). Closing. Note: unrelated to the CL-DC01 LSASS incident (different host, account and network).",
+ keys:["CL-PENTEST-VM","pentest","scope"]},
+{id:"A23",cust:"Hollis Dental Group",src:"Network",sev:"Medium",time:"08:56",title:"Large outbound transfer: 180 GB",
+ body:`src=HDG-BACKUP01  dst=backup.cloudvault.example\n180 GB over HTTPS 01:00-05:30`,
+ enrich:`HDG-BACKUP01: backup server; same destination nightly\nlast 30 nights: 150-190 GB`,
+ notes:`Customer notes: nightly offsite backup to the approved provider.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"A large transfer did happen, but it's the nightly backup to the approved provider, within its normal size range.",
+ model:"Benign TP. HDG-BACKUP01 sent 180 GB to the approved backup provider 01:00-05:30; within the 30-day range (150-190 GB). Closing.",
+ keys:["HDG-BACKUP01","backup"]},
+{id:"A24",cust:"Brightwater Credit Union",src:"EDR",sev:"Low",time:"09:02",title:"Test file quarantined",
+ body:`host=BCU-IT-01  user=it-tech\nfile: eicar_test.txt (industry-standard antivirus test string)\naction: quarantined`,
+ enrich:`it-tech opened IT ticket: "verify AV after agent upgrade"`,
+ notes:`Customer notes: IT validates endpoint protection after upgrades.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"IT testing that endpoint protection works, using the standard harmless test string. The detection did exactly its job.",
+ model:"Benign TP. EICAR test string quarantined on BCU-IT-01 by it-tech per ticket 'verify AV after agent upgrade'. Closing.",
+ keys:["eicar|test","ticket"]},
+{id:"A25",cust:"Northgate Realty",src:"EDR",sev:"Medium",time:"09:06",title:"EDR sensor offline 72 hours",
+ body:`host=NGR-LT-07  user=jwhite\nlast seen: Fri 16:58\nlast state: healthy, no detections`,
+ enrich:`jwhite on PTO through Wed (customer portal)\nlaptop not seen on VPN or Wi-Fi since Friday`,
+ notes:`Customer notes: none.`,
+ t:"False positive",a:"Close",alt:"Notify customer",attack:"",
+ why:"A laptop that's switched off while its user is on vacation. Nothing suggests tampering: it was healthy when last seen. A heads-up to confirm when it's back is optional.",
+ model:"FP. NGR-LT-07 sensor offline since Fri 16:58, healthy at last check-in; jwhite on PTO through Wed and the laptop hasn't connected anywhere. Closing; will re-check when it reconnects.",
+ keys:["NGR-LT-07","pto|vacation","healthy"]},
+{id:"A26",cust:"Carver Logistics",src:"EDR",sev:"Medium",time:"09:10",title:"Scheduled task created by updater",
+ body:`host=CL-WS-050  user=SYSTEM\ntask: \\Vendor\\BackupAgentUpdate\naction: C:\\Program Files\\BackupAgent\\updater.exe (signed)`,
+ enrich:`signed by the backup vendor; same task on all Carver hosts with the agent\ncreated during agent upgrade`,
+ notes:`Customer notes: backup agent auto-updates.`,
+ t:"Benign true positive",a:"Close",attack:"",
+ why:"Scheduled tasks are a common persistence method, but this is the signed backup agent's own updater, created fleet-wide during the upgrade.",
+ model:"Benign TP. Scheduled task BackupAgentUpdate on CL-WS-050 runs the vendor-signed updater; same task fleet-wide after agent upgrade. Closing.",
+ keys:["CL-WS-050","signed","updat"]}
+];
+
+let state=null, cur=null, tabSel="Alert", tick=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const allowB=s=>esc(s).replace(/&lt;b&gt;/g,"<b>").replace(/&lt;\/b&gt;/g,"</b>");
+function save(){try{localStorage.setItem("aq_state",JSON.stringify(state))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem("aq_state")||"null")}catch(e){return null}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function start(mode){
+  const order=shuffle(ALERTS.map(a=>a.id)).sort((x,y)=>["Critical","High","Medium","Low"].indexOf(byId(x).sev)-["Critical","High","Medium","Low"].indexOf(byId(y).sev));
+  state={mode,order,started:Date.now(),res:{},opened:{},handoff:"",ended:false};
+  save(); openDesk();
+}
+function byId(id){return ALERTS.find(a=>a.id===id)}
+function openDesk(){
+  $("intro").classList.add("hide");$("summary").classList.add("hide");$("desk").classList.remove("hide");
+  $("endBtn").disabled=false;$("modeTag").textContent=state.mode==="practice"?"Practice mode":"Shift mode";
+  renderQueue(); if(tick)clearInterval(tick); tick=setInterval(()=>{renderClock();renderQueue(true)},1000); renderClock();
+}
+function mins(ms){return ms/60000}
+function renderClock(){
+  const el=mins(Date.now()-state.started); const done=Object.keys(state.res).length;
+  $("clock").textContent="Shift "+String(Math.floor(el)).padStart(2,"0")+":"+String(Math.floor((el%1)*60)).padStart(2,"0");
+  $("progress").textContent=done+" / "+ALERTS.length+" dispositioned";
+}
+function ageOf(id){const o=state.opened[id]||state.started;const end=state.res[id]?state.res[id].at:Date.now();return mins(end-state.started)}
+function renderQueue(light){
+  const ul=$("queue"); if(light&&ul.children.length===state.order.length){[...ul.children].forEach((li,k)=>{const id=state.order[k];const a=byId(id);const age=ageOf(id);const t=li.querySelector(".age");if(t){t.textContent=(state.res[id]?"done ":"")+age.toFixed(1)+"m / SLA "+SLA[a.sev]+"m";t.classList.toggle("breach",age>SLA[a.sev]&&!state.res[id])}});return}
+  ul.innerHTML="";
+  state.order.forEach(id=>{const a=byId(id);const li=document.createElement("li");
+    li.className=(cur===id?"sel ":"")+(state.res[id]?"done":"");
+    li.innerHTML=`<span class="sev ${a.sev}">${a.sev}</span><div><div>${esc(a.title)}</div><div class="meta">${esc(a.cust)} · ${a.src} · ${a.time}</div><div class="meta age"></div></div>`;
+    li.tabIndex=0; li.onclick=()=>select(id); li.onkeydown=e=>{if(e.key==="Enter")select(id)};
+    ul.appendChild(li)});
+  renderQueue(true);
+}
+function select(id){cur=id;tabSel="Alert";if(!state.opened[id]){state.opened[id]=Date.now();save()}renderQueue();renderDetail()}
+function renderDetail(){
+  const a=byId(cur),r=state.res[cur]; const d=$("detail");
+  const tabs=["Alert","Enrichment","Customer notes"];
+  const content={Alert:a.body,Enrichment:a.enrich,"Customer notes":a.notes}[tabSel];
+  const sel=r||{dispo:"",action:"",note:""};
+  d.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sev ${a.sev}">${a.sev}</span><b>${esc(a.title)}</b></div>
+  <div class="meta">${a.id} · ${esc(a.cust)} · ${a.src} · fired ${a.time} · SLA ${SLA[a.sev]} min</div>
+  <div class="tabs">${tabs.map(t=>`<span class="tab ${t===tabSel?"on":""}" tabindex="0" data-t="${t}">${t}</span>`).join("")}</div>
+  <pre>${allowB(content)}</pre>
+  <label>Disposition</label><div class="opts" id="dOpts">${DISPO.map(x=>`<span class="opt ${sel.dispo===x?"on":""}" tabindex="0" title="${esc(DISPO_HELP[x])}" data-v="${x}">${x}</span>`).join("")}</div>
+  <div class="meta" id="dHelp">${sel.dispo?esc(DISPO_HELP[sel.dispo]):"Hover or select for a definition."}</div>
+  <label>Action</label><div class="opts" id="aOpts">${ACTIONS.map(x=>`<span class="opt ${sel.action===x?"on":""}" tabindex="0" data-v="${x}">${x}</span>`).join("")}</div>
+  <label for="note">Ticket note</label>
+  <textarea id="note" placeholder="Disposition + confidence. Who/what (host, user). The evidence that decided it. What you did or recommend, and who owns the next step. ATT&CK ID if it's a true positive.">${esc(sel.note||"")}</textarea>
+  <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="submit" ${r?"disabled":""}>Submit disposition</button></div>
+  <div id="fbHost">${r&&state.mode==="practice"?feedbackHTML(a,r):(r?'<div class="fb">Submitted. Feedback arrives at end of shift.</div>':"")}</div>`;
+  d.querySelectorAll(".tab").forEach(t=>{const go=()=>{tabSel=t.dataset.t;renderDetail()};t.onclick=go;t.onkeydown=e=>{if(e.key==="Enter")go()}});
+  if(!r){
+    let pick={dispo:sel.dispo,action:sel.action};
+    const wire=(host,key)=>host.querySelectorAll(".opt").forEach(o=>{const go=()=>{pick[key]=o.dataset.v;host.querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x===o));if(key==="dispo")$("dHelp").textContent=DISPO_HELP[o.dataset.v]};o.onclick=go;o.onkeydown=e=>{if(e.key==="Enter")go()}});
+    wire($("dOpts"),"dispo");wire($("aOpts"),"action");
+    $("submit").onclick=()=>{const note=$("note").value.trim();
+      if(!pick.dispo||!pick.action){alert("Choose a disposition and an action.");return}
+      if(note.length<40){alert("Write a ticket note (at least a couple of sentences).");return}
+      state.res[cur]={dispo:pick.dispo,action:pick.action,note,at:Date.now(),secs:Math.round((Date.now()-(state.opened[cur]||state.started))/1000),rubric:{}};
+      save();renderQueue();renderDetail();renderClock()};
+  } else if(state.mode==="practice"){wireRubric(a)}
+}
+function noteHints(a,note){const n=note.toLowerCase();return a.keys.map(k=>({k,hit:k.toLowerCase().split("|").some(p=>n.includes(p.toLowerCase()))}))}
+const RUBRIC=["States the disposition (and confidence)","Names the host and/or user","Cites the evidence that decided it","States the action taken or recommended, and who owns it","Includes the ATT&CK ID (true positives) or a tuning suggestion (noise)","Links related alerts, if any"];
+function scoreOf(a,r){let s=0;if(r.dispo===a.t)s+=50;if(r.action===a.a)s+=30;else if(a.alt&&r.action===a.alt)s+=15;const hits=noteHints(a,r.note).filter(x=>x.hit).length;s+=Math.round(10*hits/a.keys.length);const rub=Object.values(r.rubric||{}).filter(Boolean).length;s+=Math.round(10*rub/RUBRIC.length);return Math.min(100,s)}
+function feedbackHTML(a,r){
+  const dOk=r.dispo===a.t, aOk=r.action===a.a, aPart=!aOk&&a.alt&&r.action===a.alt;
+  const cls=dOk&&(aOk||aPart)?"good":(dOk||aOk?"part":"bad");
+  const hints=noteHints(a,r.note);
+  return `<div class="fb ${cls}"><b>Answer:</b> ${a.t} → ${a.a}${a.alt?` <span class="meta">(also acceptable: ${a.alt})</span>`:""}<br>
+  Your call: ${esc(r.dispo)} → ${esc(r.action)} ${dOk?"✓":"✗"} / ${aOk?"✓":aPart?"~ acceptable":"✗"}${a.attack?`<br><b>ATT&amp;CK:</b> ${a.attack}`:""}
+  <p>${esc(a.why)}</p><b>Model note</b><pre style="white-space:pre-wrap">${esc(a.model)}</pre>
+  <p><b>Key facts your note should carry:</b> ${hints.map(h=>`<span class="tag" style="${h.hit?"color:var(--good);border-color:var(--good)":""}">${esc(h.k.split("|")[0])}${h.hit?" ✓":""}</span>`).join(" ")}</p>
+  <b>Self-check your note</b>${RUBRIC.map((x,k)=>`<div class="chk"><input type="checkbox" id="rb${k}" ${r.rubric&&r.rubric[k]?"checked":""}><label for="rb${k}" style="font-weight:400;margin:0">${x}</label></div>`).join("")}
+  <div class="meta">Score for this alert: <b id="sc">${scoreOf(a,r)}</b>/100 · time to disposition ${r.secs}s (SLA ${SLA[a.sev]*60}s)</div></div>`;
+}
+function wireRubric(a){RUBRIC.forEach((_,k)=>{const el=$("rb"+k);if(el)el.onchange=()=>{state.res[a.id].rubric[k]=el.checked;save();$("sc").textContent=scoreOf(a,state.res[a.id])}})}
+
+function endShift(){
+  if(!confirm("End the shift and see your results?"))return;
+  state.ended=true;save();clearInterval(tick);
+  $("desk").classList.add("hide");const S=$("summary");S.classList.remove("hide");$("endBtn").disabled=true;
+  const done=ALERTS.filter(a=>state.res[a.id]);
+  const tp=ALERTS.filter(a=>a.t==="True positive");
+  const missedTP=tp.filter(a=>!state.res[a.id]||state.res[a.id].dispo!=="True positive");
+  const overEsc=ALERTS.filter(a=>a.t!=="True positive"&&state.res[a.id]&&state.res[a.id].action==="Escalate to IR");
+  const dAcc=done.length?Math.round(100*done.filter(a=>state.res[a.id].dispo===a.t).length/done.length):0;
+  const breaches=ALERTS.filter(a=>{const r=state.res[a.id];return !r||r.secs>SLA[a.sev]*60});
+  const avg=done.length?Math.round(done.reduce((s,a)=>s+state.res[a.id].secs,0)/done.length):0;
+  const tot=done.length?Math.round(done.reduce((s,a)=>s+scoreOf(a,state.res[a.id]),0)/done.length):0;
+  const esc2=ALERTS.filter(a=>state.res[a.id]&&state.res[a.id].action!=="Close");
+  const open=ALERTS.filter(a=>!state.res[a.id]);
+  const stub=`SHIFT HANDOFF — ${new Date().toISOString().slice(0,16)}Z\nEscalated / customer-notified (${esc2.length}):\n${esc2.map(a=>`- ${a.id} ${a.cust}: ${a.title} -> ${state.res[a.id].action}`).join("\n")||"- none"}\nOpen, not yet triaged (${open.length}):\n${open.map(a=>`- ${a.id} ${a.sev} ${a.cust}: ${a.title}`).join("\n")||"- none"}\nWatch items / linked activity:\n- \nTuning requests:\n- `;
+  if(!state.handoff)state.handoff=stub;
+  S.innerHTML=`<h2 style="margin-top:0">Shift results</h2>
+  <div><span class="stat">Average score<br><b>${tot}</b>/100</span><span class="stat">Disposition accuracy<br><b>${dAcc}%</b></span><span class="stat">Dispositioned<br><b>${done.length}/${ALERTS.length}</b></span><span class="stat">Missed true positives<br><b class="${missedTP.length?"breach":""}">${missedTP.length}</b></span><span class="stat">Over-escalations<br><b>${overEsc.length}</b></span><span class="stat">SLA misses<br><b>${breaches.length}</b></span><span class="stat">Avg time / alert<br><b>${avg}s</b></span></div>
+  ${missedTP.length?`<div class="fb bad"><b>Missed or misjudged true positives</b> (the most serious mistakes on a SOC desk): ${missedTP.map(a=>`${a.id} ${esc(a.title)}`).join("; ")}</div>`:`<div class="fb good">No true positives missed.</div>`}
+  <div class="fb"><b>Linked incidents to have caught:</b> Northgate / kpatel (A05 MFA fatigue → A06 inbox rule → A21 OAuth consent) and Carver / CL-WS-114 (A02 LSASS dump on the DC → A10 workstation scanning). Did your notes connect them?</div>
+  <h3>Every alert</h3><div style="overflow-x:auto"><table><tr><th>Alert</th><th>Answer</th><th>You</th><th>Score</th><th>Time</th></tr>
+  ${ALERTS.map(a=>{const r=state.res[a.id];return `<tr><td>${a.id} <span class="sev ${a.sev}">${a.sev}</span> ${esc(a.title)}<details><summary class="meta">Why + model note</summary><p>${esc(a.why)}</p><pre style="white-space:pre-wrap">${esc(a.model)}</pre></details></td><td>${a.t}<br>${a.a}</td><td>${r?esc(r.dispo)+"<br>"+esc(r.action):"—"}</td><td>${r?scoreOf(a,r):0}</td><td class="${!r||r.secs>SLA[a.sev]*60?"breach":""}">${r?r.secs+"s":"open"}</td></tr>`}).join("")}</table></div>
+  <h3>Shift handoff note</h3><p class="meta">Write what the next analyst needs: what's escalated and waiting, what's open, what's linked, what needs tuning. The stub is pre-filled from your queue.</p>
+  <textarea id="handoff" style="min-height:200px">${esc(state.handoff)}</textarea>
+  <div class="opts" style="margin-top:8px"><button class="btn" id="expJson">Export shift (JSON)</button><button class="btn primary" id="again">New shift</button></div>
+  <div class="disc">Build ${BUILD_ID} · ${STAMP_UTC} · Ted Gransbury · github.com/grumby42/dfir-trainers · synthetic data only.</div>`;
+  $("handoff").oninput=e=>{state.handoff=e.target.value;save()};
+  $("expJson").onclick=()=>{const blob=new Blob([JSON.stringify({build:BUILD_ID,mode:state.mode,startedUTC:new Date(state.started).toISOString(),results:ALERTS.map(a=>({id:a.id,title:a.title,answer:{dispo:a.t,action:a.a},you:state.res[a.id]||null,score:state.res[a.id]?scoreOf(a,state.res[a.id]):0})),handoff:state.handoff},null,2)],{type:"application/json"});const u=URL.createObjectURL(blob);const l=document.createElement("a");l.href=u;l.download="alert-queue-shift.json";l.click();URL.revokeObjectURL(u)};
+  $("again").onclick=()=>{try{localStorage.removeItem("aq_state")}catch(e){};location.reload()};
+}
+$("nAlerts").textContent=ALERTS.length;
+$("startPractice").onclick=()=>start("practice");
+$("startShift").onclick=()=>start("shift");
+$("endBtn").onclick=endShift;
+$("themeBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");r.dataset.theme=cur==="light"?"dark":"light";try{localStorage.setItem("aq_theme",r.dataset.theme)}catch(e){}};
+try{const t=localStorage.getItem("aq_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+const saved=load(); if(saved&&!saved.ended){$("resumeBtn").classList.remove("hide");$("resumeBtn").onclick=()=>{state=saved;openDesk()}}
+</script>
+</body>
+</html>
