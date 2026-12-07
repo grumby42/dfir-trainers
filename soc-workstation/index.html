@@ -216,7 +216,7 @@ const APPS=[["cases","Cases"],["siem","SIEM"],["edr","EDR"],["mail","Mail lab"],
 let cur=store.get("app","cases"),ds=store.get("ds","psh_lsass_memory_dump_comsvcs");
 const ans=store.get("ans",{});
 function dock(){$("dock").innerHTML=APPS.map(([k,l])=>`<button class="${k===cur?"on":""}" data-k="${k}" title="${l}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join("");$("dock").querySelectorAll("button").forEach(b=>b.onclick=()=>open(b.dataset.k))}
-function open(k){cur=k;store.set("app",k);dock();$("appTools").innerHTML="";({cases,siem,edr,mail,decode,queue:()=>frame("../alert-queue/index.html","Alert Queue"),ref:about})[k]();score()}
+function open(k){if(!APPS.some(x=>x[0]===k))k="cases";cur=k;store.set("app",k);dock();$("appTools").innerHTML="";({cases,siem,edr,mail,decode,queue:()=>frame("../alert-queue/index.html","Alert Queue"),ref:about})[k]();score()}
 function frame(src,t){$("appTitle").textContent=t;$("body").innerHTML=`<p class="meta">Opens the ${esc(t)} trainer from this repo. If it doesn't load inside the workstation (some browsers block local frames), <a href="${src}" target="_blank" rel="noopener">open it in a new tab</a>.</p><iframe src="${src}" style="width:100%;height:calc(100vh - 150px);border:1px solid var(--line);border-radius:8px;background:#fff"></iframe>`}
 function score(){let t=0,c=0;for(const k in CHALLENGES)CHALLENGES[k].qs.forEach((q,i)=>{t++;if(ans[k+":"+i]&&ans[k+":"+i].ok)c++});MAILS.forEach(m=>{t++;if(ans["mail:"+m.id]&&ans["mail:"+m.id].ok)c++});$("score").textContent=`Cases ${c}/${t} answered`}
 setInterval(()=>{$("clock").textContent=new Date().toISOString().slice(11,19)+"Z"},1000);
