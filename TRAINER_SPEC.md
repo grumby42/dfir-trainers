@@ -73,7 +73,7 @@ Every trainer MUST contain:
 - [ ] ≥2 primary sources fetched and read this session; URLs listed in the README
 - [ ] Every technical claim traceable to a source
 - [ ] Non-report claims labeled (talk-sourced / inference / synthetic)
-- [ ] All ATT&CK IDs verified against sources
+- [ ] All ATT&CK IDs verified against sources AND against the current ATT&CK release (record the version in BUILD_ID, e.g. "ATT&CK v20.1"); revoked IDs replaced with their successors
 - [ ] Zero real IOCs in-app; all indicators synthetic and marked
 - [ ] Attacker-view framed as inference, not confession
 - [ ] Credits-first README + non-affiliation statement present

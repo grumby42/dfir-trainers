@@ -47,7 +47,7 @@ alert when: a password/MFA reset for user U
    device is unmanaged OR geo/ASN is new OR impossible-travel vs last login
 ```
 
-**Real anchors.** CISA AA23-320A (help-desk social engineering, T1598/T1199/T1656); Mandiant (impersonate
+**Real anchors.** CISA AA23-320A (help-desk social engineering, T1598/T1199/T1684.001); Mandiant (impersonate
 employee → reset, then privileged user → second reset).
 
 **Evolve it.** Add the *second* reset (privileged user) and correlate both to the same caller/number. Enrich

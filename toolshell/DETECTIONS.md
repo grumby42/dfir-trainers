@@ -220,7 +220,7 @@ where  object_class == "groupPolicyContainer"
 ```
 
 **Real anchors.** Microsoft (GPO modification distributes Warlock; services.exe disables Defender,
-PsExec `-s` → SYSTEM, Mimikatz LSASS, Impacket/WMI lateral). ATT&CK T1484.001, T1562.001, T1003.001,
+PsExec `-s` → SYSTEM, Mimikatz LSASS, Impacket/WMI lateral). ATT&CK T1484.001, T1685, T1003.001,
 T1486.
 
 **Evolve it.** Chain it backward: a GPO change whose actor's logon traces to a compromised SharePoint
