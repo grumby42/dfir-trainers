@@ -53,7 +53,7 @@ those alerts use the techniques and tool names the sources document, never their
 
 ## Build
 
-`BUILD_ID: HUNT-20261207-1625Z · ATT&CK v20.1` · `STAMP_UTC: 2026-12-07T16:25Z`
+`BUILD_ID: HUNT-20261207-1628Z · ATT&CK v20.1` · `Pack 2 added 2026-12-07`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Assembled with AI assistance (Claude).
