@@ -15,8 +15,8 @@ actions that a human approves. It doesn't copy any vendor's screens, and the AI 
 
 | Area | What it does |
 |---|---|
-| **Inbox** | Thirteen incidents by severity. Practice mode shows them all; **timed shift** releases one every 2, 4 or 8 minutes with practice SLAs (Critical 15 min, High 30, Medium 60, Low 120) and ends with a shift report (.md / .json). |
-| **Incident workbench** | Tabs for each incident: **Overview** (brief, asset and identity context, storyline), **Questions** (checked against the data), **Verify the AI** (a scripted AI summary; mark each claim supported or not, using the query beside it; some claims are wrong), **Respond** (verdict plus 14 response actions, each logged with a UTC time, graded with reasons for harmful choices), **Report** (ticket note with a rubric; the capstone has a full customer report), **Answer key** (with SPL and KQL equivalents). |
+| **Inbox** | Sixteen incidents by severity. Practice mode shows them all; **timed shift** releases one every 2, 4 or 8 minutes with practice SLAs (Critical 15 min, High 30, Medium 60, Low 120) and ends with a shift report (.md / .json). |
+| **Incident workbench** | Tabs for each incident: **Overview** (brief, asset and identity context, storyline), **Questions** (checked against the data), **Verify the AI** (a scripted AI summary; mark each claim supported or not, using the query beside it; some claims are wrong), **Respond** (verdict plus 14 response actions, each logged with a UTC time, graded with reasons for harmful choices), **Remediate** (persistence incidents: number the clean-up steps; graded on missing steps, harmful steps and order), **Report** (ticket note with a rubric; the capstone has a full customer report), **Answer key** (with SPL and KQL equivalents). |
 | **Storyline** | The first event behind each question, in time order, on lanes for each host, network source or cloud identity. Click a step to run it in the SIEM. |
 | **SIEM** | Pipe query language (`field=value`, wildcards, `OR`, `where`, `stats count by`, `sort`, `head`, `table`, `dedup`), events-over-time histogram, clickable field sidebar, stats bar charts, a **beacon-interval** chart, CSV export. |
 | **EDR** | Process trees from Sysmon process GUIDs on Windows and Linux, flagged branches, per-process detail, one-click decoding of PowerShell `-enc` and shell base64 payloads. |
@@ -39,9 +39,14 @@ actions that a human approves. It doesn't copy any vendor's screens, and the AI 
 | Cloud: instance-role keys used against S3 | AWS CloudTrail | True positive | T1552.005, T1078.004, T1530 |
 | Network: payload download and C2 on a non-standard port | Zeek | True positive | T1204.002, T1571 |
 | Linux: Log4Shell on a Tomcat server | Sysmon for Linux + auditd | True positive | T1190, T1059.004 |
+| Persistence: Run key with a hidden payload | Windows Sysmon + PowerShell logs | True positive | T1547.001 |
+| Persistence: scheduled task that survives a reboot | Windows Sysmon + Security | True positive | T1053.005 |
+| Persistence: WMI event subscription | Windows Sysmon + Security + WMI-Activity | True positive | T1546.003 |
 | Triage: burst of EC2 discovery calls by an admin | AWS CloudTrail | Benign true positive | |
 | Triage: possible DGA, random single-word lookups | Zeek | False positive | |
 | Triage: package queries as `nobody` on a web server | Sysmon for Linux | Benign true positive | |
+
+The three persistence incidents use Empire's persistence modules recorded by OTRF. In each, the trigger and the stored payload are separate, and two include a reboot, so the relaunch is in the data. See also [`PERSISTENCE.md`](../PERSISTENCE.md).
 
 The three triage alerts share data with real incidents on purpose: an alert can be benign on a host that's
 compromised for another reason.

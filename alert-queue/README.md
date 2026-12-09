@@ -51,6 +51,19 @@ look-alike benign versions. Grounded in Google Threat Intelligence Group's repor
 and data extortion, 2025) and [UNC6395](https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift)
 (data theft through Salesloft Drift tokens, 2025), using their techniques, not their indicators.
 
+## Pack 4: ClickFix and persistence
+
+14 alerts in look-alike pairs: a user pasting a download cradle from a fake CAPTCHA vs. IT running a documented
+fix from the Run box; the Windows Terminal variant vs. a developer's normal Terminal use; a CrashFix-style
+Python RAT task vs. a backup agent's task; a fake OneDrive Run value vs. the real one; a malicious WMI subscription
+vs. the built-in SCM Event Log one; a replayed session cookie vs. a user's new home ISP; the macOS stealer chain vs.
+a Homebrew install. Two alerts are linked: the stealer in D01 leads to the session replay in D11 after the PC was
+already cleaned. Grounded in Microsoft's [ClickFix](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique)
+(Aug 2025) and [CrashFix](https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/)
+(Feb 2026) posts, coverage of Microsoft's [Windows Terminal campaign](https://thehackernews.com/2026/03/microsoft-reveals-clickfix-campaign.html)
+(Mar 2026) and [RH-ISAC](https://rhisac.org/threat-intelligence/current-clickfix-threat-landscape-developments/)
+(Jul 2026), using their techniques, not their indicators. The full case is in the [ClickFix trainer](../clickfix/).
+
 ## Chaos mode and insurance context
 
 - **Chaos mode** (any pack): some alerts arrive mid-shift, and a customer, your SOC lead or another analyst
@@ -73,13 +86,13 @@ and add them to the ticket note. For incidents where you do run the queries, use
   hash is invented. **No real indicators of compromise.**
 - Tool output is generic ("EDR," "email security") and doesn't reproduce any vendor's console.
 - ATT&CK technique IDs on true positives are verified against **MITRE ATT&CK v20.1** (T1003.001, T1046, T1059.005,
-  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621; Pack 2 adds T1071.001, T1098.005, T1105, T1110.001, T1114.003, T1133, T1140; Pack 3 adds T1078.004, T1528, T1550.001, T1550.004, T1552.001, T1566.004, T1657).
+  T1078.004, T1110.003, T1219.002, T1490, T1528, T1564.008, T1566.002, T1567.002, T1621; Pack 2 adds T1071.001, T1098.005, T1105, T1110.001, T1114.003, T1133, T1140; Pack 3 adds T1078.004, T1528, T1550.001, T1550.004, T1552.001, T1566.004, T1657; Pack 4 adds T1036.004, T1036.005, T1053.005, T1055, T1059.004, T1176.001, T1204.004, T1539, T1546.003, T1547.001, T1553.001, T1555.001, T1555.003, T1564.008, T1685).
 - One alert echoes PROMPTFLUX-style behavior reported by Google Threat Intelligence Group (Nov 2025); see the
   [Agentic Intrusion trainer](../agentic-intrusion/) for the full case and sources.
 
 ## Build
 
-`BUILD_ID: HUNT-20261207-1645Z · ATT&CK v20.1` · `Packs 2–3, chaos mode and Investigate tab added 2026-12-07`
+`BUILD_ID: HUNT-20261209-1124Z · ATT&CK v20.1` · `Packs 2–3, chaos mode and Investigate tab added 2026-12-07; Pack 4 added 2026-12-09`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Assembled with AI assistance (Claude).
