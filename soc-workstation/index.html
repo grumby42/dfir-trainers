@@ -89,6 +89,13 @@ a{color:var(--accent)}
 .ng .in{fill:#10283a;stroke:#2c6a82}.ng .ex{fill:#2a2410;stroke:#8a6d2a}.pv-in{color:var(--accent)}.pv-ex{color:var(--warn)}svg text.colh{fill:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}svg text.port{fill:var(--ink);font:10px ui-monospace,Menlo,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 .ng .nn{cursor:pointer}.ng .nn.hot rect,.ng .nn:focus rect{stroke:var(--ink);stroke-width:2}.ng .ne{cursor:pointer}.ng.focus .ne{opacity:.15}.ng.focus .ne.hot{opacity:1}.ng .ne:hover path:first-child{stroke-opacity:1}
 .srcc{white-space:nowrap}.srcc .pi{color:var(--accent);margin-right:5px}
+.rpbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rpbar input[type=range]{flex:1;min-width:160px;accent-color:var(--bad)}.rpopts{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;align-items:center}
+.rpgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;margin-top:6px}@media (max-width:1000px){.rpgrid{grid-template-columns:1fr}}
+.rps{background:#070b0f;border-radius:8px}.rpl{stroke:var(--line)}svg text.rplab{fill:var(--ink);font:12px ui-monospace,Menlo,monospace}svg text.rpcnt{fill:var(--mute);font:10px ui-monospace,Menlo,monospace}
+.rpd{fill:var(--mute);opacity:.12}.rpd.on{fill:#9fb7c9;opacity:.55}.rpk{cursor:pointer}.rpk .rpdia{fill:#3a2a22;stroke:#8a5a40}.rpk .rpring{fill:none;stroke:none}svg text.rpnum{fill:var(--mute);font:11px ui-monospace,Menlo,monospace}
+.rpk.on .rpdia{fill:#f08a4b;stroke:#ffd0b0}.rpk.on .rpring{stroke:#f08a4b;stroke-opacity:.45;stroke-width:1.5}.rpk.on text.rpnum{fill:#ffd0b0}.rph{stroke:var(--bad);stroke-width:1.5}
+.rpgap line{stroke:var(--mute);stroke-dasharray:2 4;opacity:.6}.rpgap text{fill:var(--mute);font-size:10px}
+.rpfeed{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:420px;overflow:auto;font-size:12px}.rpi{border-top:1px solid var(--line);padding:6px 2px;cursor:pointer}.rpi:hover,.rpi:focus{background:#123346}.rpi.new{border-left:3px solid #f08a4b;padding-left:6px}.rpi .mono{color:var(--ink);word-break:break-word;margin-top:2px}.rpn{display:inline-block;min-width:18px;color:#f08a4b;font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -451,7 +458,9 @@ This week's listings near you. <a href="https://listings-mailer.example/c/xyz">S
   why:["DMARC passes with DKIM aligned to the From domain (northgate.example) via its email platform","Has a List-Unsubscribe header, typical of real bulk mail","Expected weekly newsletter","Links go through the email platform's click-tracking domain, which is normal for newsletters"]}
 ];
 
-const BUILD_ID="HUNT-20261209-1517Z · ATT&CK v20.1 · v2.2";
+/* dataset times are UTC; some carry no "Z", and Date.parse would read those as the viewer's local time */
+const ptime=t=>{t=String(t||"");return Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(t)?t:t+"Z")};
+const BUILD_ID="HUNT-20261209-1600Z · ATT&CK v20.1 · v2.3";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("ws_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("ws_"+k,JSON.stringify(v))}catch(e){}}};
@@ -519,7 +528,7 @@ function runQ(){const q=$("q").value;store.set("q",q);const rows=DATA[ds].rows;l
  try{out=runPipeline(q,rows)}catch(e){$("msg").innerHTML=`<span class="err">${esc(e.message)}</span>`;return}
  lastRes=out;$("msg").textContent=`${out.res.length} result${out.res.length===1?"":"s"} · dataset ${DATA[ds].title}`;
  hist(out.isStats?[]:out.res);fieldsPanel(out.isStats?[]:out.res);table(out)}
-function hist(res){const ts=res.map(r=>Date.parse(r.Time)).filter(x=>!isNaN(x));if(!ts.length){$("hist").innerHTML='<p class="meta">No timestamps in these results.</p>';return}
+function hist(res){const ts=res.map(r=>ptime(r.Time)).filter(x=>!isNaN(x));if(!ts.length){$("hist").innerHTML='<p class="meta">No timestamps in these results.</p>';return}
  const mn=Math.min(...ts),mx=Math.max(...ts),N=48,span=Math.max(mx-mn,1),b=new Array(N).fill(0);ts.forEach(t=>b[Math.min(N-1,Math.floor((t-mn)/span*N))]++);
  const top=Math.max(...b),W=900,H=90;const bw=W/N;
  $("hist").innerHTML=`<svg viewBox="0 0 ${W} ${H+18}" width="100%" height="110" role="img" aria-label="Event histogram">${b.map((v,i)=>`<rect x="${i*bw+1}" y="${H-(v/top)*H}" width="${bw-2}" height="${(v/top)*H}" fill="var(--accent)" opacity=".85"><title>${v} events</title></rect>`).join("")}<text x="0" y="${H+14}">${new Date(mn).toISOString().replace("T"," ").slice(0,19)}</text><text x="${W}" y="${H+14}" text-anchor="end">${new Date(mx).toISOString().replace("T"," ").slice(0,19)}</text></svg>`}
@@ -532,7 +541,7 @@ function table(out){const res=out.res.slice(0,500);const cols=out.cols||DATA[ds]
  $("results").innerHTML=chart+`<table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${res.map((r,i)=>`<tr class="ev" data-i="${i}">${cols.map(c=>`<td class="mono">${esc(String(r[c]??"")).slice(0,260)}</td>`).join("")}</tr><tr class="hide" id="x${i}"><td colspan="${cols.length}"><pre>${esc(JSON.stringify(r,null,1))}</pre></td></tr>`).join("")}</tbody></table>${out.res.length>500?'<p class="meta">Showing first 500.</p>':""}`;
  $("results").querySelectorAll("tr.ev").forEach(tr=>tr.onclick=()=>$("x"+tr.dataset.i).classList.toggle("hide"))}
 function beacon(){if(!lastRes||lastRes.isStats){$("msg").textContent="Run a search that returns events first (e.g. EventID=3 Image=*powershell.exe DestinationIp=10.10.10.5).";return}
- const ts=lastRes.res.map(r=>Date.parse(r.Time)).filter(x=>!isNaN(x)).sort((a,b)=>a-b);const d=[];for(let i=1;i<ts.length;i++){const x=(ts[i]-ts[i-1])/1000;if(x>0.05)d.push(x)}
+ const ts=lastRes.res.map(r=>ptime(r.Time)).filter(x=>!isNaN(x)).sort((a,b)=>a-b);const d=[];for(let i=1;i<ts.length;i++){const x=(ts[i]-ts[i-1])/1000;if(x>0.05)d.push(x)}
  if(!d.length){$("msg").textContent="Not enough distinct timestamps.";return}
  const med=d.slice().sort((a,b)=>a-b)[Math.floor(d.length/2)];const mx=Math.max(...d),W=900,H=120,bw=W/d.length;
  $("hist").innerHTML=`<div class="meta">Seconds between consecutive results · median ${med.toFixed(1)} s · ${d.length} gaps. Regular gaps with small jitter suggest beaconing.</div><svg viewBox="0 0 ${W} ${H+16}" width="100%" height="140">${d.map((v,i)=>`<rect x="${i*bw+1}" y="${H-(v/mx)*H}" width="${Math.max(bw-2,1)}" height="${(v/mx)*H}" fill="var(--warn)"><title>${v.toFixed(2)} s</title></rect>`).join("")}<line x1="0" x2="${W}" y1="${H-(med/mx)*H}" y2="${H-(med/mx)*H}" stroke="var(--good)" stroke-dasharray="4 3"/><text x="4" y="${H-(med/mx)*H-3}">median ${med.toFixed(1)} s</text></svg>`}
@@ -775,7 +784,7 @@ function endShift2(){const sh=store.get("shift",null);if(!sh)return;
  $("shMd").onclick=()=>dl(md,"shift-report.md","text/markdown");$("shJs").onclick=()=>dl(JSON.stringify({start:sh.start,rows},null,1),"shift-report.json","application/json");
  $("shNew").onclick=()=>{store.set("shift",null);shiftBar();open("inbox")}}
 /* ---------- Incident workbench ---------- */
-const TABS=["Overview","Questions","Verify the AI","Respond","Report","Answer key"];
+const TABS=["Overview","Questions","Verify the AI","Respond","Report","Replay","Answer key"];
 function caseView(k){const c=CHALLENGES[k],dk=c.ds||k,d=DATA[dk],v=V2[k]||{};const S=st2(k);if(!S.opened){S.opened=Date.now();put2(k,S)}
  if(cur!=="cases"&&cur!=="inbox"){cur="cases";dock()}
  $("appTitle").textContent=c.name;
@@ -786,7 +795,7 @@ function caseView(k){const c=CHALLENGES[k],dk=c.ds||k,d=DATA[dk],v=V2[k]||{};con
  $("body").innerHTML=`<div class="itop card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${v.sev?`<span class="sevb ${v.sev}">${v.sev}</span>`:""}<b>${esc(c.name)}</b>${S.graded?'<span class="pill ok">resolved</span>':""}</div><div class="meta">${esc(v.src||"")} · ${esc(c.host)} · ${esc(d.title)} · ${d.rows.length} events</div>
  <div class="tabs">${tabsFor(k).map(t=>`<span class="tab ${t===tab?"on":""}" tabindex="0" data-t="${t}">${t}</span>`).join("")}</div></div><div id="tabBody"></div>`;
  $("body").querySelectorAll(".tab").forEach(t=>{const f=()=>{const s=st2(k);s.tab=t.dataset.t;put2(k,s);caseView(k)};t.onclick=f;t.onkeydown=e=>{if(e.key==="Enter")f()}});
- ({Overview:tOverview,Questions:tQuestions,"Verify the AI":tVerify,Respond:tRespond,Remediate:tRemediate,Report:tReport,"Answer key":tKey})[tab](k,c,dk,d,v)}
+ ({Overview:tOverview,Questions:tQuestions,"Verify the AI":tVerify,Respond:tRespond,Remediate:tRemediate,Report:tReport,Replay:tReplay,"Answer key":tKey})[tab](k,c,dk,d,v)}
 function tOverview(k,c,dk,d,v){const tb=$("tabBody");
  tb.innerHTML=`<div class="card"><p>${esc(c.brief)}</p>${v.ctx?`<div class="meta">Asset and identity context <span class="tag">invented for training</span></div><ul>${v.ctx.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>
  <div class="card"><div class="meta">Storyline: the first event behind each question, in time order. Lanes are hosts, network sources or cloud identities. Click a step to run it in the SIEM.</div><div id="story"></div></div>
@@ -901,10 +910,10 @@ function cloud(){$("appTitle").textContent="Cloud";const isC=x=>x.rows.some(r=>r
  rows.forEach(r=>{const a=r["userIdentity.arn"]||"(none)";const o=I[a]=I[a]||{a,type:r["userIdentity.type"]||"",n:0,ips:new Set(),uas:new Set(),svc:new Set(),first:r.Time,last:r.Time,s3get:0};o.n++;o.ips.add(r.sourceIPAddress);o.uas.add(String(r.userAgent||"").split(" ")[0].replace(/^\[/,""));o.svc.add(String(r.eventSource).split(".")[0]);if(r.eventName==="GetObject")o.s3get++;if(r.Time<o.first)o.first=r.Time;if(r.Time>o.last)o.last=r.Time});
  const ids=Object.values(I).sort((x,y)=>y.n-x.n);
  const flagI=o=>o.type==="AssumedRole"&&[...o.uas].some(u=>/aws-cli|boto|python|curl/i.test(u))&&![...o.ips].every(ip=>/amazonaws\.com$/.test(ip));
- const ts=rows.map(r=>Date.parse(r.Time));const mn=Math.min(...ts),mx=Math.max(...ts),W=900,LH=34,x0=230,H=ids.length*LH+26;const sx=t=>x0+(W-x0-10)*((t-mn)/Math.max(mx-mn,1));
+ const ts=rows.map(r=>ptime(r.Time));const mn=Math.min(...ts),mx=Math.max(...ts),W=900,LH=34,x0=230,H=ids.length*LH+26;const sx=t=>x0+(W-x0-10)*((t-mn)/Math.max(mx-mn,1));
  const col=s=>({s3:"var(--bad)",sts:"var(--warn)",ec2:"var(--accent)"}[s]||"var(--good)");
  $("body").innerHTML=`<div class="card"><div class="meta">Identity timeline: one lane per identity, one dot per API call. Red = S3, amber = STS, blue = EC2, green = other.</div><div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:640px" role="img" aria-label="Identity timeline">${ids.map((o,j)=>`<line x1="${x0}" x2="${W-10}" y1="${j*LH+16}" y2="${j*LH+16}" stroke="var(--line)"/><text x="${x0-8}" y="${j*LH+20}" text-anchor="end" style="font-size:11px">${esc(shortArn(o.a).slice(0,34))}</text>`).join("")}
- ${rows.map(r=>{const j=ids.findIndex(o=>o.a===(r["userIdentity.arn"]||"(none)"));const s=String(r.eventSource).split(".")[0];return `<circle cx="${sx(Date.parse(r.Time))}" cy="${j*LH+16}" r="${r.eventName==="GetObject"?6:4}" fill="${col(s)}" opacity=".85"><title>${esc(r.Time.slice(11,19))} ${esc(r.eventName)} (${esc(r.sourceIPAddress)})</title></circle>`}).join("")}
+ ${rows.map(r=>{const j=ids.findIndex(o=>o.a===(r["userIdentity.arn"]||"(none)"));const s=String(r.eventSource).split(".")[0];return `<circle cx="${sx(ptime(r.Time))}" cy="${j*LH+16}" r="${r.eventName==="GetObject"?6:4}" fill="${col(s)}" opacity=".85"><title>${esc(r.Time.slice(11,19))} ${esc(r.eventName)} (${esc(r.sourceIPAddress)})</title></circle>`}).join("")}
  <text x="${x0}" y="${H-2}">${new Date(mn).toISOString().slice(11,19)}Z</text><text x="${W-10}" y="${H-2}" text-anchor="end">${new Date(mx).toISOString().slice(11,19)}Z</text></svg></div></div>
  <div class="card" style="overflow:auto"><table><thead><tr><th>Identity</th><th>Type</th><th>Calls</th><th>Source IPs</th><th>User agents</th><th>Services</th><th>S3 GetObject</th><th>First–last (UTC)</th></tr></thead><tbody>${ids.map((o,i)=>`<tr class="ev" data-i="${i}"><td class="mono">${flagI(o)?"⚠ ":""}${esc(shortArn(o.a))}</td><td>${esc(o.type)}</td><td>${o.n}</td><td class="mono">${esc([...o.ips].join(", "))}</td><td class="mono">${esc([...o.uas].join(", ").slice(0,90))}</td><td>${esc([...o.svc].join(", "))}</td><td>${o.s3get}</td><td class="mono">${esc(o.first.slice(11,19))}–${esc(o.last.slice(11,19))}</td></tr>`).join("")}</tbody></table>
  ${ids.some(flagI)?'<p class="meta">⚠ An assumed-role session using a command-line tool from outside AWS. Instance-role keys normally stay on the instance: ask whether they could have left it.</p>':""}</div>`;
@@ -916,8 +925,92 @@ function pivot(v){v=v.trim();const box=$("pv");if(v.length<3){box.classList.add(
  box.innerHTML=`<div class="meta" style="padding:4px 8px">“${esc(v)}” in ${new Set(hits.map(h=>h.k)).size} dataset(s). Click to open in the SIEM.</div>`+(hits.length?hits.slice(0,30).map((h,i)=>`<div class="pvr" data-i="${i}"><span>${esc(h.t)}</span><span class="mono">${esc(h.fld)}</span><span class="meta">${h.n}</span></div>`).join(""):'<p class="meta" style="padding:8px">No matches.</p>');box.classList.remove("hide");
  box.querySelectorAll(".pvr").forEach(e=>e.onclick=()=>{const h=hits[+e.dataset.i];ds=h.k;store.set("ds",ds);box.classList.add("hide");open("siem");$("q").value=/\s/.test(v)?`"${v}"`:`${h.fld}=*${v}*`;runQ()})}
 
+/* ---------- Replay: the incident played back on lanes, built from the case data at runtime ---------- */
+const LANES=["Process","PowerShell","Network","DNS","File","Registry","Persistence","Process access","Logon / auth","Cloud API","Audit","Other"];
+function laneKind(r){const e=r.EventID,ch=String(r.Channel||r.source||""),sys=/sysmon/i.test(ch);
+ if(r.source==="cloudtrail")return "Cloud API";
+ if(r.log)return r.log==="dns"?"DNS":r.log==="kerberos"||r.log==="smb_mapping"?"Logon / auth":r.log==="files"||r.log==="pe"?"File":"Network";
+ if(r.source==="auditd"||/auditd/i.test(ch))return "Audit";
+ if((e===1&&sys)||(e===4688&&/security/i.test(ch)))return "Process";
+ if((e===3&&sys)||e===5156||e===5158)return "Network";
+ if(e===22&&sys)return "DNS";
+ if([11,23,26,2,15].includes(e)&&sys)return "File";
+ if([12,13,14].includes(e)&&sys)return "Registry";
+ if(([19,20,21].includes(e)&&sys)||e===4698||e===4699||(e===106&&/taskscheduler/i.test(ch))||(e===7045&&/^system$/i.test(ch))||(e===4697&&/security/i.test(ch)))return "Persistence";
+ if(e===10&&sys)return "Process access";
+ if(e===5861&&/wmi-activity/i.test(ch))return "Persistence";
+ if([4103,4104,800,400,600].includes(e)&&/powershell/i.test(ch))return "PowerShell";
+ if([4624,4625,4634,4647,4648,4672,4768,4769,4776,4627].includes(e))return "Logon / auth";
+ return "Other"}
+function stepText(r){const k=laneKind(r),b=baseName;
+ switch(k){case "Process":return `${b(r.ParentImage||r.ParentProcessName||"?")} → ${b(r.Image||r.NewProcessName||"?")}`;
+  case "Network":return r.log?`${r["id.orig_h"]} → ${r["id.resp_h"]}:${r["id.resp_p"]}${r.service?" "+r.service:""}`:`${b(r.Image||"?")} → ${r.DestinationIp||r.DestAddress||"?"}:${r.DestinationPort||r.DestPort||""}`;
+  case "DNS":return r.log?`${r["id.orig_h"]} asked ${r.query||"?"}`:`${b(r.Image||"?")} asked ${r.QueryName||"?"}`;
+  case "File":return r.TargetFilename?`${b(r.Image||"?")} wrote ${b(r.TargetFilename)}`:`${r.log||"file"} ${r.filename||r.mime_type||""}`;
+  case "Registry":return `${b(r.Image||"?")} set …\\${String(r.TargetObject||"").split("\\").slice(-2).join("\\")}`;
+  case "Persistence":return r.TaskName?`task ${r.TaskName}`:r.ServiceName?`service ${r.ServiceName}`:`WMI ${r.EventType||""} ${r.Name||r.Consumer||""}`;
+  case "Process access":return `${b(r.SourceImage||"?")} opened ${b(r.TargetImage||"?")} (${r.GrantedAccess||""})`;
+  case "PowerShell":return `PowerShell ${r.EventID}: ${String(r.ScriptBlockText||r.Payload||r.ContextInfo||"").replace(/\s+/g," ").slice(0,60)}`;
+  case "Logon / auth":return r.log?`${r.log} ${r["id.orig_h"]||""} → ${r["id.resp_h"]||""}`:`${r.EventID} ${r.TargetUserName||r.SubjectUserName||""}${r.IpAddress&&r.IpAddress!=="-"?" from "+r.IpAddress:""}`;
+  case "Cloud API":return `${r.eventName} by ${shortArn(r["userIdentity.arn"])} from ${r.sourceIPAddress}`;
+  case "Audit":return `${r.type||"audit"} ${r.exe||r.comm||""}`;
+  default:return `${r.Channel||r.source||""} ${r.EventID||""}`}}
+/* key steps = the event behind each question (same rule as the storyline) plus the event behind each AI claim */
+function keySteps(c,dk,v){const rows=DATA[dk].rows;const pts=[];const byKey=new Map();
+ const add=(query,tag,ansKey,free)=>{const f=String(query||"").split("|")[0].trim();if(!f||!/[=*]/.test(f)&&f.split(" ").length>2)return;let res;try{res=rows.filter(parseSearch(f))}catch(e){return}
+  const sorted=res.filter(x=>x.Time).sort((a,b)=>a.Time<b.Time?-1:1);const ak=String(ansKey||"").toLowerCase();
+  const r=(!free&&ak.length>2&&sorted.find(x=>JSON.stringify(x).toLowerCase().includes(ak)))||sorted[0];if(!r)return;
+  if(byKey.has(r)){byKey.get(r).tags.push(tag);return}const p={r,tags:[tag],f,t:ptime(r.Time)};byKey.set(r,p);pts.push(p)};
+ c.qs.forEach((q,i)=>{if(q.hint&&/[=|]/.test(q.hint))add(q.hint,"Q"+(i+1),q.a[0],q.free)});
+ /* a claim joins a question's key event when its query also matches that event; on its own it only counts when its query is narrow (3 rows or fewer), so broad checks don't mark noise */
+ (v&&v.claims||[]).forEach((cl,i)=>{const f=String(cl.q||"").split("|")[0].trim();let res;try{res=rows.filter(parseSearch(f))}catch(e){return}const hit=pts.find(p=>res.includes(p.r));if(hit){hit.tags.push("Claim "+(i+1));return}if(res.length&&res.length<=3)add(cl.q,"Claim "+(i+1),"",true)});
+ return pts.filter(p=>!isNaN(p.t)).sort((a,b)=>a.t-b.t)}
+let RP=null;
+function tReplay(k,c,dk,d,v){const tb=$("tabBody");const S=st2(k);if(RP&&RP.timer){clearInterval(RP.timer)}RP=null;
+ if(!S.graded&&!S.replay){tb.innerHTML=`<div class="card"><b>Replay</b><p class="meta">The replay plays the recording back and marks the event behind each question and AI claim, so it shows where the answers are. It unlocks when you grade your response, or you can open it now.</p><button class="btn" id="rpOpen">Open the replay anyway</button></div>`;$("rpOpen").onclick=()=>{const s=st2(k);s.replay=true;put2(k,s);tReplay(k,c,dk,d,v)};return}
+ const rows=d.rows.filter(r=>r.Time&&!isNaN(ptime(r.Time)));const steps=keySteps(c,dk,v);
+ const cnt={},kc={};rows.forEach(r=>{const L=laneKind(r);cnt[L]=(cnt[L]||0)+1});steps.forEach(p=>{const L=laneKind(p.r);kc[L]=(kc[L]||0)+1});
+ const lanes=LANES.filter(l=>cnt[l]);
+ /* time axis: real time, with long quiet gaps squeezed so the action stays readable */
+ const ts=[...new Set(rows.map(r=>ptime(r.Time)))].sort((a,b)=>a-b);const span=Math.max(ts[ts.length-1]-ts[0],1);
+ const build=squeeze=>{const cap=squeeze?Math.max(span*0.02,1000):Infinity;const vis=[0],gaps=[];for(let i=1;i<ts.length;i++){const g=ts[i]-ts[i-1];const vg=Math.min(g,cap);if(g>cap&&g>span*0.04)gaps.push({i,real:g});vis.push(vis[i-1]+vg)}return {vis,gaps,tot:Math.max(vis[vis.length-1],1)}};
+ const st={squeeze:store.get("rpSqueeze",true),dur:store.get("rpDur",20),pos:0,play:false};
+ const draw=()=>{const A=build(st.squeeze);const W=820,x0=130,x1=W-16,LH=34,top=34,H=top+lanes.length*LH+24;
+  const tx=t=>{let lo=0,hi=ts.length-1;if(t<=ts[0])return 0;if(t>=ts[hi])return A.tot;while(hi-lo>1){const m=(lo+hi)>>1;if(ts[m]<=t)lo=m;else hi=m}return A.vis[lo]+(t-ts[lo])/(ts[hi]-ts[lo])*(A.vis[hi]-A.vis[lo])};
+  const X=vv=>x0+(x1-x0)*vv/A.tot;const ly=l=>top+lanes.indexOf(l)*LH+LH/2;
+  const rt=vv=>{let lo=0,hi=ts.length-1;if(vv<=0)return ts[0];if(vv>=A.tot)return ts[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(A.vis[m]<=vv)lo=m;else hi=m}const dv=A.vis[hi]-A.vis[lo];return ts[lo]+(dv?(vv-A.vis[lo])/dv:0)*(ts[hi]-ts[lo])};
+  RP={...RP,tx,X,rt,A};
+  const jit=(s)=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return (h%1000)/1000-.5};
+  tb.innerHTML=`<div class="card rp"><div class="rpbar"><button class="btn primary" id="rpPlay">▶ Play</button><input type="range" id="rpScrub" min="0" max="1000" value="0" aria-label="Replay position"><span class="mono" id="rpClock"></span></div>
+   <div class="rpopts meta"><label>Length <select id="rpDur">${[10,20,40,80].map(s=>`<option value="${s}" ${s===st.dur?"selected":""}>${s} s</option>`).join("")}</select></label><label><input type="checkbox" id="rpSq" ${st.squeeze?"checked":""}> squeeze quiet gaps</label><span id="rpStat"></span></div>
+   <div class="rpgrid"><div style="overflow-x:auto"><svg class="rps" viewBox="0 0 ${W} ${H}" style="min-width:640px;width:100%" role="img" aria-label="Incident replay">
+   ${lanes.map(l=>`<line x1="${x0}" x2="${x1}" y1="${ly(l)}" y2="${ly(l)}" class="rpl"/><text x="${x0-10}" y="${ly(l)-2}" text-anchor="end" class="rplab">${esc(l)}</text><text x="${x0-10}" y="${ly(l)+10}" text-anchor="end" class="rpcnt">${kc[l]||0} key / ${cnt[l]}</text>`).join("")}
+   ${A.gaps.map(g=>{const x=X(A.vis[g.i]-(A.vis[g.i]-A.vis[g.i-1])/2);const m=g.real/60000;return `<g class="rpgap"><line x1="${x}" x2="${x}" y1="${top-6}" y2="${H-20}"/><text x="${x}" y="${top-10}" text-anchor="middle">+${m>=90?(m/60).toFixed(1)+" h":m>=1?Math.round(m)+" min":Math.round(g.real/1000)+" s"}</text></g>`}).join("")}
+   <g id="rpDots">${rows.map((r,i)=>{const L=laneKind(r);return `<circle cx="${X(tx(ptime(r.Time))).toFixed(1)}" cy="${(ly(L)+jit(String(i))*14).toFixed(1)}" r="1.8" class="rpd" data-t="${ptime(r.Time)}"/>`}).join("")}</g>
+   ${steps.map((p,i)=>{const x=X(tx(p.t)),y=ly(laneKind(p.r));return `<g class="rpk" data-t="${p.t}" data-i="${i}" tabindex="0"><circle cx="${x}" cy="${y}" r="13" class="rpring"/><rect x="${x-6}" y="${y-6}" width="12" height="12" transform="rotate(45 ${x} ${y})" class="rpdia"/><text x="${x}" y="${y-16}" text-anchor="middle" class="rpnum">${i+1}</text><title>${esc(p.tags.join(", "))} · ${esc(p.r.Time.slice(11,19))} · ${esc(stepText(p.r))}</title></g>`}).join("")}
+   <line id="rpHead" x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-20}" class="rph"/>
+   <text x="${x0}" y="${H-4}" class="rpcnt">${esc(new Date(ts[0]).toISOString().slice(11,19))}Z</text><text x="${x1}" y="${H-4}" text-anchor="end" class="rpcnt">${esc(new Date(ts[ts.length-1]).toISOString().slice(11,19))}Z</text></svg></div>
+   <div class="rpfeed"><div class="meta"><b id="rpFound">0</b> of ${steps.length} key events reached</div><div id="rpList"></div></div></div>
+   <p class="meta">Every dot is a recorded event; diamonds are the events behind the case questions and the AI's claims (the storyline rule: the first match for each hint query). Lanes come from each event's source and ID. ${A.gaps.length?"Dashed lines mark quiet stretches squeezed to keep the action readable; the label is the real gap. ":""}Click a key event in the feed to run its query in the SIEM. The replay is rebuilt from the case data each time, so it covers any incident added later.</p></div>`;
+  const dots=[...tb.querySelectorAll(".rpd")],keys=[...tb.querySelectorAll(".rpk")];
+  const render=()=>{const vv=st.pos*A.tot,T=rt(vv),x=X(vv);$("rpHead").setAttribute("x1",x);$("rpHead").setAttribute("x2",x);$("rpScrub").value=Math.round(st.pos*1000);
+   let seen=0;dots.forEach(dt=>{const on=+dt.dataset.t<=T;dt.classList.toggle("on",on);if(on)seen++});
+   const got=steps.filter(p=>p.t<=T);keys.forEach(g=>g.classList.toggle("on",+g.dataset.t<=T));
+   const el=Math.round((T-ts[0])/1000);$("rpClock").textContent=`T+${String(Math.floor(el/3600)).padStart(2,"0")}:${String(Math.floor(el/60)%60).padStart(2,"0")}:${String(el%60).padStart(2,"0")} · ${new Date(T).toISOString().slice(11,19)} UTC`;
+   $("rpStat").textContent=`${seen} of ${rows.length} events`;$("rpFound").textContent=got.length;
+   $("rpList").innerHTML=got.slice().reverse().map(p=>{const i=steps.indexOf(p);return `<div class="rpi ${i===got.length-1?"new":""}" data-i="${i}" tabindex="0"><div><span class="rpn">${i+1}</span><b>${esc(p.tags.join(", "))}</b> <span class="meta">${esc(laneKind(p.r))} · ${esc(p.r.Time.slice(11,19))}</span></div><div class="mono">${esc(stepText(p.r))}</div></div>`}).join("")||'<p class="meta">Press Play or drag the slider.</p>';
+   $("rpList").querySelectorAll(".rpi").forEach(e=>{const go=()=>{ds=dk;store.set("ds",dk);open("siem");$("q").value=steps[+e.dataset.i].f;runQ()};e.onclick=go;e.onkeydown=ev=>{if(ev.key==="Enter")go()}})};
+  const stop=()=>{st.play=false;if(RP.timer)clearInterval(RP.timer);RP.timer=null;$("rpPlay").textContent="▶ Play"};
+  $("rpPlay").onclick=()=>{if(st.play){stop();return}if(st.pos>=1)st.pos=0;st.play=true;$("rpPlay").textContent="❚❚ Pause";const step=0.05/st.dur;RP.timer=setInterval(()=>{if(!document.body.contains(tb)||!$("rpHead")){clearInterval(RP.timer);return}st.pos=Math.min(1,st.pos+step);render();if(st.pos>=1)stop()},50)};
+  $("rpScrub").oninput=e=>{st.pos=+e.target.value/1000;render()};
+  $("rpDur").onchange=e=>{st.dur=+e.target.value;store.set("rpDur",st.dur);if(st.play){stop();$("rpPlay").click()}};
+  $("rpSq").onchange=e=>{st.squeeze=e.target.checked;store.set("rpSqueeze",st.squeeze);stop();draw()};
+  keys.forEach(g=>{const f=()=>{stop();const p=steps[+g.dataset.i];st.pos=tx(p.t)/A.tot;render()};g.onclick=f;g.onkeydown=e=>{if(e.key==="Enter")f()}});
+  render()};
+ RP={};draw()}
+
 /* ---------- Remediate: choose the cleanup steps and put them in order ---------- */
-const tabsFor=k=>V2[k]&&V2[k].rem?["Overview","Questions","Verify the AI","Respond","Remediate","Report","Answer key"]:TABS;
+const tabsFor=k=>V2[k]&&V2[k].rem?["Overview","Questions","Verify the AI","Respond","Remediate","Report","Replay","Answer key"]:TABS;
 function tRemediate(k,c,dk,d,v){const tb=$("tabBody");const R=v.rem;const S=st2(k);S.rem=S.rem||{};
  const hh=t=>[...t].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7);const items=R.items.slice().sort((a,b)=>hh(a.id+"|"+k)-hh(b.id+"|"+k));const n=items.length;
  tb.innerHTML=`<div class="card"><b>Remediation plan</b><p class="meta">Give each step you would take a number (1 = first). Leave steps you wouldn't take blank. Persistence often has more than one part: a trigger, and sometimes a separate place where its code is stored.</p>
