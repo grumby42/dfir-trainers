@@ -71,6 +71,24 @@ a{color:var(--accent)}
 .ai{border-left:3px solid #9b7bea}.warnc{color:var(--warn)}.ta{width:100%;min-height:70px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font:13px/1.4 inherit;margin-bottom:6px}
 .appbar{flex-wrap:wrap}#appTools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:100%}#appTools select{max-width:min(60vw,420px)}
 @media (max-width:700px){.top .meta,#shiftBar,.top .pill{display:none}.pvwrap{flex:1 1 auto}.top{gap:6px}}
+.pi{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}.pi.lg{width:22px;height:22px;color:var(--accent)}
+.node .pi{color:var(--mute)}.node.sus .pi{color:var(--warn)}.node.bad .pi{color:var(--bad)}.node.ghost{cursor:default;color:var(--mute);font-style:italic}
+.bdg{font:10px system-ui;border-radius:8px;padding:0 5px;border:1px solid}.bdg.net{color:var(--accent);border-color:#2c6a82}.bdg.file{color:var(--good);border-color:#2f6a4a}.bdg.reg{color:#c59cf0;border-color:#5b4580}.bdg.acc{color:var(--bad);border-color:#7a3a3a}
+.legend{margin:6px 0 8px;font-size:12px}.legend summary{cursor:pointer;color:var(--accent)}.lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0;font-size:12px;color:var(--mute)}.lg span{display:inline-flex;gap:5px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{background:var(--panel2);color:var(--mute);border:0;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:#123346;color:var(--ink)}.seg button:disabled{opacity:.45;cursor:not-allowed}
+.pg rect{fill:var(--panel2);stroke:var(--line)}.pg .gb.self rect{stroke:var(--accent);stroke-width:2;fill:#123346}.pg .gb.ghost rect{stroke-dasharray:4 3;fill:transparent}.pg .gb.sus rect{stroke:var(--warn)}.pg .gb.bad rect{stroke:var(--bad)}
+.pg .gb .pi{color:var(--mute)}.pg .gb.net .pi{color:var(--accent)}.pg .gb.file .pi{color:var(--good)}.pg .gb.reg .pi{color:#c59cf0}.pg .gb.acc .pi{color:var(--bad)}.pg .gb.bad .pi{color:var(--bad)}.pg .gb.sus .pi{color:var(--warn)}
+.pg .gb[data-g]:hover rect,.pg .gb[data-g]:focus rect{stroke:var(--accent)}.gt{fill:var(--ink);font:11px ui-monospace,Menlo,monospace}svg text.gt{fill:var(--ink);font-size:11px}svg text.gtt{fill:var(--mute);font-size:10px}
+.ge{fill:none;stroke:var(--mute);stroke-opacity:.6;stroke-width:1.3}.ge.dash{stroke-dasharray:4 3}.ge.net{stroke:var(--accent)}.ge.file{stroke:var(--good)}.ge.reg{stroke:#c59cf0}.ge.acc{stroke:var(--bad)}.ge.net,.ge.file,.ge.reg,.ge.acc{stroke-dasharray:5 3}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:8px}.fbox{flex:1 1 180px;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}.fbox .mono{word-break:break-word}.fh{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:4px}
+.fbox.bad{border-color:var(--bad)}.fbox.store{border-color:#c59cf0}.fbox.seen{border-color:var(--good)}.fq{max-height:110px;overflow:auto;background:var(--evid);color:var(--evidink);border-radius:4px;padding:4px 6px;margin:2px 0;word-break:break-all}.farr{align-self:center;color:var(--mute);font-size:18px}
+@media (max-width:700px){.farr{flex-basis:100%;text-align:center;transform:rotate(90deg);line-height:1}}
+.btn.sm{padding:2px 8px;font-size:11px;margin-top:4px}.pill.bad{color:var(--bad);border-color:var(--bad)}.tag.hot{color:var(--warn);border-color:var(--warn)}
+.ftree{font-size:12px;overflow:auto;max-height:60vh}.ftree details{margin-left:4px}.ftree summary{cursor:pointer;display:flex;gap:5px;align-items:center;padding:1px 0;list-style:none}.ftree summary::-webkit-details-marker{display:none}.ftree summary::before{content:"▸";color:var(--mute);width:10px}.ftree details[open]>summary::before{content:"▾"}.ftree summary .pi{color:var(--warn)}
+.tin{margin-left:9px;padding-left:8px;border-left:1px dashed var(--line)}.leaf{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:1px 4px;border-radius:4px;cursor:pointer}.leaf:hover,.leaf:focus{background:var(--panel2)}.leaf .pi{color:var(--mute)}.leaf.auto{background:#2a2410}.leaf.bad .mono{color:var(--bad)}.ftree .mono{word-break:break-all}
+.ng .in{fill:#10283a;stroke:#2c6a82}.ng .ex{fill:#2a2410;stroke:#8a6d2a}.pv-in{color:var(--accent)}.pv-ex{color:var(--warn)}svg text.colh{fill:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}svg text.port{fill:var(--ink);font:10px ui-monospace,Menlo,monospace;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.ng .nn{cursor:pointer}.ng .nn.hot rect,.ng .nn:focus rect{stroke:var(--ink);stroke-width:2}.ng .ne{cursor:pointer}.ng.focus .ne{opacity:.15}.ng.focus .ne.hot{opacity:1}.ng .ne:hover path:first-child{stroke-opacity:1}
+.srcc{white-space:nowrap}.srcc .pi{color:var(--accent);margin-right:5px}
 </style>
 </head>
 <body>
@@ -433,7 +451,7 @@ This week's listings near you. <a href="https://listings-mailer.example/c/xyz">S
   why:["DMARC passes with DKIM aligned to the From domain (northgate.example) via its email platform","Has a List-Unsubscribe header, typical of real bulk mail","Expected weekly newsletter","Links go through the email platform's click-tracking domain, which is normal for newsletters"]}
 ];
 
-const BUILD_ID="HUNT-20261209-1140Z · ATT&CK v20.1 · v2.1";
+const BUILD_ID="HUNT-20261209-1530Z · ATT&CK v20.1 · v2.2";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("ws_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("ws_"+k,JSON.stringify(v))}catch(e){}}};
@@ -520,41 +538,171 @@ function beacon(){if(!lastRes||lastRes.isStats){$("msg").textContent="Run a sear
  $("hist").innerHTML=`<div class="meta">Seconds between consecutive results · median ${med.toFixed(1)} s · ${d.length} gaps. Regular gaps with small jitter suggest beaconing.</div><svg viewBox="0 0 ${W} ${H+16}" width="100%" height="140">${d.map((v,i)=>`<rect x="${i*bw+1}" y="${H-(v/mx)*H}" width="${Math.max(bw-2,1)}" height="${(v/mx)*H}" fill="var(--warn)"><title>${v.toFixed(2)} s</title></rect>`).join("")}<line x1="0" x2="${W}" y1="${H-(med/mx)*H}" y2="${H-(med/mx)*H}" stroke="var(--good)" stroke-dasharray="4 3"/><text x="4" y="${H-(med/mx)*H-3}">median ${med.toFixed(1)} s</text></svg>`}
 function dl(text,name,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 
-/* ---------- EDR: process tree ---------- */
 const SUSP=[[/\\(rundll32|regsvr32|mshta|certutil|bitsadmin|vssadmin|schtasks|wmic)\.exe$/i,"sus"],[/\\(powershell|cmd)\.exe$/i,""]];
 function flag(r){const cl=String(r.CommandLine||"").toLowerCase();let lvl="";if(SUSP[0][0].test(r.Image||""))lvl="sus";
  if(/ -enc|-encodedcommand|comsvcs|minidump|scrobj\.dll|\/i:http|urlcache|delete shadows|ntds|\/transfer/.test(cl))lvl="bad";
  if(/services\.exe$/i.test(r.ParentImage||"")&&/cmd\.exe$/i.test(r.Image||""))lvl="bad";
  if(/\/(java|httpd|nginx|php[\w-]*|node)$/i.test(r.ParentImage||"")&&/\/(ba|da|z)?sh$/i.test(r.Image||""))lvl="bad";
  if(/base64,?\s*-d|\/dev\/tcp\/|bash -i/.test(cl))lvl="bad";if(/\/(whoami|id|uname|curl|wget|nc|ncat)$/i.test(r.Image||"")&&!lvl)lvl="sus";return lvl}
+/* ---------- EDR: process tree, process graph, files & registry, autostarts ---------- */
+const PCAT=[
+ ["shell",/^(cmd|powershell|pwsh|bash|sh|dash|zsh|ksh)(\.exe)?$/i,"Shell"],
+ ["script",/^(wscript|cscript|mshta|python[\d.]*|perl|ruby|scrcons)(\.exe)?$/i,"Script host"],
+ ["lolbin",/^(rundll32|regsvr32|certutil|bitsadmin|schtasks|wmic|vssadmin|sc|reg|msiexec|installutil|cmstp|ntdsutil|esentutl|at|bcdedit|wevtutil|diskshadow)(\.exe)?$/i,"Built-in admin tool (often abused)"],
+ ["recon",/^(whoami|id|uname|hostname|ipconfig|ifconfig|systeminfo|nltest|quser|tasklist|netstat|net1?|nslookup|arp|route|ps|ls|cat)(\.exe)?$/i,"Discovery command"],
+ ["netx",/^(curl|wget|nc|ncat|netcat|socat|ssh|scp|ftp|tftp)(\.exe)?$/i,"Transfer / remote tool"],
+ ["server",/^(java|httpd|apache2|nginx|php[\w.-]*|node|w3wp|tomcat\d*|sqlservr)(\.exe)?$/i,"Server runtime"],
+ ["system",/^(svchost|services|wmiprvse|lsass|winlogon|smss|csrss|wininit|taskhostw?|system|sihost|runtimebroker|dllhost|searchindexer|searchprotocolhost|searchfilterhost|conhost|systemd|cron|sshd|spoolsv|msmpeng|mpcmdrun|wdavdaemon|backgroundtaskhost|compattelrunner|wuauclt|trustedinstaller|tiworker|sppsvc|audiodg|fontdrvhost|dwm|ctfmon|consent|gpupdate|wermgr|werfault|sppextcomobj|smartscreen|mousocoreworker|usoclient)(\.exe)?$/i,"Windows / OS component"],
+ ["user",/^(explorer|chrome|msedge|firefox|iexplore|winword|excel|powerpnt|outlook|notepad|wordpad|acrord32|teams|onedrive|windowsterminal)(\.exe)?$/i,"User application"]];
+const PICON={shell:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',script:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',lolbin:'<path d="M14.5 5.5a4 4 0 0 0 4.9 4.9L11 18.8a2.1 2.1 0 0 1-3-3z"/>',recon:'<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/>',netx:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',server:'<rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M8 7h1M8 17h1"/>',system:'<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',user:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/>',other:'<path d="M7 3h7l5 5v13H7z"/>',
+ folder:'<path d="M3 6h6l2 2h10v11H3z"/>',file:'<path d="M7 3h7l5 5v13H7z"/>',key:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>',host:'<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'};
+const baseName=p=>String(p||"?").split(/[\\/]/).pop();
+const pcat=img=>{const n=baseName(img);for(const [k,rx] of PCAT)if(rx.test(n))return k;return "other"};
+const ico=(k,cls)=>`<svg class="pi ${cls||""}" viewBox="0 0 24 24" aria-hidden="true">${PICON[k]||PICON.other}</svg>`;
+const qv=v=>String(v).replace(/"/g,"").replace(/\s+/g,"*");
+const isSys=r=>/sysmon/i.test(r.Channel||r.source||"");
+const shortHost=h=>String(h||"").split(".")[0].toUpperCase();
+/* per-dataset index of what each process did, so the tree and graph don't rescan rows */
+const IDX={};
+function edrIdx(k){if(IDX[k])return IDX[k];const rows=DATA[k].rows;const a={};const A=g=>a[g]=a[g]||{net:[],file:[],reg:[],acc:[]};
+ rows.forEach(r=>{if(!isSys(r))return;if(r.EventID===3&&r.ProcessGuid&&r.DestinationIp)A(r.ProcessGuid).net.push(r);else if(r.EventID===11&&r.ProcessGuid)A(r.ProcessGuid).file.push(r);else if((r.EventID===12||r.EventID===13||r.EventID===14)&&r.ProcessGuid)A(r.ProcessGuid).reg.push(r);else if(r.EventID===10&&r.SourceProcessGUID)A(r.SourceProcessGUID).acc.push(r)});
+ const procs=rows.filter(r=>r.EventID===1&&r.ProcessGuid);const byG={};procs.forEach(r=>byG[r.ProcessGuid]=r);
+ return IDX[k]={act:a,procs,byG}}
+const ART_IDS=new Set([11,12,13,14,19,20,21,23,26,4698,106,7045,4697]);
+const isArt=r=>r.Hostname&&ART_IDS.has(r.EventID)&&([4698,106,7045,4697].includes(r.EventID)?true:isSys(r));
 let selG=null;
-function edr(){$("appTitle").textContent="EDR";const d=DATA[ds];
- const procs=d.rows.filter(r=>r.EventID===1&&r.ProcessGuid);const hosts=[...new Set(procs.map(r=>r.Hostname))];let host=store.get("edrHost_"+ds,hosts[0]);if(!hosts.includes(host))host=hosts[0];
- $("appTools").innerHTML=`<select id="dsSel">${Object.entries(DATA).map(([k,x])=>`<option value="${k}" ${k===ds?"selected":""}>${esc(x.title)}</option>`).join("")}</select> <select id="hSel">${hosts.map(h=>`<option ${h===host?"selected":""}>${esc(h)}</option>`).join("")}</select> <label class="meta"><input type="checkbox" id="onlySus" ${store.get("onlySus",true)?"checked":""}> flagged branches only</label>`;
- $("dsSel").onchange=e=>{ds=e.target.value;store.set("ds",ds);edr()};$("hSel").onchange=e=>{store.set("edrHost_"+ds,e.target.value);edr()};$("onlySus").onchange=e=>{store.set("onlySus",e.target.checked);edr()};
+function edr(){$("appTitle").textContent="EDR";const d=DATA[ds];const X=edrIdx(ds);
+ const procs=X.procs;const hosts=[...new Set(procs.map(r=>r.Hostname))];
+ const artHosts=[...new Set(d.rows.filter(isArt).map(r=>shortHost(r.Hostname)))];
+ let view=store.get("edrView","tree");if(!procs.length)view="art";
+ const dsSel=`<select id="dsSel">${Object.entries(DATA).map(([k,x])=>`<option value="${k}" ${k===ds?"selected":""}>${esc(x.title)}</option>`).join("")}</select>`;
+ const seg=`<span class="seg" role="tablist"><button class="${view==="tree"?"on":""}" data-view="tree" ${procs.length?"":"disabled title=\"No process-creation events in this dataset\""}>Process tree</button><button class="${view==="art"?"on":""}" data-view="art">Files, registry &amp; autostarts</button></span>`;
+ if(view==="art"){const rank=h=>autostarts(d.rows,h).filter(o=>o.sus).length*1e6+d.rows.filter(r=>isArt(r)&&shortHost(r.Hostname)===h).length;artHosts.sort((x,y)=>rank(y)-rank(x));let host=store.get("artHost_"+ds,artHosts[0]);if(!artHosts.includes(host))host=artHosts[0];
+  $("appTools").innerHTML=`${dsSel} ${seg} ${artHosts.length?`<select id="hSel">${artHosts.map(h=>`<option ${h===host?"selected":""}>${esc(h)}</option>`).join("")}</select>`:""}`;
+  wireEdrTools(()=>{});if($("hSel"))$("hSel").onchange=e=>{store.set("artHost_"+ds,e.target.value);edr()};
+  artView(d,host,!procs.length);return}
+ let host=store.get("edrHost_"+ds,hosts[0]);if(!hosts.includes(host))host=hosts[0];
+ $("appTools").innerHTML=`${dsSel} ${seg} <select id="hSel">${hosts.map(h=>`<option ${h===host?"selected":""}>${esc(h)}</option>`).join("")}</select> <label class="meta"><input type="checkbox" id="onlySus" ${store.get("onlySus",true)?"checked":""}> flagged branches only</label>`;
+ wireEdrTools(()=>{});$("hSel").onchange=e=>{store.set("edrHost_"+ds,e.target.value);edr()};$("onlySus").onchange=e=>{store.set("onlySus",e.target.checked);edr()};
  const hp=procs.filter(r=>r.Hostname===host);const byG={};hp.forEach(r=>byG[r.ProcessGuid]=r);const kids={};hp.forEach(r=>{(kids[r.ParentProcessGuid]=kids[r.ParentProcessGuid]||[]).push(r)});
  const roots=hp.filter(r=>!byG[r.ParentProcessGuid]);
- const hasFlag=g=>{const r=byG[g];if(flag(r))return true;return (kids[g]||[]).some(k=>hasFlag(k.ProcessGuid))};
+ const memo={};const hasFlag=g=>{if(g in memo)return memo[g];const r=byG[g];memo[g]=false;return memo[g]=!!flag(r)||(kids[g]||[]).some(k=>hasFlag(k.ProcessGuid))};
  const only=store.get("onlySus",true);
- const node=r=>{if(only&&!hasFlag(r.ProcessGuid))return"";const f=flag(r);const name=String(r.Image||"?").split(/[\\/]/).pop();
-  return `<li><span class="node ${f} ${selG===r.ProcessGuid?"sel":""}" data-g="${esc(r.ProcessGuid)}">${f==="bad"?"⚠ ":""}${esc(name)} <span class="tag">${esc(r.Time.slice(11,19))}</span></span>${(kids[r.ProcessGuid]||[]).length?`<ul>${kids[r.ProcessGuid].map(node).join("")}</ul>`:""}</li>`};
- const rootGroups={};roots.forEach(r=>{const p=String(r.ParentImage||"(unknown parent)").split("\\").pop();(rootGroups[p]=rootGroups[p]||[]).push(r)});
- const treeHTML=Object.entries(rootGroups).map(([p,rs])=>{const inner=rs.map(node).join("");return inner?`<li><span class="node" style="cursor:default">${esc(p)} <span class="tag">parent not in data</span></span><ul>${inner}</ul></li>`:""}).join("");
- $("body").innerHTML=`<div class="grid2" style="grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr)"><div class="card tree" style="overflow:auto;max-height:78vh"><div class="meta">${hp.length} processes on ${esc(host)} (Sysmon 1). ⚠ = matches an abuse pattern.</div>${treeHTML?`<ul>${treeHTML}</ul>`:'<p class="meta">No flagged branches on this host. Untick "flagged branches only" to see everything.</p>'}</div><div class="card" id="pd" style="overflow:auto;max-height:78vh"><p class="meta">Select a process to see its command line, user, hashes, network, file, registry and process-access activity.</p></div></div>`;
- $("body").querySelectorAll(".node[data-g]").forEach(n=>n.onclick=()=>{selG=n.dataset.g;$("body").querySelectorAll(".node").forEach(x=>x.classList.toggle("sel",x===n));detail(byG[selG],d.rows)});
- if(selG&&byG[selG])detail(byG[selG],d.rows)}
-function detail(r,rows){const g=r.ProcessGuid;const net=rows.filter(x=>x.EventID===3&&x.ProcessGuid===g),files=rows.filter(x=>x.EventID===11&&x.ProcessGuid===g),reg=rows.filter(x=>(x.EventID===13||x.EventID===12)&&x.ProcessGuid===g),acc=rows.filter(x=>x.EventID===10&&x.SourceProcessGUID===g);
+ const badges=g=>{const a=X.act[g];if(!a)return"";return [["net","net",a.net.length],["file","file",a.file.length],["reg","reg",a.reg.length],["acc","access",a.acc.length]].filter(x=>x[2]).map(([c,l,n])=>`<span class="bdg ${c}" title="${n} ${l} event${n>1?"s":""}">${l} ${n}</span>`).join("")};
+ const node=r=>{if(only&&!hasFlag(r.ProcessGuid))return"";const f=flag(r);const name=baseName(r.Image);
+  return `<li><span class="node ${f} ${selG===r.ProcessGuid?"sel":""}" data-g="${esc(r.ProcessGuid)}" tabindex="0">${ico(pcat(r.Image))}${f==="bad"?"⚠ ":""}${esc(name)} <span class="tag">${esc(r.Time.slice(11,19))}</span>${badges(r.ProcessGuid)}</span>${(kids[r.ProcessGuid]||[]).length?`<ul>${kids[r.ProcessGuid].map(node).join("")}</ul>`:""}</li>`};
+ const rootGroups={};roots.forEach(r=>{const p=baseName(r.ParentImage||"(unknown parent)");(rootGroups[p]=rootGroups[p]||[]).push(r)});
+ const treeHTML=Object.entries(rootGroups).map(([p,rs])=>{const inner=rs.map(node).join("");return inner?`<li><span class="node ghost">${ico(pcat(p))}${esc(p)} <span class="tag">parent not in data</span></span><ul>${inner}</ul></li>`:""}).join("");
+ const legend=`<details class="legend"><summary>Legend</summary><div class="lg">${PCAT.map(([k,,l])=>`<span>${ico(k)}${esc(l)}</span>`).join("")}<span>${ico("other")}Other</span></div><div class="lg"><span class="bdg net">net</span>connections <span class="bdg file">file</span>files written <span class="bdg reg">reg</span>registry changes <span class="bdg acc">access</span>opened another process</div><p class="meta">Icons sort programs by file name only. They are not a verdict: attackers rename tools and use the system's own. Red ⚠ means the command line or parent matches an abuse pattern; amber means the program is often abused.</p></details>`;
+ $("body").innerHTML=`<div class="grid2" style="grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr)"><div class="card tree" style="overflow:auto;max-height:78vh"><div class="meta">${hp.length} processes on ${esc(host)} (Sysmon 1).</div>${legend}${treeHTML?`<ul>${treeHTML}</ul>`:'<p class="meta">No flagged branches on this host. Untick "flagged branches only" to see everything.</p>'}</div><div class="card" id="pd" style="overflow:auto;max-height:78vh"><p class="meta">Select a process to see its lineage graph, command line, user, hashes, and its network, file, registry and process-access activity.</p></div></div>`;
+ const pick=g=>{if(!X.byG[g])return;selG=g;$("body").querySelectorAll(".node[data-g]").forEach(x=>x.classList.toggle("sel",x.dataset.g===g));detail(X.byG[g],d.rows)};
+ $("body").querySelectorAll(".node[data-g]").forEach(n=>{n.onclick=()=>pick(n.dataset.g);n.onkeydown=e=>{if(e.key==="Enter")pick(n.dataset.g)}});
+ edrPick=pick;if(selG&&byG[selG])detail(byG[selG],d.rows)}
+let edrPick=()=>{};
+function wireEdrTools(){$("dsSel").onchange=e=>{ds=e.target.value;store.set("ds",ds);selG=null;edr()};$("appTools").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{store.set("edrView",b.dataset.view);edr()})}
+/* lineage graph for one process: ancestors, the process, its children, and what it touched */
+function procGraph(r){const X=edrIdx(ds);const byG=X.byG;const anc=[];let p=byG[r.ParentProcessGuid],guard=0;
+ while(p&&guard++<8){anc.unshift(p);p=byG[p.ParentProcessGuid]}
+ const top=anc.length?anc[0]:r;const ghost=top.ParentImage?{name:baseName(top.ParentImage),ghost:true}:null;
+ const kids=X.procs.filter(x=>x.ParentProcessGuid===r.ProcessGuid).sort((a,b)=>a.Time<b.Time?-1:1);
+ const a=X.act[r.ProcessGuid]||{net:[],file:[],reg:[],acc:[]};
+ const uniq=(arr,f)=>{const m=new Map();arr.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+1)});return [...m.entries()]};
+ const art=[...uniq(a.net,x=>x.DestinationIp+":"+x.DestinationPort).map(([t,n])=>({c:"net",t,n})),...uniq(a.file,x=>baseName(x.TargetFilename)).map(([t,n])=>({c:"file",t,n})),...uniq(a.reg,x=>String(x.TargetObject).split("\\").slice(-2).join("\\")).map(([t,n])=>({c:"reg",t,n})),...uniq(a.acc,x=>baseName(x.TargetImage)).map(([t,n])=>({c:"acc",t,n}))];
+ const leftN=[...(ghost?[ghost]:[]),...anc.map(x=>({name:baseName(x.Image),g:x.ProcessGuid,t:x.Time,f:flag(x),img:x.Image})),{name:baseName(r.Image),g:r.ProcessGuid,t:r.Time,f:flag(r),img:r.Image,self:true}];
+ const KMAX=6,AMAX=8;const right=[...kids.slice(0,KMAX).map(x=>({name:baseName(x.Image),g:x.ProcessGuid,t:x.Time,f:flag(x),img:x.Image,kind:"child"}))];
+ if(kids.length>KMAX)right.push({name:`+${kids.length-KMAX} more children`,kind:"more"});
+ const artShown=art.slice(0,AMAX);artShown.forEach(x=>right.push({name:x.t,kind:x.c,n:x.n}));if(art.length>AMAX)right.push({name:`+${art.length-AMAX} more targets`,kind:"more"});
+ const BW=200,BH=30,GAP=12,XL=8,XR=262,W=XR+BW+8;const LH=leftN.length*(BH+GAP),RH=right.length*(BH+GAP);const H=Math.max(LH,RH,BH+GAP)+10;
+ const yL=i=>8+i*(BH+GAP),yR=i=>8+i*(BH+GAP);const selY=yL(leftN.length-1);
+ const box=(x,y,n,i)=>{const cls=n.self?"self":n.ghost?"ghost":n.kind&&n.kind!=="child"?n.kind:"";const label=String(n.name).length>26?String(n.name).slice(0,25)+"…":String(n.name);
+  const iconKey=n.kind&&n.kind!=="child"&&n.kind!=="more"?({net:"globe",file:"file",reg:"key",acc:"system"}[n.kind]):pcat(n.img||n.name);
+  return `<g class="gb ${cls} ${n.f||""}" ${n.g&&!n.self?`data-g="${esc(n.g)}" tabindex="0" style="cursor:pointer"`:""}><rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="6"/>${n.kind==="more"?"":`<svg x="${x+6}" y="${y+7}" width="16" height="16" viewBox="0 0 24 24" class="pi">${PICON[iconKey]||PICON.other}</svg>`}<text x="${x+(n.kind==="more"?10:28)}" y="${y+19}" class="gt">${esc(label)}${n.n>1?" ×"+n.n:""}</text>${n.t?`<text x="${x+BW-6}" y="${y+19}" text-anchor="end" class="gtt">${esc(n.t.slice(11,19))}</text>`:""}<title>${esc(n.ghost?"Parent (no creation event in this dataset): "+n.name:n.img||n.name)}</title></g>`};
+ const edgesL=leftN.slice(1).map((n,i)=>`<path d="M${XL+24} ${yL(i)+BH} V${yL(i+1)}" class="ge ${leftN[i].ghost?"dash":""}" marker-end="url(#ah)"/>`).join("");
+ const edgesR=right.map((n,i)=>{const y1=selY+BH/2,y2=yR(i)+BH/2,x1=XL+BW,x2=XR;return `<path d="M${x1} ${y1} C${x1+30} ${y1},${x2-30} ${y2},${x2} ${y2}" class="ge ${n.kind}" marker-end="url(#ah)"/>`}).join("");
+ const secY=right.findIndex(n=>n.kind!=="child"&&n.kind!=="more");
+ return `<div class="meta">Lineage: parents on the left (top is oldest), this process highlighted; on the right, child processes then what it touched (destinations, files, registry keys, processes opened). Click a process box to move to it.</div><div style="overflow-x:auto"><svg class="pg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Process lineage graph"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>${edgesL}${edgesR}${leftN.map((n,i)=>box(XL,yL(i),n,i)).join("")}${right.map((n,i)=>box(XR,yR(i),n,i)).join("")}${!right.length?`<text x="${XR}" y="${selY+19}">No children or activity recorded</text>`:""}</svg></div>`}
+function detail(r,rows){const g=r.ProcessGuid;const X=edrIdx(ds);const a=X.act[g]||{net:[],file:[],reg:[],acc:[]};const net=a.net,files=a.file,reg=a.reg,acc=a.acc;
  const enc=(String(r.CommandLine).match(/-enc(?:odedcommand)?\s+([A-Za-z0-9+/=]{16,})/i)||[])[1];const b64=!enc&&(String(r.CommandLine).match(/(?:\{echo,|echo\s+)([A-Za-z0-9+/=]{16,})/)||[])[1];
  const sec=(t,arr,f)=>arr.length?`<h4 style="margin:10px 0 4px">${t} (${arr.length})</h4><table>${arr.slice(0,40).map(f).join("")}</table>`:"";
- $("pd").innerHTML=`<b class="mono">${esc(r.Image)}</b><p class="meta">${esc(r.Hostname)} · ${esc(r.User||"")} · ${esc(r.Time)} · PID ${esc(r.ProcessId||"")}</p>
- <div class="meta">Command line</div><pre>${esc(r.CommandLine)}</pre>${b64?`<button class="btn" id="dec64" style="margin-top:6px">Decode base64</button><pre id="decOut64" class="hide" style="margin-top:6px"></pre>`:""}${enc?`<button class="btn" id="dec" style="margin-top:6px">Decode -enc payload</button><pre id="decOut" class="hide" style="margin-top:6px"></pre>`:""}
+ $("pd").innerHTML=`<div style="display:flex;gap:8px;align-items:center">${ico(pcat(r.Image),"lg")}<b class="mono" style="word-break:break-all">${esc(r.Image)}</b></div><p class="meta">${esc(r.Hostname)} · ${esc(r.User||"")} · ${esc(r.Time)} · PID ${esc(r.ProcessId||"")}</p>
+ ${procGraph(r)}
+ <div class="meta" style="margin-top:8px">Command line</div><pre>${esc(r.CommandLine)}</pre>${b64?`<button class="btn" id="dec64" style="margin-top:6px">Decode base64</button><pre id="decOut64" class="hide" style="margin-top:6px"></pre>`:""}${enc?`<button class="btn" id="dec" style="margin-top:6px">Decode -enc payload</button><pre id="decOut" class="hide" style="margin-top:6px"></pre>`:""}
  <div class="meta" style="margin-top:8px">Parent</div><pre>${esc(r.ParentImage||"")}\n${esc(r.ParentCommandLine||"")}</pre>
  ${r.Hashes?`<div class="meta" style="margin-top:8px">Hashes</div><pre>${esc(r.Hashes)}</pre>`:""}
  ${sec("Network",net,x=>`<tr><td class="mono">${esc(x.Time.slice(11,23))}</td><td class="mono">${esc(x.DestinationIp)}:${esc(x.DestinationPort)}</td></tr>`)}
  ${sec("Files created",files,x=>`<tr><td class="mono">${esc(x.Time.slice(11,23))}</td><td class="mono">${esc(x.TargetFilename)}</td></tr>`)}
  ${sec("Registry",reg,x=>`<tr><td class="mono">${esc(x.TargetObject)}</td><td class="mono">${esc(String(x.Details||"").slice(0,120))}</td></tr>`)}
  ${sec("Accessed other processes",acc,x=>`<tr><td class="mono">${esc(x.TargetImage)}</td><td class="mono">${esc(x.GrantedAccess)}</td></tr>`)}`;
+ $("pd").querySelectorAll(".gb[data-g]").forEach(b=>{b.onclick=()=>edrPick(b.dataset.g);b.onkeydown=e=>{if(e.key==="Enter")edrPick(b.dataset.g)}});
  if(b64)$("dec64").onclick=()=>{let o;try{o=atob(b64)}catch(e){o="Couldn't decode: "+e.message}$("decOut64").textContent=o;$("decOut64").classList.remove("hide")};if(enc)$("dec").onclick=()=>{$("decOut").textContent=b64u16(enc);$("decOut").classList.remove("hide")}}
+/* ---------- Files, registry and autostarts for one host ---------- */
+const AUTO=[[/\\CurrentVersion\\Run(Once)?\\[^\\]+$/i,"Run key"],[/\\Services\\[^\\]+\\ImagePath$/i,"Service"],[/\\Winlogon\\(Shell|Userinit)$/i,"Winlogon"],[/\\Image File Execution Options\\[^\\]+\\Debugger$/i,"IFEO debugger"],[/\\Schedule\\TaskCache\\(Tree|Tasks)\\/i,"Task cache"],[/\\Start Menu\\Programs\\Startup\\/i,"Startup folder"],[/\\System32\\Tasks\\/i,"Task file"],[/\/etc\/(cron|systemd)|\/\.config\/autostart|\/\.bashrc$|\/etc\/rc\.local/i,"Linux autostart"]];
+const autoKind=p=>{for(const [rx,l] of AUTO)if(rx.test(String(p||"")))return l;return ""};
+const SUSCMD=/-enc\b|-encodedcommand|\bhidden\b|\biex\b|frombase64string|downloadstring|http:\/\/|https:\/\/|\\users\\public\\|\\appdata\\local\\temp\\|%comspec%.*powershell/i;
+const WELLSID={"S-1-5-18":"SYSTEM (S-1-5-18)","S-1-5-19":"LOCAL SERVICE (S-1-5-19)","S-1-5-20":"NETWORK SERVICE (S-1-5-20)"};
+const xmlTag=(x,t)=>{const m=String(x||"").match(new RegExp("<"+t+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+t+">","i"));return m?m[1].trim():""};
+const xmlUnesc=s=>String(s).replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+/* a distinctive piece of a command, used to find where it later ran */
+const cmdToken=c=>{c=String(c||"");const b=c.match(/[A-Za-z0-9+/=]{24,}/);if(b)return b[0].slice(0,40);const q=c.replace(/^"[^"]*"\s*|^\S+\s*/,"").trim();return q.length>=12?q.slice(0,40):""};
+function launchOf(rows,host,cmd,after){const tok=cmdToken(cmd);if(!tok)return null;const t=tok.toLowerCase();
+ return rows.filter(r=>shortHost(r.Hostname)===host&&((r.EventID===1&&isSys(r))||r.EventID===4688)&&r.Time>=after&&String(r.CommandLine||r.NewProcessName||"").toLowerCase().includes(t)).sort((a,b)=>a.Time<b.Time?-1:1)[0]||null}
+const regRef=c=>{const m=String(c||"").match(/\(\s*(?:gp|get-itemproperty)\s+(?:-path\s+)?['"]?(HK\w+):\\?([^'"\s)]+(?:\s[^'"\s)]+)*?)['"]?\s+(?:-name\s+)?['"]?([\w.-]+)['"]?\s*\)/i);return m?{hive:m[1].toUpperCase(),path:m[2],name:m[3]}:null};
+function autostarts(rows,host){const H=r=>shortHost(r.Hostname)===host;const out=[];
+ rows.filter(r=>H(r)&&isSys(r)&&r.EventID===13&&/Run key|Service|Winlogon|IFEO/.test(autoKind(r.TargetObject))).forEach(r=>out.push({t:r.Time,kind:autoKind(r.TargetObject),name:baseName(r.TargetObject.replace(/\\ImagePath$/i,"")),where:r.TargetObject,cmd:r.Details,by:baseName(r.Image),q:`EventID=13 TargetObject=${qv(r.TargetObject)} | table Time,Hostname,Image,TargetObject,Details`}));
+ const tasks={};rows.filter(r=>H(r)&&(r.EventID===4698||(r.EventID===106&&/TaskScheduler/i.test(r.Channel||"")))).forEach(r=>{const n=r.TaskName;const o=tasks[n]=tasks[n]||{t:r.Time,kind:"Scheduled task",name:n,where:"Task Scheduler",cmd:"",by:"",q:`TaskName=${qv(n)} | table Time,EventID,Hostname,SubjectUserName,TaskName`};if(r.Time<o.t)o.t=r.Time;
+  if(r.EventID===4698){o.by=r.SubjectUserName||o.by;if(r.TaskContent){o.xml=r.TaskContent;const c=xmlUnesc(xmlTag(r.TaskContent,"Command")),ar=xmlUnesc(xmlTag(r.TaskContent,"Arguments"));o.cmd=(c+" "+ar).trim()}}});
+ Object.values(tasks).forEach(o=>out.push(o));
+ const svc={};rows.filter(r=>H(r)&&((r.EventID===7045&&/^system$/i.test(r.Channel||""))||(r.EventID===4697&&/security/i.test(r.Channel||"")))).forEach(r=>{const n=r.ServiceName;const o=svc[n]=svc[n]||{t:r.Time,kind:"Service install",name:n,where:"Service Control Manager",cmd:"",by:"",q:`ServiceName=${qv(n)} | table Time,EventID,Hostname,SubjectUserName,ServiceName,ImagePath,ServiceFileName`};o.cmd=o.cmd||r.ImagePath||r.ServiceFileName||"";o.by=o.by||r.SubjectUserName||"";if(r.Time<o.t)o.t=r.Time});
+ Object.values(svc).forEach(o=>{const dup=out.find(x=>x.kind==="Service"&&x.name.toLowerCase()===String(o.name).toLowerCase());if(dup){dup.by=dup.by+(o.by?" · installed by "+o.by:"")}else out.push(o)});
+ const wmi={};rows.filter(r=>H(r)&&isSys(r)&&[19,20,21].includes(r.EventID)).forEach(r=>{const n=r.Name||(String(r.Consumer||"").match(/Name="([^"]+)"/)||[])[1]||"?";const o=wmi[n]=wmi[n]||{t:r.Time,kind:"WMI subscription",name:n,where:"root\\subscription",cmd:"",by:r.User||"",q:`Channel=*Sysmon* EventID=19 OR Channel=*Sysmon* EventID=20 OR Channel=*Sysmon* EventID=21 | table Time,EventID,User,Name,Query,Destination,Consumer,Filter`,parts:{}};
+  if(r.Time<o.t)o.t=r.Time;if(r.EventID===19)o.parts.filter=r;if(r.EventID===20){o.parts.consumer=r;o.cmd=r.Destination||""}if(r.EventID===21)o.parts.binding=r});
+ Object.values(wmi).forEach(o=>out.push(o));
+ rows.filter(r=>H(r)&&isSys(r)&&r.EventID===11&&autoKind(r.TargetFilename)==="Startup folder").forEach(r=>out.push({t:r.Time,kind:"Startup folder",name:baseName(r.TargetFilename),where:r.TargetFilename,cmd:"",by:baseName(r.Image),q:`EventID=11 TargetFilename=${qv(r.TargetFilename)} | table Time,Image,TargetFilename`}));
+ out.forEach(o=>o.sus=SUSCMD.test(o.cmd));return out.sort((a,b)=>a.t<b.t?-1:1)}
+function anatomy(o,rows,host){const L=launchOf(rows,host,o.cmd,o.t);const ref=regRef(o.cmd);
+ const step=(h,body,cls)=>`<div class="fbox ${cls||""}"><div class="fh">${h}</div>${body}</div>`;const arr='<div class="farr" aria-hidden="true">→</div>';
+ const steps=[];
+ if(o.kind==="WMI subscription"){const f=o.parts.filter,c=o.parts.consumer,b=o.parts.binding;
+  steps.push(step("Event filter (the trigger)",f?`<div class="mono">${esc(f.Name)}</div><div class="fq mono">${esc(f.Query)}</div><div class="meta">created ${esc(f.Time.slice(11,19))} by ${esc(f.User||"?")}</div>`:'<div class="meta">No filter-creation event recorded.</div>'));
+  steps.push(step("Binding",b?`<div class="mono">${esc(b.Filter)}</div><div class="meta">→</div><div class="mono">${esc(b.Consumer)}</div>`:'<div class="meta">No binding event recorded.</div>'));
+  steps.push(step("Consumer (the action)",c?`<div class="fq mono">${esc(String(c.Destination).slice(0,220))}${String(c.Destination).length>220?"…":""}</div>${/-enc/i.test(c.Destination)?`<button class="btn sm" data-dec="${esc((String(c.Destination).match(/-enc(?:odedcommand)?\s+([A-Za-z0-9+/=]+)/i)||[])[1]||"")}">Decode</button>`:""}`:'<div class="meta">No consumer event recorded.</div>',o.sus?"bad":""))}
+ else if(o.kind==="Scheduled task"){const x=o.xml||"";const trg=(x.match(/<Triggers>([\s\S]*?)<\/Triggers>/i)||[])[1]||"";const types=[...trg.matchAll(/<(\w+Trigger)\b/g)].map(m=>m[1]);const uid=xmlTag(x,"UserId");
+  steps.push(step("Registered",`<div class="mono">${esc(o.name)}</div><div class="meta">${esc(o.t.slice(11,19))} by ${esc(o.by||"?")}</div>`));
+  steps.push(step("Trigger",types.length?types.map(t=>`<div class="mono">${esc(t)}</div>`).join("")+(xmlTag(trg,"StartBoundary")?`<div class="meta">start boundary ${esc(xmlTag(trg,"StartBoundary"))} (task's local time)</div>`:""):'<div class="meta">Task XML not in this record.</div>'));
+  steps.push(step("Action",o.cmd?`<div class="fq mono">${esc(o.cmd.slice(0,260))}</div>`:'<div class="meta">No action recorded.</div>',o.sus?"bad":""));
+  if(uid)steps.push(step("Runs as",`<div class="mono">${esc(WELLSID[uid]||uid)}</div>${xmlTag(x,"RunLevel")?`<div class="meta">RunLevel ${esc(xmlTag(x,"RunLevel"))}</div>`:""}`));
+  }
+ else{steps.push(step(o.kind==="Run key"?"Run key value":o.kind==="Service"||o.kind==="Service install"?"Service":esc(o.kind),`<div class="mono" style="word-break:break-all">${esc(o.where)}</div><div class="meta">${esc(o.t.slice(11,19))} by ${esc(o.by||"?")}</div>`));
+  steps.push(step(o.kind==="Run key"?"Runs at each logon":"Command",`<div class="fq mono">${esc(String(o.cmd).slice(0,260))}</div>`,o.sus?"bad":""))}
+ if(ref){const full=(ref.hive==="HKLM"?"HKLM\\":ref.hive==="HKCU"?"HKU\\…\\":ref.hive+"\\")+ref.path.replace(/^\\/,"");const tail=(ref.path.replace(/^\\/,"")+"\\"+ref.name).toLowerCase();
+  const w=rows.find(r=>shortHost(r.Hostname)===host&&isSys(r)&&r.EventID===13&&String(r.TargetObject).toLowerCase().endsWith(tail));
+  steps.push(step("Code stored in",`<div class="mono" style="word-break:break-all">${esc(full)}</div><div class="meta">value <span class="mono">${esc(ref.name)}</span>, read by the command</div>${w?`<div class="meta">write recorded ${esc(w.Time.slice(11,19))} by ${esc(baseName(w.Image))}</div>`:'<div class="meta">No write to this value is recorded in this dataset.</div>'}`,"store"))}
+ steps.push(step("Observed launch",L?`<div class="mono">${esc(baseName(L.ParentImage||L.ParentProcessName||"?"))} → ${esc(baseName(L.Image||L.NewProcessName))}</div><div class="meta">${esc(L.Time.slice(11,19))} · ${L.EventID===4688?`Security 4688, creator ${esc(L.SubjectUserName||"?")}${/\$$/.test(L.SubjectUserName||"")?" (a computer account here means SYSTEM)":""}`:`Sysmon 1, user ${esc(L.User||"?")}`}</div>`:'<div class="meta">No launch of this command is recorded in this dataset.</div>',L?"seen":""));
+ return `<div class="card"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(o.kind)}: ${esc(o.name)}</b>${o.sus?'<span class="pill bad">command matches an abuse pattern</span>':""}</div><div class="flow">${steps.join(arr)}</div></div>`}
+function pathTree(items,sep,openTest){const root={c:{},leaves:[]};items.forEach(it=>{const parts=String(it.p).split(sep).filter(Boolean);let n=root;parts.slice(0,-1).forEach(s=>{n=n.c[s]=n.c[s]||{c:{},leaves:[]}});n.leaves.push({...it,name:parts[parts.length-1]||it.p})});
+ const count=n=>n.leaves.length+Object.values(n.c).reduce((a,x)=>a+count(x),0);const hot=n=>n.leaves.some(openTest)||Object.values(n.c).some(hot);
+ const render=(n,depth)=>{let kids=Object.entries(n.c);/* collapse single-child chains so long paths stay readable */
+  return kids.map(([name,ch])=>{let label=name,cur=ch;while(Object.keys(cur.c).length===1&&!cur.leaves.length){const [nn,cc]=Object.entries(cur.c)[0];label+=sep+nn;cur=cc}
+   return `<details ${hot(cur)?"open":""}><summary>${ico("folder")}<span class="mono">${esc(label)}</span> <span class="meta">${count(cur)}</span></summary><div class="tin">${render(cur,depth+1)}${cur.leaves.slice(0,60).map(l=>`<div class="leaf ${l.auto?"auto":""} ${l.sus?"bad":""}" data-q="${esc(l.q)}" tabindex="0" title="Open in SIEM">${ico(l.icon)}<span class="mono">${esc(l.name)}</span>${l.auto?`<span class="tag hot">${esc(l.auto)}</span>`:""}${l.tag?`<span class="tag">${esc(l.tag)}</span>`:""}<span class="meta">${esc(l.t.slice(11,19))} · ${esc(l.by)}</span></div>`).join("")}${cur.leaves.length>60?`<div class="meta">+${cur.leaves.length-60} more</div>`:""}</div></details>`}).join("")};
+ return render(root,0)||'<p class="meta">None recorded.</p>'}
+function artView(d,host,noProcs){const rows=d.rows;if(!host){$("body").innerHTML=`<div class="card"><p class="meta">This dataset has no host file, registry or autostart events. Try the Network or Cloud app.</p></div>`;return}
+ const H=r=>shortHost(r.Hostname)===host;const A0=autostarts(rows,host);const A=[...A0.filter(o=>o.sus),...A0.filter(o=>!o.sus)];const SHOWN=Math.max(A0.filter(o=>o.sus).length,Math.min(6,A.length));
+ const files=rows.filter(r=>H(r)&&isSys(r)&&[11,23,26].includes(r.EventID)&&r.TargetFilename).map(r=>({p:r.TargetFilename,t:r.Time,by:baseName(r.Image),icon:"file",auto:autoKind(r.TargetFilename),tag:r.EventID===11?"":"deleted",q:`TargetFilename=${qv(r.TargetFilename)} | table Time,EventID,Image,TargetFilename`}));
+ const regs=rows.filter(r=>H(r)&&isSys(r)&&[12,13,14].includes(r.EventID)&&r.TargetObject).map(r=>({p:r.TargetObject,t:r.Time,by:baseName(r.Image),icon:"key",auto:autoKind(r.TargetObject),tag:r.EventID===12?String(r.EventType||"").replace("Key"," key").toLowerCase():r.EventID===14?"renamed":"",sus:SUSCMD.test(String(r.Details||"")),q:`TargetObject=${qv(r.TargetObject)} | table Time,EventID,Image,TargetObject,Details`}));
+ const sep=files.some(f=>String(f.p).startsWith("/"))?"/":"\\";
+ const anat=A.filter(o=>o.sus||o.kind==="WMI subscription");
+ $("body").innerHTML=`${noProcs?'<div class="card"><p class="meta">This dataset has no process-creation events, so there is no process tree. Files, registry changes and autostart entries are below.</p></div>':""}
+ <div class="card"><b>Autostart entries recorded on ${esc(host)}</b><p class="meta">Entries created during this recording: Run keys, services, scheduled tasks, WMI subscriptions and Startup-folder files. Click a row to open its events in the SIEM. A live EDR query or Autoruns export shows what is configured right now; an entry made before the recording started won't appear here.</p>
+ ${A.length?`<div style="overflow:auto"><table><thead><tr><th>Time (UTC)</th><th>Type</th><th>Name</th><th>Command</th><th>By</th></tr></thead><tbody>${A.map((o,i)=>`<tr class="ev ${i>=SHOWN?"more hide":""}" data-a="${i}"><td class="mono">${esc(o.t.slice(11,19))}</td><td>${esc(o.kind)}</td><td class="mono">${o.sus?"⚠ ":""}${esc(o.name)}</td><td class="mono ${o.sus?"err":""}">${esc(String(o.cmd).slice(0,110))}${String(o.cmd).length>110?"…":""}</td><td class="mono">${esc(o.by)}</td></tr>`).join("")}</tbody></table></div>${A.length>SHOWN?`<button class="btn sm" id="moreA">Show ${A.length-SHOWN} more (no pattern match)</button>`:""}<p class="meta">Flagged entries are listed first. ⚠ = the command matches an abuse pattern (encoded or hidden PowerShell, download cradle, temp or public folder). Windows creates legitimate tasks and services all the time; judge each by its command and who made it.</p>`:'<p class="meta">None recorded on this host.</p>'}</div>
+ ${anat.map(o=>anatomy(o,rows,host)).join("")}
+ <div class="grid2" style="grid-template-columns:1fr 1fr"><div class="card ftree"><b>Files written</b> <span class="meta">${files.length} events (Sysmon 11, 23, 26)</span>${pathTree(files,sep,l=>!!l.auto)}</div><div class="card ftree"><b>Registry changes</b> <span class="meta">${regs.length} events (Sysmon 12, 13, 14)</span>${regs.length?pathTree(regs,"\\",l=>/Run key|Service|Winlogon|IFEO/.test(l.auto)||l.sus):'<p class="meta">None recorded.</p>'}</div></div>
+ <p class="meta">Highlighted entries sit in autostart locations. Being there doesn't make an entry malicious; it makes it worth reading.</p>`;
+ const toSiem=q=>{open("siem");$("q").value=q;runQ()};
+ $("body").querySelectorAll("tr[data-a]").forEach(t=>t.onclick=()=>toSiem(A[+t.dataset.a].q));
+ if($("moreA"))$("moreA").onclick=()=>{$("body").querySelectorAll("tr.more").forEach(t=>t.classList.remove("hide"));$("moreA").remove()};
+ $("body").querySelectorAll(".leaf").forEach(l=>{l.onclick=()=>toSiem(l.dataset.q);l.onkeydown=e=>{if(e.key==="Enter")toSiem(l.dataset.q)}});
+ $("body").querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const p=document.createElement("pre");p.textContent=b64u16(b.dataset.dec);b.replaceWith(p)})}
+
 function b64u16(s){try{const bin=atob(s);let out="";for(let i=0;i+1<bin.length;i+=2)out+=String.fromCharCode(bin.charCodeAt(i)|(bin.charCodeAt(i+1)<<8));return out}catch(e){return "Couldn't decode (the dataset may have truncated it): "+e.message}}
 
 /* ---------- Decoder ---------- */
@@ -586,7 +734,7 @@ function mailView(m){const {hs,body}=parseMail(m.raw);const get=n=>hs.filter(h=>
 
 /* ---------- About ---------- */
 function about(){$("appTitle").textContent="About this workstation";
- $("body").innerHTML=`<div class="card"><p>A training desktop in one offline page. An incident inbox with a timed-shift mode; an incident workbench for each case (overview and storyline, questions, a scripted AI summary to verify claim by claim, response actions with an action log, a remediation plan for persistence cases, and a ticket or customer report); a SIEM with a pipe query language and charts; an EDR process tree for Windows and Linux; a network view built from Zeek and Sysmon connections; a cloud identity timeline from CloudTrail; a pivot search across every dataset (Ctrl+K); a decoder; a phishing header lab; and a link to the Alert Queue trainer.</p><p><b>Design.</b> The workbench follows the shape of current MDR and XDR consoles (alert-to-incident grouping, process lineage, an AI verdict with an evidence chain, human approval of response actions), described from vendors’ public announcements. It does not copy any vendor’s screens, and the AI summaries are scripted, not a live model.</p>
+ $("body").innerHTML=`<div class="card"><p>A training desktop in one offline page. An incident inbox with a timed-shift mode; an incident workbench for each case (overview and storyline, questions, a scripted AI summary to verify claim by claim, response actions with an action log, a remediation plan for persistence cases, and a ticket or customer report); a SIEM with a pipe query language and charts; an EDR with a process tree (program-type icons and activity badges), a lineage graph for each process, file and registry trees, an autostart inventory with diagrams of how each persistence entry is wired; a network diagram built from Zeek and Sysmon connections; a cloud identity timeline from CloudTrail; a pivot search across every dataset (Ctrl+K); a decoder; a phishing header lab; and a link to the Alert Queue trainer.</p><p><b>Design.</b> The workbench follows the shape of current MDR and XDR consoles (alert-to-incident grouping, process lineage, an AI verdict with an evidence chain, human approval of response actions), described from vendors’ public announcements. It does not copy any vendor’s screens, and the AI summaries are scripted, not a live model.</p>
  <p><b>Data.</b> Log data is from <a href="https://github.com/OTRF/Security-Datasets" target="_blank" rel="noopener">OTRF Security-Datasets</a> (MIT License, Copyright (c) 2021 Open Threat Research Forge; permission is granted free of charge to use, copy, modify and distribute, provided this notice is included; the software and data are provided "as is" without warranty, see THIRD_PARTY_LICENSES.md): recordings of attacker techniques run in lab environments. Noisy, repetitive events were sampled down to fit a browser; attack events were kept whole. Lab IPs and hostnames are from those labs, not real victims; the cloud dataset replaced its real source IP with 1.2.3.4. Asset and identity context on each incident is invented for training. Case questions were written for this trainer and checked against the rows; ATT&amp;CK IDs come from OTRF's dataset metadata and were verified against MITRE ATT&amp;CK v20.1. The NTDS case's dataset had no matching metadata file, so its key was written from the data.</p>
  <p><b>SIEM vs. real tools.</b> The query language is a small teaching subset modeled on SPL and KQL. Each case's key shows the equivalent SPL and Defender-style KQL so you can say it in an interview; check field names against your real environment.</p>
  <p><b>Mail lab.</b> Synthetic messages using reserved example domains and documentation IPs.</p>
@@ -599,6 +747,7 @@ const st2=k=>store.get("v2_"+k,{tab:"Overview",verdict:"",acts:[],log:[],claims:
 const put2=(k,v)=>store.set("v2_"+k,v);
 const shortArn=a=>a?String(a).split(/[:/]/).slice(-2).join("/"):"";
 const laneOf=r=>r.Hostname?String(r.Hostname).split(".")[0]:r["id.orig_h"]?r["id.orig_h"]:r["userIdentity.arn"]?shortArn(r["userIdentity.arn"]):(r.source||"?");
+const SRCICON=s=>/Cloud/.test(s)?"cloud":/Network/.test(s)?"net":"edr";
 function resolved(k){const s=st2(k);return !!s.graded}
 /* ---------- Inbox + shift ---------- */
 function inbox(){$("appTitle").textContent="Inbox";
@@ -612,7 +761,7 @@ function inbox(){$("appTitle").textContent="Inbox";
  $("body").innerHTML=`<div class="card"><b>${sh?"Timed shift":"Practice inbox"}</b><p class="meta">${sh?`Incidents arrive one at a time. Practice SLAs to resolve: Critical ${SLA2.Critical} min, High ${SLA2.High}, Medium ${SLA2.Medium}, Low ${SLA2.Low}. An incident counts as resolved when you grade its response. ${waiting?waiting+" still to arrive.":"All incidents have arrived."}`:"Every incident at once, no clock. Start a timed shift to practice against SLAs. Some alerts here are benign: decide which."}</p></div>
  <div class="card" style="overflow:auto"><table><thead><tr><th>Sev</th><th>Incident</th><th>Source</th><th>Entity</th><th>Status</th>${sh?"<th>Age / SLA</th>":""}<th></th></tr></thead><tbody>${rows.map(({k,arr})=>{const c=CHALLENGES[k],v=V2[k],s=st2(k);const done=resolved(k);const st=done?"Resolved":(s.opened?"Investigating":"New");
   const age=sh?Math.floor(((done&&sh.done[k]?sh.done[k]:now)-arr)/60000):0;const late=sh&&age>SLA2[v.sev];
-  return `<tr><td><span class="sevb ${v.sev}">${v.sev}</span></td><td>${esc(c.name)}</td><td>${esc(v.src)}</td><td class="mono">${esc(c.host)}</td><td>${st}</td>${sh?`<td class="${late?"err":""}">${age} / ${SLA2[v.sev]} min</td>`:""}<td><button class="btn ${done?"":"primary"}" data-go="${k}">${done?"Review":"Open"}</button></td></tr>`}).join("")}</tbody></table></div>`;
+  return `<tr><td><span class="sevb ${v.sev}">${v.sev}</span></td><td>${esc(c.name)}</td><td class="srcc"><svg class="pi" viewBox="0 0 24 24" aria-hidden="true">${ICONS[SRCICON(v.src)]}</svg>${esc(v.src)}</td><td class="mono">${esc(c.host)}</td><td>${st}</td>${sh?`<td class="${late?"err":""}">${age} / ${SLA2[v.sev]} min</td>`:""}<td><button class="btn ${done?"":"primary"}" data-go="${k}">${done?"Review":"Open"}</button></td></tr>`}).join("")}</tbody></table></div>`;
  $("body").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>caseView(b.dataset.go))}
 function shiftBar(){const sh=store.get("shift",null);const el=$("shiftBar");if(!sh){el.textContent="";return}
  const n=sh.order.filter((k,i)=>sh.start+i*sh.gap*60000<=Date.now()).length;const open_=sh.order.filter((k,i)=>sh.start+i*sh.gap*60000<=Date.now()&&!resolved(k)).length;
@@ -630,7 +779,7 @@ const TABS=["Overview","Questions","Verify the AI","Respond","Report","Answer ke
 function caseView(k){const c=CHALLENGES[k],dk=c.ds||k,d=DATA[dk],v=V2[k]||{};const S=st2(k);if(!S.opened){S.opened=Date.now();put2(k,S)}
  if(cur!=="cases"&&cur!=="inbox"){cur="cases";dock()}
  $("appTitle").textContent=c.name;
- const hasNet=d.rows.some(r=>r.log==="conn"||r.EventID===3),hasCloud=d.rows.some(r=>r.source==="cloudtrail"),hasEdr=d.rows.some(r=>r.EventID===1&&r.ProcessGuid);
+ const hasNet=d.rows.some(r=>r.log==="conn"||r.EventID===3),hasCloud=d.rows.some(r=>r.source==="cloudtrail"),hasEdr=d.rows.some(r=>(r.EventID===1&&r.ProcessGuid)||isArt(r));
  $("appTools").innerHTML=`<button class="btn" id="toS">SIEM</button> ${hasEdr?'<button class="btn" id="toE">EDR</button> ':""}${hasNet?'<button class="btn" id="toN">Network</button> ':""}${hasCloud?'<button class="btn" id="toCl">Cloud</button> ':""}<button class="btn" id="toI">Inbox</button>`;
  const go=a=>()=>{ds=dk;store.set("ds",dk);open(a)};$("toS").onclick=go("siem");if(hasEdr)$("toE").onclick=go("edr");if(hasNet)$("toN").onclick=go("net");if(hasCloud)$("toCl").onclick=go("cloud");$("toI").onclick=()=>open("inbox");
  const tab=tabsFor(k).includes(S.tab)?S.tab:"Overview";
@@ -712,21 +861,38 @@ function dsPicker(fn,filter){return `<select id="dsSel">${Object.entries(DATA).f
 function net(){$("appTitle").textContent="Network";const hasNet=x=>x.rows.some(r=>r.log==="conn"||r.EventID===3);
  if(!hasNet(DATA[ds])){const f=Object.keys(DATA).find(k=>hasNet(DATA[k]));ds=f;store.set("ds",ds)}
  $("appTools").innerHTML=dsPicker(net,hasNet);$("dsSel").onchange=e=>{ds=e.target.value;store.set("ds",ds);net()};
- const rows=DATA[ds].rows;const E={};
- rows.forEach(r=>{let a,b,p,svc,by=0,zq;if(r.log==="conn"){a=r["id.orig_h"];b=r["id.resp_h"];p=r["id.resp_p"];svc=r.service||"";by=(+r.orig_bytes||0)+(+r.resp_bytes||0);zq=1}else if(r.EventID===3&&r.DestinationIp&&!/^(0\.0\.0\.0|0:0:0:0:0:0:0:0|::)$/.test(r.DestinationIp)){a=r.SourceIp||laneOf(r);b=r.DestinationIp;p=r.DestinationPort;svc=String(r.Image||"").split(/[\\/]/).pop()}else return;
+ const rows=DATA[ds].rows;const E={};const label={};
+ rows.forEach(r=>{let a,b,p,svc,by=0,zq;if(r.log==="conn"){a=r["id.orig_h"];b=r["id.resp_h"];p=r["id.resp_p"];svc=r.service||"";by=(+r.orig_bytes||0)+(+r.resp_bytes||0);zq=1}else if(r.EventID===3&&isSys(r)&&r.DestinationIp&&!/^(0\.0\.0\.0|0:0:0:0:0:0:0:0|::)$/.test(r.DestinationIp)){a=r.SourceIp||laneOf(r);b=r.DestinationIp;p=r.DestinationPort;svc=baseName(r.Image);if(r.SourceIp&&r.Hostname&&String(r.Initiated)==="true"&&!/^(127\.|::1$|0:0:0:0:0:0:0:1$)/.test(r.SourceIp))label[r.SourceIp]=shortHost(r.Hostname)}else return;
   const key=a+"|"+b+"|"+p;const e=E[key]=E[key]||{a,b,p,svc,n:0,by:0,first:r.Time,last:r.Time,zq};e.n++;e.by+=by;if(r.Time<e.first)e.first=r.Time;if(r.Time>e.last)e.last=r.Time});
- const edges=Object.values(E).sort((x,y)=>y.n-x.n);const deg={};edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+e.n;deg[e.b]=(deg[e.b]||0)+e.n});
- const nodes=Object.keys(deg).sort((x,y)=>deg[y]-deg[x]).slice(0,18);const W=520,H=360,cx=W/2,cy=H/2,R=140;const pos={};nodes.forEach((n,i)=>{const t=i/nodes.length*2*Math.PI-Math.PI/2;pos[n]=[cx+R*Math.cos(t),cy+R*Math.sin(t)]});
- const mx=Math.max(...edges.map(e=>e.n),1);
+ const edges=Object.values(E).sort((x,y)=>y.n-x.n);const deg={},out={},inn={};edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+e.n;deg[e.b]=(deg[e.b]||0)+e.n;out[e.a]=(out[e.a]||0)+e.n;inn[e.b]=(inn[e.b]||0)+e.n});
+ const all=Object.keys(deg).sort((x,y)=>deg[y]-deg[x]);const nodes=all.slice(0,18);const shown=new Set(nodes);
+ /* left column: addresses mostly on the source side of the logged connection; right: mostly destination */
+ const L=nodes.filter(n=>(out[n]||0)>=(inn[n]||0)),R=nodes.filter(n=>(out[n]||0)<(inn[n]||0));
+ const W=560,NW=170,NH=34,G=10,XL=10,XR=W-NW-10;const H=Math.max(L.length,R.length,1)*(NH+G)+40;const pos={};
+ L.forEach((n,i)=>pos[n]={x:XL,y:30+i*(NH+G),side:"L"});R.forEach((n,i)=>pos[n]={x:XR,y:30+i*(NH+G),side:"R"});
+ const vis=edges.filter(e=>shown.has(e.a)&&shown.has(e.b)&&e.a!==e.b);const mx=Math.max(...vis.map(e=>e.n),1);
+ const path=e=>{const A=pos[e.a],B=pos[e.b];const ay=A.y+NH/2,by=B.y+NH/2;
+  if(A.side!==B.side){const x1=A.side==="L"?A.x+NW:A.x,x2=B.side==="L"?B.x+NW:B.x;const dx=(x2-x1)/2;return {d:`M${x1} ${ay} C${x1+dx} ${ay},${x2-dx} ${by},${x2} ${by}`,mx:(x1+x2)/2,my:(ay+by)/2}}
+  const x=A.side==="L"?A.x+NW:A.x,bend=A.side==="L"?60:-60;return {d:`M${x} ${ay} C${x+bend} ${ay},${x+bend} ${by},${x} ${by}`,mx:x+bend*.75,my:(ay+by)/2}};
  const files=rows.filter(r=>r.log==="files"||r.log==="http"),weird=rows.filter(r=>r.log==="weird").length;
  const qOf=e=>e.zq?`log=conn id.orig_h=${e.a} id.resp_h=${e.b} id.resp_p=${e.p}`:`EventID=3 DestinationIp=${e.b} DestinationPort=${e.p}`;
- $("body").innerHTML=`<div class="grid2" style="grid-template-columns:minmax(260px,440px) 1fr"><div class="card"><div class="meta">Who talks to whom (top ${nodes.length} addresses; line weight = connections). Blue = private/local address, amber = other.</div>
- <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Connection graph">${edges.filter(e=>pos[e.a]&&pos[e.b]).map((e,i)=>`<line class="ne" data-i="${i}" x1="${pos[e.a][0]}" y1="${pos[e.a][1]}" x2="${pos[e.b][0]}" y2="${pos[e.b][1]}" stroke="var(--accent)" stroke-opacity=".55" stroke-width="${1+4*e.n/mx}"><title>${esc(e.a)} → ${esc(e.b)}:${esc(e.p)} (${e.n})</title></line>`).join("")}
- ${nodes.map(n=>`<g><circle cx="${pos[n][0]}" cy="${pos[n][1]}" r="7" fill="${priv(n)?"var(--accent)":"var(--warn)"}"/><text x="${pos[n][0]}" y="${pos[n][1]-11}" text-anchor="middle">${esc(String(n).slice(0,24))}</text></g>`).join("")}</svg></div>
+ const showPorts=vis.length<=16;
+ $("body").innerHTML=`<div class="grid2" style="grid-template-columns:minmax(280px,600px) 1fr"><div class="card"><div class="meta">Who talks to whom. Arrows follow the logged direction: Zeek originator → responder, Sysmon SourceIp → DestinationIp. Left: addresses that are mostly the source; right: mostly the destination. Line weight = connection count. Host names come from Sysmon events the host itself logged as outbound.${all.length>nodes.length?` Top ${nodes.length} of ${all.length} addresses drawn.`:""}</div>
+ <div class="lg" style="margin:6px 0"><span>${ico("host","pv-in")}Private or local address</span><span>${ico("globe","pv-ex")}Other address</span></div>
+ <div style="overflow-x:auto"><svg class="ng" viewBox="0 0 ${W} ${H}" width="100%" style="min-width:420px" role="img" aria-label="Connection diagram"><defs><marker id="nah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+ <text x="${XL}" y="16" class="colh">Mostly source</text><text x="${XR}" y="16" class="colh">Mostly destination</text>
+ ${vis.map((e,i)=>{const P=path(e);return `<g class="ne" data-i="${edges.indexOf(e)}" data-a="${esc(e.a)}" data-b="${esc(e.b)}"><path d="${P.d}" fill="none" stroke="var(--accent)" stroke-opacity=".55" stroke-width="${1+4*e.n/mx}" marker-end="url(#nah)"/><path d="${P.d}" fill="none" stroke="transparent" stroke-width="12"/>${showPorts?`<text x="${P.mx}" y="${P.my-3}" text-anchor="middle" class="port">${esc(e.p)}</text>`:""}<title>${esc(e.a)} → ${esc(e.b)}:${esc(e.p)} · ${e.n} connection${e.n>1?"s":""}${e.svc?" · "+esc(e.svc):""}</title></g>`}).join("")}
+ ${nodes.map(n=>{const P=pos[n],pv=priv(n);return `<g class="nn" data-n="${esc(n)}" tabindex="0"><rect x="${P.x}" y="${P.y}" width="${NW}" height="${NH}" rx="6" class="${pv?"in":"ex"}"/><svg x="${P.x+6}" y="${P.y+9}" width="16" height="16" viewBox="0 0 24 24" class="pi ${pv?"pv-in":"pv-ex"}">${PICON[pv?"host":"globe"]}</svg><text x="${P.x+28}" y="${P.y+(label[n]?14:21)}" class="gt">${esc(String(n).slice(0,22))}</text>${label[n]?`<text x="${P.x+28}" y="${P.y+27}" class="gtt">${esc(label[n])}</text>`:""}<text x="${P.x+NW-6}" y="${P.y+21}" text-anchor="end" class="gtt">${deg[n]}</text><title>${esc(n)}${label[n]?" ("+esc(label[n])+")":""} · ${out[n]||0} out, ${inn[n]||0} in. Click to search every dataset.</title></g>`}).join("")}</svg></div>
+ <p class="meta">Hover a node to highlight its conversations; click it to search for the address everywhere (same as Ctrl+K). Click a line to open those connections in the SIEM. "Private" means an RFC 1918, loopback or link-local address, not that it's safe. Self-connections (loopback) are in the table, not drawn. Sysmon also logs some inbound and UDP traffic with the local host as source, so read a direction with the Initiated field before calling it a client.</p></div>
  <div class="card" style="overflow:auto;max-height:72vh"><div class="meta">${edges.length} conversations · ${rows.filter(r=>r.log==="conn"||r.EventID===3).length} connection records${weird?` · ${weird} Zeek "weird" events`:""}. Click a row to open it in the SIEM.</div><table><thead><tr><th>From</th><th>To</th><th>Port</th><th>Service / process</th><th>Count</th>${edges.some(e=>e.zq)?"<th>Bytes</th>":""}<th>First (UTC)</th></tr></thead><tbody>${edges.slice(0,80).map((e,i)=>`<tr class="ev" data-i="${i}"><td class="mono">${esc(e.a)}</td><td class="mono ${priv(e.b)?"":"warnc"}">${esc(e.b)}</td><td class="mono">${esc(e.p)}</td><td class="mono">${esc(e.svc)}</td><td>${e.n}</td>${edges.some(x=>x.zq)?`<td>${e.by}</td>`:""}<td class="mono">${esc(String(e.first).slice(11,19))}</td></tr>`).join("")}</tbody></table>
  ${files.length?`<h4 style="margin:10px 0 4px">HTTP and files</h4><table>${files.map(r=>`<tr><td class="mono">${esc(r.Time.slice(11,19))}</td><td class="mono">${esc(r.log)}</td><td class="mono">${esc(r["id.orig_h"])} ← ${esc(r["id.resp_h"])}:${esc(r["id.resp_p"])}</td><td class="mono">${esc(r.resp_mime_types||r.mime_type||"")}</td><td class="mono">${esc(r.response_body_len||r.total_bytes||"")}</td></tr>`).join("")}</table>`:""}</div></div>`;
  const go=i=>{const e=edges[i];open("siem");$("q").value=qOf(e)+" | table Time,"+(e.zq?"id.orig_h,id.resp_h,id.resp_p,service,duration,orig_bytes,resp_bytes,conn_state":"Hostname,Image,User,DestinationIp,DestinationPort");runQ()};
- $("body").querySelectorAll("tr.ev").forEach(t=>t.onclick=()=>go(+t.dataset.i));$("body").querySelectorAll(".ne").forEach(l=>l.onclick=()=>go(+l.dataset.i))}
+ $("body").querySelectorAll("tr.ev").forEach(t=>t.onclick=()=>go(+t.dataset.i));$("body").querySelectorAll(".ne").forEach(l=>l.onclick=()=>go(+l.dataset.i));
+ const svg=$("body").querySelector(".ng");
+ $("body").querySelectorAll(".nn").forEach(g=>{const n=g.dataset.n;const hl=on=>{svg.classList.toggle("focus",on);svg.querySelectorAll(".ne").forEach(e=>e.classList.toggle("hot",on&&(e.dataset.a===n||e.dataset.b===n)));g.classList.toggle("hot",on)};
+  g.onmouseenter=()=>hl(true);g.onmouseleave=()=>hl(false);g.onfocus=()=>hl(true);g.onblur=()=>hl(false);
+  const srch=ev=>{if(ev)ev.stopPropagation();$("gs").value=n;pivot(n);$("gs").focus()};g.onclick=srch;g.onkeydown=e=>{if(e.key==="Enter")srch(e)}})}
+
 /* ---------- Cloud ---------- */
 function cloud(){$("appTitle").textContent="Cloud";const isC=x=>x.rows.some(r=>r.source==="cloudtrail");
  if(!isC(DATA[ds])){ds=Object.keys(DATA).find(k=>isC(DATA[k]));store.set("ds",ds)}
