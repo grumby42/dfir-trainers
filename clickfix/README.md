@@ -56,7 +56,7 @@ framework meters, the bias thread with ACH, and the Defender ⇄ Attacker toggle
 
 - **Written-report fact:** stated by Microsoft, Red Canary or RH-ISAC, or by the news coverage of Microsoft's
   posts named above. Examples: RunMRU isn't written if the command fails; Lumma is the most prolific payload in
-  Microsoft's reporting; Red Canary calls paste-and-run the second most popular initial access vector of 2025.
+  Microsoft's reporting; Red Canary says paste-and-run "has quickly become the second most popular initial access vector", trailing only phishing.
 - **Analyst inference:** how the behavior is likely to appear in a defender's logs (for example, a session ID
   reused from a new IP with MFA satisfied by the token). Labeled in-app.
 - **Synthetic training data:** every console panel. The customer, hosts, users, IPs (RFC 5737 documentation
@@ -75,7 +75,7 @@ with a remediation step.
 
 ## Build
 
-`BUILD_ID: HUNT-20261209-1120Z · ATT&CK v20.1` · `STAMP_UTC: 2026-12-09T11:20Z`
+`BUILD_ID: HUNT-20261209-1140Z · ATT&CK v20.1` · `STAMP_UTC: 2026-12-09T11:40Z`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury).

@@ -32,8 +32,12 @@ clean-up.
    `powershell -w h -c "Start-Process calc.exe" # I am not a robot - Verification ID 1234`
 2. Find the Sysmon Event ID 1: parent `explorer.exe`, child `powershell.exe`, the full command line.
 3. Open `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU` and find the entry, comment included.
-4. Now run the same command from **Windows Terminal** (Win+X, then I). Confirm the parent is Terminal and that
-   **RunMRU didn't change**. That's the gap the Terminal variant uses.
+4. Now open **Windows Terminal** (on Windows 11, Win+X then I), and paste this into its PowerShell tab:
+   `powershell -w h -c "Start-Process calc.exe"`
+   Confirm the new powershell.exe's parent is the **interactive powershell.exe**, whose parent is
+   **WindowsTerminal.exe**, and that **RunMRU didn't change**. That's the gap the Terminal variant uses.
+5. Find the paste in `%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`, and, if you turned
+   on script block logging, in PowerShell event 4104. Those are the Terminal path's equivalent of RunMRU.
 
 ## Lab 2 — The follow-on (P4) and the clean-up order
 
@@ -43,10 +47,12 @@ clean-up.
    schtasks /Create /TN LabHealthCheck /SC MINUTE /MO 5 /TR "notepad.exe"
    Add-MpPreference -ExclusionPath "C:\LabExclusion"
    ```
-2. Find all three: Sysmon 13 for the Run value, Security 4698 (if auditing is on) or the TaskScheduler log for the
-   task, and `Get-MpPreference` for the exclusion. Open **Autoruns** and find the first two there.
-3. Remove them in the order the trainer teaches: task and Run value first, then close any Notepad the task
-   started, then remove the exclusion, then reboot and re-check Autoruns.
+2. Find all three: Sysmon 13 for the Run value; Security 4698 for the task (needs "Audit Other Object Access Events";
+   the TaskScheduler/Operational log is disabled by default on many builds); Microsoft Defender Operational event 5007
+   (configuration changed) and `Get-MpPreference` for the exclusion. Open **Autoruns** and find the first two there.
+3. Clean up in the order the trainer teaches: export Autoruns and the task XML first (your evidence), then remove
+   the task, the Run value and the exclusion and close any Notepad the task started, all in one go, then reboot and
+   re-check Autoruns to confirm nothing came back.
    ```
    schtasks /Delete /TN LabHealthCheck /F
    Remove-ItemProperty -Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name LabSync
@@ -58,8 +64,10 @@ clean-up.
 
 1. Run `mshta.exe https://example.com` (it opens a window showing the page; close it). Confirm P3's shape in Sysmon 1.
 2. Copy `C:\Windows\System32\finger.exe` to `%TEMP%\fn.exe` and run `%TEMP%\fn.exe @example.com`. Confirm Sysmon
-   records the **OriginalFileName** as finger.exe even though the image name changed, and that your firewall log
-   shows TCP 79.
+   Event ID 1 records the **OriginalFileName** as finger.exe even though the image name changed. Expect only a
+   connection attempt on TCP 79 (example.com likely doesn't answer finger). Sysmon Event ID 3 may not appear: many
+   configs include network events by image name, which the rename defeats. Windows Firewall doesn't log allowed
+   connections unless you turn that on.
 
 ## Lab 4 (optional, Mac) — the shapes, not the stealer
 

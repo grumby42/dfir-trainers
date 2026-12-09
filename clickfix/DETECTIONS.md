@@ -21,26 +21,33 @@ T1204.002 #12 for emulating paste-and-run (see [RANGE.md](RANGE.md)).
 
 ---
 
-## P1 — Shell or LOLBin from Explorer or Windows Terminal, with download or encoded content
+## P1 — Shell or LOLBin started from Explorer, or from a shell running under Windows Terminal, with download or encoded content
 
 ```
+let content = @"(https?://|\biwr\b|\birm\b|\biex\b|Invoke-(WebRequest|RestMethod|Expression)|FromBase64String|-e(nc|ncodedcommand)?\s|-w(indowstyle)?\s+(h|hidden|1)\b|[0-9a-fA-F]{400,})";
+let lolbins = dynamic(["powershell.exe","pwsh.exe","cmd.exe","mshta.exe","msiexec.exe","rundll32.exe","wscript.exe","curl.exe"]);
 process_events
-| where parent_name in ("explorer.exe","WindowsTerminal.exe")
-| where process_name in ("powershell.exe","pwsh.exe","cmd.exe","mshta.exe","msiexec.exe","rundll32.exe","wscript.exe","curl.exe","finger.exe")
-| where command_line has_any ("http://","https://","iwr","irm","iex","Invoke-WebRequest","Invoke-RestMethod","Invoke-Expression","-enc","FromBase64String","-w h","-windowstyle hidden")
-     or command_line matches regex @"[0-9a-fA-F]{400,}"          // long hex blobs (Terminal variant)
-| project time, host, user, parent_name, process_name, command_line
+| where process_name in (lolbins) and command_line matches regex content
+| where parent_name == "explorer.exe"                                            // Run box (and Explorer address bar)
+     or (parent_name in ("powershell.exe","pwsh.exe","cmd.exe")
+         and grandparent_name == "WindowsTerminal.exe")                          // Terminal: the paste runs in the
+                                                                                  // interactive shell; key on what it starts
+| project time, host, user, grandparent_name, parent_name, process_name, command_line
 ```
-- **Objective:** catch the paste itself on Windows, through the Run box or Windows Terminal.
-- **Hypothesis:** a user-session shell started by Explorer or Terminal with a URL, a download cradle or encoded
-  content is a pasted command unless an admin ran it for a known reason.
-- **Data source:** EDR process events or Sysmon Event ID 1 (with parent image and command line).
-- **Known false positives:** IT staff running documented fixes from the Run box; developers in Terminal (usually no
-  encoded content); some vendor support scripts.
-- **Response:** pull the process tree for 10 minutes after; check RunMRU (P2); look for P4 follow-ons; check what
-  credentials the browser held.
+- **Objective:** catch the paste on Windows, through the Run box or Windows Terminal.
+- **Hypothesis:** a shell or LOLBin with a URL, a download cradle or encoded content, started by Explorer or by a
+  shell running under Windows Terminal, is a pasted command unless an admin or developer ran it for a known reason.
+- **Data source:** EDR process events or Sysmon Event ID 1 (parent and, where your tool has it, grandparent). A
+  paste into Terminal runs inside the already-open interactive shell, whose own command line is just
+  `powershell.exe`, so also collect **PowerShell 4104** (script block logging) and the user's **PSReadLine history**
+  (`%APPDATA%\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`) for the Terminal path.
+- **Known false positives:** IT staff running documented fixes from the Run box; developers and admins in Terminal
+  (rarely with hex or encoded content); some vendor support scripts.
+- **Response:** pull the process tree for 10 minutes after; check RunMRU (P2) or PSReadLine history; look for P4
+  follow-ons; check what credentials the browser held.
 - **Maintenance & trend:** baseline per role (IT and developers vs. everyone else). Watch **first-seen** command
-  shapes and any spike across customers in the same week, which often means one lure site is busy.
+  shapes and any spike across customers in the same week, which often means one lure site is busy. finger.exe is
+  handled in P5 because its parent is usually cmd.exe and the copy is renamed.
 
 ## P2 — RunMRU entry that looks like a pasted command (corroborator)
 
@@ -56,7 +63,9 @@ registry_events
 - **Known false positives:** admins' own Run-box history.
 - **Response:** use the text to scope other hosts (same command, same URL).
 - **Maintenance & trend:** treat as a **corroborator**, not a sole detector. Microsoft notes RunMRU isn't written if
-  the command fails, and the Terminal and File Explorer variants don't use the Run box.
+  the command fails, and the Terminal and File Explorer variants don't use the Run box. For those, use PSReadLine
+  history and 4104 (Terminal) and `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths` (File
+  Explorer address bar; confirm in your lab what it records).
 
 ## P3 — mshta, or Explorer-launched msiexec, with an http(s) address
 
@@ -84,15 +93,17 @@ union
  (defender_events | where change has "exclusion" and action == "added"),
  (browser_extension_events | where action == "installed")
 | join kind=inner pastes on host
-| where time between (t0 .. t0 + 15m)
+| where time between (t0 .. t0 + 10m)
 ```
 - **Objective:** confirm the payload landed and enumerate every foothold.
 - **Hypothesis:** a Run value, scheduled task, Defender exclusion or new extension shortly after a P1 hit is the
   payload persisting (Microsoft reported a Run key and a 5-minute scheduled task for CrashFix, and scheduled
   tasks plus Defender exclusions for the Terminal campaign).
 - **Data source:** EDR registry, task and Defender-configuration events; Security 4698; Sysmon 12/13.
-- **Known false positives:** software installs that happen to follow an admin's command.
-- **Response:** list every foothold before removing any; remove persistence before killing processes.
+- **Known false positives:** software installs that follow an admin's command; per-user updaters that write their own
+  Run values and tasks (OneDrive, Teams, Chrome, Edge). Compare signer and path, not the name.
+- **Response:** contain under the playbook, collect triage, then list every foothold; with the host isolated, kill the
+  payload and remove its persistence in the same window, and confirm nothing was recreated.
 - **Maintenance & trend:** track the time from paste to persistence; a shrinking gap means more automation in the
   kit.
 
@@ -109,37 +120,46 @@ network_events | where process_name in ("finger.exe") or original_file_name == "
 - **Response:** as P1; Microsoft recommends restricting finger egress.
 - **Maintenance & trend:** key on **original file name** or hash of the signed binary, because the copy is renamed.
 
-## P6 — macOS: password checks and quarantine removal from a Terminal shell
+## P6 — macOS: password checks and quarantine removal from a Terminal session
 
 ```
 process_events (macOS)
 | where (process_name == "dscl" and command_line has "-authonly")
-     or (process_name == "xattr" and command_line has "-c" and command_line has "/tmp/")
-| join kind=inner (process_events | where process_name in ("zsh","bash","sh") and parent_name == "Terminal") on session_id
+     or (process_name == "xattr" and (command_line has "-c" or command_line has "-d com.apple.quarantine")
+         and command_line has "/tmp/")
+| where process_ancestry has "Terminal"        // in Terminal.app the shell's parent is login, so check ancestry
 ```
 - **Objective:** catch the Atomic Stealer chain Microsoft described: repeated password prompts checked with
   `dscl . -authonly`, a download to /tmp, `sudo -S xattr -c`, then execution.
-- **Hypothesis:** a script validating the user's password and stripping quarantine from a /tmp file is a stealer.
-- **Data source:** macOS EDR process events (Endpoint Security framework).
+- **Hypothesis:** a script validating the user's password and stripping attributes from a /tmp file is a stealer.
+  (Files fetched with curl usually carry no quarantine attribute; the `xattr -c` step is the attacker's safeguard,
+  and still a useful tell.)
+- **Data source:** macOS EDR process events (Endpoint Security framework) with process ancestry.
 - **Known false positives:** rare; some admin scripts use `dscl` for account checks.
-- **Response:** isolate; treat the password and keychain contents as stolen.
+- **Response:** isolate; treat the password and keychain contents as stolen. The `dscl -authonly` command line
+  contains the plaintext password, so **restrict access to and purge those telemetry records**.
 - **Maintenance & trend:** watch for new Mac lures; the copied command differs from the Windows one shown on screen.
 
 ## P7 — Session replay after a stealer hit
 
 ```
+let stealer_users = P1_or_P6_hits | distinct user;
 signins
-| where mfa_detail has "satisfied by claim in the token"
-| join kind=inner (signins | summarize first_ip=arg_min(time, ip) by session_id) on session_id
-| where ip != first_ip and ip_type in ("hosting","anonymizer")
-| join kind=leftouter (P1 | project user, t_paste=time) on user
+| where user in (stealer_users)
+| join kind=inner (signins | summarize first_ip=arg_min(time, ip), first_device=arg_min(time, device_id) by session_id) on session_id
+| where ip != first_ip and (device_id != first_device or isempty(device_id))
+| where not(ip_asn in (<your secure web gateway / VPN / private-relay ASNs>))
 ```
 - **Objective:** link a ClickFix host to the identity takeover that follows.
-- **Hypothesis:** the same session ID appearing from a hosting IP without an MFA prompt, after a stealer hit for
-  that user, is cookie replay (analyst inference; ATT&CK T1550.004).
-- **Data source:** identity provider sign-in logs with session IDs; EDR for the paste.
-- **Known false positives:** a user's own device changing networks (residential IPs, same device ID).
-- **Response:** revoke sessions, reset password, review mailbox rules and recent activity.
+- **Hypothesis:** for a user with a stealer hit, the same session ID showing up from a new IP and a different or
+  unknown device is cookie replay (analyst inference; ATT&CK T1550.004).
+- **Data source:** identity provider sign-in logs with session IDs and device IDs; EDR for the paste. "MFA satisfied
+  by claim in the token" appears on most ordinary single-sign-on sign-ins, so it supports the story but isn't a
+  signal by itself. Entra ID Protection's anomalous-token detection is a related signal where licensed.
+- **Known false positives:** secure web gateway and VPN exit IPs (Zscaler, Netskope, Cloudflare WARP, iCloud Private
+  Relay) are classed as hosting or anonymizer ranges; allowlist them by ASN. Users moving between networks on the
+  same managed device.
+- **Response:** revoke sessions, reset password from a clean device, review mailbox rules and recent activity.
 - **Maintenance & trend:** count stealer hits that end with no identity follow-up; that number should be zero.
 
 ---

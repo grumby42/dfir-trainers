@@ -92,7 +92,7 @@ and add them to the ticket note. For incidents where you do run the queries, use
 
 ## Build
 
-`BUILD_ID: HUNT-20261209-1124Z · ATT&CK v20.1` · `Packs 2–3, chaos mode and Investigate tab added 2026-12-07; Pack 4 added 2026-12-09`
+`BUILD_ID: HUNT-20261209-1140Z · ATT&CK v20.1` · `Packs 2–3, chaos mode and Investigate tab added 2026-12-07; Pack 4 added 2026-12-09`
 
 Built by **Theodore "Ted" Gransbury** · [github.com/grumby42](https://github.com/grumby42) ·
 [linkedin.com/in/tgransbury](https://www.linkedin.com/in/tgransbury). Assembled with AI assistance (Claude).

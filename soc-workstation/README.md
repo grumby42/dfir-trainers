@@ -46,7 +46,7 @@ actions that a human approves. It doesn't copy any vendor's screens, and the AI 
 | Triage: possible DGA, random single-word lookups | Zeek | False positive | |
 | Triage: package queries as `nobody` on a web server | Sysmon for Linux | Benign true positive | |
 
-The three persistence incidents use Empire's persistence modules recorded by OTRF. In each, the trigger and the stored payload are separate, and two include a reboot, so the relaunch is in the data. See also [`PERSISTENCE.md`](../PERSISTENCE.md).
+The three persistence incidents use Empire's persistence modules recorded by OTRF. In the Run key and scheduled task cases the trigger and the stored payload are separate (the WMI consumer carries its payload inline), and the task and WMI cases include a reboot, so the relaunch is in the data. Times in these three come from each event's own timestamp (Sysmon UtcTime, or EventTime converted to UTC). In the older cases the time column is when the log collector received the event, usually a second or two after it happened. See also [`PERSISTENCE.md`](../PERSISTENCE.md).
 
 The three triage alerts share data with real incidents on purpose: an alert can be benign on a host that's
 compromised for another reason.

@@ -32,6 +32,8 @@ entries below in one view.
 
 | Mechanism | Where it lives | What shows it | ATT&CK |
 |---|---|---|---|
+| OAuth app consent | A user or admin consents to an app that then holds tokens to their data | Entra audit log ("Consent to application"); enterprise app permissions | T1528 |
+| Admin role assignment | A new or existing account given a directory admin role | Entra audit log ("Add member to role") | T1098.003 |
 | Added app credentials | Credentials or certificates added to an app or service principal | Entra audit log | T1098.001 |
 | New MFA device | A device or method registered to the user | Entra audit log ("user registered security info") | T1098.005 |
 | Mail forwarding or hiding rules | Inbox rules and forwarding settings | Unified audit log (New-InboxRule, Set-Mailbox) | T1114.003, T1564.008 |
@@ -50,26 +52,33 @@ entries below in one view.
 
 From the OTRF recordings used in the SOC Workstation (Empire's persistence modules):
 
-- **The trigger and the code are often stored apart.** The Run key and the scheduled task each start PowerShell
+- **The trigger and the code are often stored apart.** In the Run key and scheduled task cases, each trigger starts PowerShell
   that reads its script from a separate registry value (`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Debug` and
-  `HKLM\SOFTWARE\Microsoft\Network\debug`). Deleting only the trigger leaves the code in place.
+  `HKLM\SOFTWARE\Microsoft\Network\debug`). Deleting only the trigger leaves the code in place. (The WMI consumer
+  carries its payload inline.)
 - **Persistence can wait.** The WMI filter fires only when system uptime is between 240 and 325 seconds. A check
   made right after a reboot sees nothing.
 
-## Removal order
+## Response order
 
-1. **Scope first.** Search every host for the same trigger name, payload location, hash and C2 before changing
-   anything, so cleaning one machine doesn't warn the attacker about the others.
-2. **Contain.** Isolate the host; disable or contain accounts the attacker used.
-3. **List every entry.** Attackers often set two (the CrashFix variant Microsoft reported used a Run key and a
-   scheduled task). Check Autoruns, tasks, services, WMI, extensions and Defender exclusions.
-4. **Remove the persistence and the stored payload, then kill the processes.** Kill first and a watchdog task or
-   the next logon starts it again.
-5. **Reset passwords and revoke sessions** for every account used on the host, and anything the browser or keychain
-   held if a stealer ran.
-6. **Verify.** Reboot, wait long enough for delayed triggers, re-check, and watch the host for 24 to 72 hours.
-7. **Block and write it up.** Block the indicators fleet-wide; record root cause, each removal with its time and
-   approver, and how you verified.
+1. **Contain what's confirmed, now.** Under the agreed playbook (or with the customer's approval), isolate the host,
+   disable or contain accounts the attacker used, and revoke sessions and reset passwords from a clean device.
+2. **Preserve evidence.** Collect a triage package before changing anything: memory, event logs, an Autoruns export,
+   task XML, a `root\subscription` export. Killing processes destroys what's in memory.
+3. **Scope.** Search every host for the same trigger name, payload location, hash and C2 before eradication, so
+   cleaning one machine doesn't miss the others. A C2 address in a private range means another internal host is
+   compromised: contain and investigate it.
+4. **List every entry.** Attackers often set more than one. Microsoft's CrashFix reporting shows a Run key in one
+   chain and a scheduled task in post-compromise chains. Check Autoruns, tasks, services, WMI, extensions and
+   Defender exclusions.
+5. **Eradicate in one window.** With the host isolated, suspend or kill the payload and remove every persistence entry
+   and stored payload together, so nothing restarts what you killed or rewrites what you removed. For a SYSTEM-level
+   implant, recommend reimaging; manual clean-up only if the customer declines.
+6. **Verify.** Reboot, wait long enough for delayed triggers, confirm no removed entry came back, and watch the host
+   for 24 to 72 hours.
+7. **Close the loop.** Find and close the initial access route; block the indicators fleet-wide; send the customer a
+   summary with what was removed, how it was verified and the residual risk; record each action with its time and
+   approver.
 
 Sources: MITRE ATT&CK (<https://attack.mitre.org/>); OTRF Security-Datasets (<https://github.com/OTRF/Security-Datasets>,
 MIT); Microsoft Threat Intelligence on CrashFix (5 Feb 2026,
