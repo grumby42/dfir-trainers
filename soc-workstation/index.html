@@ -451,7 +451,7 @@ This week's listings near you. <a href="https://listings-mailer.example/c/xyz">S
   why:["DMARC passes with DKIM aligned to the From domain (northgate.example) via its email platform","Has a List-Unsubscribe header, typical of real bulk mail","Expected weekly newsletter","Links go through the email platform's click-tracking domain, which is normal for newsletters"]}
 ];
 
-const BUILD_ID="HUNT-20261209-1530Z · ATT&CK v20.1 · v2.2";
+const BUILD_ID="HUNT-20261209-1517Z · ATT&CK v20.1 · v2.2";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store={get(k,d){try{const v=localStorage.getItem("ws_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("ws_"+k,JSON.stringify(v))}catch(e){}}};
