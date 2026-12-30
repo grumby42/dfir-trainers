@@ -7,11 +7,11 @@ this repo it is not a walkthrough or a game: it is the page you keep open on shi
 phone, a tablet and a laptop, with search, a contents drawer, copy buttons on every template and a light or dark
 theme.
 
-**Build:** `HUNT-20261230-2329Z` · stamped `2026-12-30T23:29:16Z`
+**Build:** `HUNT-20261230-2345Z` · stamped `2026-12-30T23:45:31Z`
 
 ## What is in it
 
-1. Triage in five questions, with a stop-and-escalate list
+1. Triage in five questions, a stop-and-escalate list, a timed method for investigating an email cold, and how long it should take
 2. Message anatomy: envelope, From, Reply-To, Received
 3. SPF, DKIM, DMARC (RFC 7489 and its 2026 replacement RFC 9989) and ARC, and what each result does not prove
 4. Microsoft 365 header fields
@@ -20,7 +20,7 @@ theme.
 7. Sublime's open rules: logic, strengths and gaps, measured on the public repository
 8. Attack patterns and the open rule that names each
 9. After the click: scoping, evidence clocks, containment for Microsoft 365 and Google Workspace, what was read, payment fraud
-10. Safe handling of links and files
+10. Safe handling of links and files, and a lookup toolbox
 11. Ticket notes, client messages and recommendations tied to findings
 12. Frameworks and notification clocks
 13. ATT&CK map (v20.2)

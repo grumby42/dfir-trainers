@@ -11,7 +11,7 @@
    RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261230-2329Z · ATT&amp;CK v20.2 · 2026-12-30T23:29:16Z
+   BUILD HUNT-20261230-2345Z · ATT&amp;CK v20.2 · 2026-12-30T23:45:31Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -185,6 +185,134 @@ when the message was delivered and read. Removal answers question 5 only.</p>
 <li>The sender is internal, or a known partner whose account looks compromised.</li>
 <li>The same lure reached many mailboxes and is still being delivered.</li>
 </ul>
+<h3 id="11-investigating-an-email-cold">1.1 Investigating an email cold</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> For when you are handed one message with no context: a raw <code>.eml</code>, a screenshot, or a queue item
+somebody else has already worked. Budget about 20 minutes and say what you are doing as you go. The method matters
+more than the verdict.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Minutes</th>
+<th>Step</th>
+<th>What you are establishing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 to 2</td>
+<td>Read it as the recipient would. Do not click.</td>
+<td>What is it asking for, from whom, and how urgently? Write that down in one sentence before touching a header</td>
+</tr>
+<tr>
+<td>2 to 6</td>
+<td>Headers (<a href="#2-message-anatomy-who-is-who">section 2</a>, <a href="#3-authentication-spf-dkim-dmarc-arc">3</a>)</td>
+<td>Envelope sender, From, Reply-To and display name side by side. SPF, DKIM, DMARC results and <strong>which domain each one passed for</strong>. First hop into the recipient's mail system. Message-ID, and In-Reply-To if it claims to be a reply</td>
+</tr>
+<tr>
+<td>6 to 11</td>
+<td>Links and attachments (<a href="#10-safe-handling-and-lookups">section 10</a>)</td>
+<td>Where each link really goes, including redirects and links inside attachments or QR codes. True file type. Domain age and reputation</td>
+</tr>
+<tr>
+<td>11 to 14</td>
+<td>Sender in context</td>
+<td>Has this sender written before? Does the domain match earlier messages character by character? Is the request normal for this relationship? In a test you may not have this data: say what you would check and where</td>
+</tr>
+<tr>
+<td>14 to 17</td>
+<td>Decide</td>
+<td>Verdict, confidence, and the two or three observations that carry it</td>
+</tr>
+<tr>
+<td>17 to 20</td>
+<td>Scope and next steps</td>
+<td>Who else received it, did anyone act, what you would contain, who you would tell (<a href="#9-after-the-click-scope-and-account-takeover">section 9</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The easy one</strong> usually fails on something visible: an authentication failure, a link to an unrelated domain, a
+login page for a brand the sender has nothing to do with. Do not stop at the first finding. Confirm it with a
+second, independent one, then scope.</p>
+<p><strong>The sneaky one</strong> is usually built so the easy checks pass. The patterns most likely to be used, each covered
+elsewhere on this page:</p>
+<ul>
+<li><strong>Everything authenticates.</strong> The mail was sent through a real service, or from a real but compromised account.
+  A pass tells you which system sent it, not whether the request is honest
+  (<a href="#36-what-a-result-proves-and-what-it-does-not">3.6</a>).</li>
+<li><strong>No link and no attachment.</strong> A payment request, a bank-detail change, or a phone number to call. The absence
+  of a payload is the pattern (<a href="#8-attack-patterns">section 8</a>).</li>
+<li><strong>A reply in what looks like a real thread,</strong> from a domain one character off, or with a Reply-To that differs
+  from the sender.</li>
+<li><strong>The first hop is trustworthy.</strong> A genuine file-share or e-signature notification, or an open redirect on a
+  well-known site, with the real destination one step further on.</li>
+<li><strong>The payload is somewhere a scanner does not look.</strong> A QR code, a password-protected archive, an attached
+  <code>.eml</code>, an SVG or HTML file.</li>
+<li><strong>It is benign and only looks bad.</strong> A real vendor on a new sending platform, marketing mail full of redirectors,
+  an authorised phishing simulation. Being able to say "this is legitimate, and here is why" is as much the test as
+  catching the bad one.</li>
+</ul>
+<p><strong>What an assessor is usually listening for:</strong></p>
+<ul>
+<li>You separate what you observed from what you concluded.</li>
+<li>You name the domain each authentication result applies to.</li>
+<li>You say what you could not determine and what data would settle it.</li>
+<li>You do not click, reply, or paste the sample into a public tool without saying why that is acceptable.</li>
+<li>You go past "malicious" to scope, containment and who needs to know. If money or credentials are involved, you
+  say that is urgent and why.</li>
+</ul>
+<h3 id="12-how-long-it-should-take">1.2 How long it should take</h3>
+<p>There is no standard figure, and the published ones come from vendor-sponsored surveys, so treat them as rough.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Figure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Avanan survey of more than 500 IT leaders, as reported by <a href="https://www.scworld.com/news/email-security/soc-teams-spend-nearly-a-quarter-of-their-day-handling-suspicious-emails" target="_blank" rel="noopener noreferrer">SC Media</a> (2021)</td>
+<td>SOC teams spent about 7.7 minutes on each user-reported email</td>
+</tr>
+<tr>
+<td>Osterman Research for Ironscales, as reported by <a href="https://www.csoonline.com/article/3677451/securing-your-organization-against-phishing-can-cost-up-to-85-per-email.html" target="_blank" rel="noopener noreferrer">CSO</a></td>
+<td>Organisations spent 16 to 30 minutes on average dealing with each phishing email identified</td>
+</tr>
+<tr>
+<td><a href="https://docs.sublime.security/docs/asa-autonomous-security-analyst" target="_blank" rel="noopener noreferrer">Sublime, ASA</a></td>
+<td>The automated analyst typically reaches a verdict in about a minute</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> A working guide, to be replaced by your team's own targets as soon as you know them:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Reasonable time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clearly benign, spam or graymail</td>
+<td>2 to 5 minutes</td>
+</tr>
+<tr>
+<td>Malicious, no interaction, group already remediated</td>
+<td>10 to 15 minutes including the note</td>
+</tr>
+<tr>
+<td>A user clicked</td>
+<td>20 to 40 minutes, most of it in identity and endpoint logs</td>
+</tr>
+<tr>
+<td>Credentials entered, or money involved</td>
+<td>Escalate within minutes. The investigation itself runs for hours and is not yours alone</td>
+</tr>
+</tbody>
+</table></div>
+<p>Speed comes from doing the same steps in the same order and from templates, not from skipping scope. Ask your shift
+lead on day one what the queue volume and time targets are. Those numbers belong to the team, not to this page.</p>
 <hr />
 </section>
 <section class="sec" data-sec="2-message-anatomy-who-is-who"><h2 id="2-message-anatomy-who-is-who">2. Message anatomy: who is who</h2>
@@ -2118,6 +2246,10 @@ customer and their counsel.</p>
 fraud is recognised to request a recall or reversal and a Hold Harmless Letter or Letter of Indemnity, and file a
 detailed complaint at ic3.gov including the banking information. Acting quickly may reduce or eliminate the loss
 (<a href="https://www.ic3.gov/CrimeInfo/BEC" target="_blank" rel="noopener noreferrer">FBI IC3</a>).</p>
+<p>One insurer's claims data shows how much the clock matters: when the insurer was notified within three days,
+policyholders recovered some funds 70% of the time, and the likelihood dropped significantly after that. In the
+same data, financial fraud was the most common incident type, at 30% of all claims, with an average of $285,000
+stolen (<a href="https://www.at-bay.com/articles/insursec-report-2026-key-findings-cyber-risk" target="_blank" rel="noopener noreferrer">At-Bay, 2026 InsurSec Report key findings</a>).</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> This is time-critical and it is the customer's call to make to their bank. Get the right person at
 the customer on the phone immediately; do not wait for the investigation to finish. Preserve the fraudulent
 instruction exactly as received: the original message with headers, any attachment, and the beneficiary bank
@@ -2160,6 +2292,63 @@ agreed playbook for that customer. Record each action with its time and who appr
 <td><strong>Gmail "Show original" and Google Admin Toolbox Messageheader</strong></td>
 <td>Google's documented way to view and analyse the full header of a Gmail message (<a href="https://support.google.com/mail/answer/29436" target="_blank" rel="noopener noreferrer">Google</a>)</td>
 <td><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Headers alone still contain recipient addresses and internal host names. Customer headers stay out of public analysers unless the customer allows it</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="101-lookup-toolbox">10.1 Lookup toolbox</h3>
+<p>What each tool is, in its own provider's words. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> in the last column. Whether you may use an external
+tool on customer data is your employer's and the customer's decision, so check before the first time, not after.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it is</th>
+<th>Use it for</th>
+<th>Caution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/gchq/CyberChef" target="_blank" rel="noopener noreferrer">CyberChef</a></td>
+<td>A web app for encoding, decoding, compression and data analysis. It runs entirely client-side; the project says no input is sent to its server</td>
+<td>Decoding base64, URL-encoded and obfuscated strings; extracting URLs</td>
+<td>Safe for sensitive strings because it is local. Still do not paste credentials</td>
+</tr>
+<tr>
+<td><a href="https://lookup.icann.org/en" target="_blank" rel="noopener noreferrer">ICANN Lookup</a></td>
+<td>ICANN's lookup for current registration data for domain names</td>
+<td>Domain age and registrar</td>
+<td>Registration data is often redacted</td>
+</tr>
+<tr>
+<td><a href="https://mxtoolbox.com/SuperTool.aspx" target="_blank" rel="noopener noreferrer">MxToolbox SuperTool</a></td>
+<td>MX, SPF, DKIM, DMARC, blacklist, DNS, WHOIS and related lookups</td>
+<td>Reading a domain's published SPF and DMARC records</td>
+<td>You are querying about a domain, which is fine. Do not paste message bodies</td>
+</tr>
+<tr>
+<td><a href="https://urlhaus.abuse.ch/about/" target="_blank" rel="noopener noreferrer">URLhaus</a></td>
+<td>A platform run by abuse.ch and Spamhaus that collects, tracks and shares malware URLs</td>
+<td>Checking whether a URL or host is already known for malware delivery</td>
+<td>Absence from the list means nothing</td>
+</tr>
+<tr>
+<td><a href="https://www.abuseipdb.com/about" target="_blank" rel="noopener noreferrer">AbuseIPDB</a></td>
+<td>A central repository for reporting and checking IP addresses linked to malicious activity, with a confidence score</td>
+<td>Reputation of a sending or sign-in IP</td>
+<td>Shared and cloud IPs carry other people's history</td>
+</tr>
+<tr>
+<td><a href="https://github.com/microsoft/MHA" target="_blank" rel="noopener noreferrer">Microsoft Message Header Analyzer</a></td>
+<td>An Outlook add-in and hosted web page that parses and displays transport headers</td>
+<td>Laying out Received hops and Microsoft header fields</td>
+<td>The README does not say where pasted headers are processed. Treat it as an external service</td>
+</tr>
+<tr>
+<td>Sublime, VirusTotal, urlscan.io, Google Messageheader</td>
+<td>See the table above</td>
+<td></td>
+<td></td>
 </tr>
 </tbody>
 </table></div>
@@ -2426,6 +2615,11 @@ Thanks for reporting this. It was [a phishing email / spam / a legitimate messag
 <td>You could not tell who clicked</td>
 <td>Enable link-click tracking for flagged messages</td>
 <td><a href="https://docs.sublime.security/docs/track-link-clicks" target="_blank" rel="noopener noreferrer">Track link clicks</a></td>
+</tr>
+<tr>
+<td>Any payment-fraud attempt, successful or not</td>
+<td>A written fraud response protocol agreed in advance: who calls the bank, who calls the insurer, and that both happen within hours</td>
+<td><a href="https://www.at-bay.com/articles/insursec-report-2026-key-findings-cyber-risk" target="_blank" rel="noopener noreferrer">At-Bay</a></td>
 </tr>
 <tr>
 <td>The message was only caught because a user reported it</td>
@@ -2869,6 +3063,11 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>13</td>
+<td>Add six synthetic practice messages (three obvious, three built so the easy checks pass) with model write-ups for section 1.1</td>
+<td>The cold-investigation method has no reps attached yet</td>
+</tr>
+<tr>
+<td>14</td>
 <td>Add worked examples: one synthetic message taken through all five triage questions for each attack pattern</td>
 <td>Reference shows what; examples show how</td>
 </tr>
@@ -2950,7 +3149,14 @@ and only the sections cited above were confirmed.</p>
 </ul>
 <p><strong>Tools</strong></p>
 <ul>
-<li><a href="https://docs.virustotal.com/docs/how-it-works" target="_blank" rel="noopener noreferrer">VirusTotal, How it works</a>. <a href="https://docs.urlscan.io/pages/faq" target="_blank" rel="noopener noreferrer">urlscan.io FAQ</a>.</li>
+<li><a href="https://docs.virustotal.com/docs/how-it-works" target="_blank" rel="noopener noreferrer">VirusTotal, How it works</a>. <a href="https://docs.urlscan.io/pages/faq" target="_blank" rel="noopener noreferrer">urlscan.io FAQ</a>. <a href="https://github.com/gchq/CyberChef" target="_blank" rel="noopener noreferrer">CyberChef</a>. <a href="https://lookup.icann.org/en" target="_blank" rel="noopener noreferrer">ICANN Lookup</a>.
+  <a href="https://mxtoolbox.com/SuperTool.aspx" target="_blank" rel="noopener noreferrer">MxToolbox SuperTool</a>. <a href="https://urlhaus.abuse.ch/about/" target="_blank" rel="noopener noreferrer">URLhaus</a>. <a href="https://www.abuseipdb.com/about" target="_blank" rel="noopener noreferrer">AbuseIPDB</a>. <a href="https://github.com/microsoft/MHA" target="_blank" rel="noopener noreferrer">Microsoft MHA</a>.</li>
+</ul>
+<p><strong>Industry data</strong></p>
+<ul>
+<li><a href="https://www.at-bay.com/articles/insursec-report-2026-key-findings-cyber-risk" target="_blank" rel="noopener noreferrer">At-Bay, 2026 InsurSec Report key findings</a>.</li>
+<li>Time-per-email figures: <a href="https://www.scworld.com/news/email-security/soc-teams-spend-nearly-a-quarter-of-their-day-handling-suspicious-emails" target="_blank" rel="noopener noreferrer">SC Media</a> and <a href="https://www.csoonline.com/article/3677451/securing-your-organization-against-phishing-can-cost-up-to-85-per-email.html" target="_blank" rel="noopener noreferrer">CSO</a>. Both report vendor-sponsored surveys; only
+  the news summaries were read, not the underlying reports.</li>
 </ul>
 <p><strong>Learning resources</strong> (pages read for cost, time and level only)</p>
 <ul>
@@ -2969,8 +3175,8 @@ named.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261230-2329Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-30T23:29:16Z";
+const BUILD_ID="HUNT-20261230-2345Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-30T23:45:31Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
