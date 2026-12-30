@@ -48,6 +48,8 @@ Beyond the analyst trainers, **[`tabletop/`](tabletop/)** runs any case — plus
 
 **[`PERSISTENCE.md`](PERSISTENCE.md)** is a reference for finding and removing persistence on Windows, cloud, Linux and macOS: where each mechanism lives, what shows it, its ATT&CK ID, and the removal order.
 
+**[`email/`](email/)** is a source-cited desk reference for email triage, not a trainer: who really sent a message, what SPF, DKIM, DMARC and ARC results do and do not prove, Microsoft 365 header fields, Sublime's objects, verdicts, actions and query language, an analysis of Sublime's open rules and their gaps, attack patterns with ATT&CK IDs, scoping and containment after a click, ticket-note and client-message templates, notification clocks and frameworks, and learning resources. Single-file HTML with search, built for phone, tablet and laptop. Served at `…/email/`.
+
 **[`SOURCES.md`](SOURCES.md)** lists the public advisories, write-ups, datasets and frameworks behind the repo, with TLP sharing rules.
 
 ---

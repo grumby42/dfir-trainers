@@ -1,0 +1,3059 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email analysis reference: triage, headers, authentication, Sublime and account-takeover response</title>
+<meta name="description" content="A source-cited desk reference for email alert triage: headers, SPF, DKIM, DMARC, Sublime, attack patterns, account-takeover response, ticket notes and frameworks.">
+<!-- ============================================================
+   EMAIL ANALYSIS REFERENCE — desk reference for MDR email triage
+   Every address, domain and IP in examples is SYNTHETIC (example.* and
+   RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
+   ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
+   Single file, fully offline, no network calls, no telemetry.
+   BUILD HUNT-20261230-2329Z · ATT&amp;CK v20.2 · 2026-12-30T23:29:16Z
+   ============================================================ -->
+<style>
+:root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
+:root[data-theme="light"]{--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--evid:#0f1720;--evidink:#cfe8dd;--mark:#ffe58a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--mark:#ffe58a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .ttl{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+header.top input{flex:1 1 140px;min-width:90px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+header.top input:focus{outline:2px solid var(--accent);outline-offset:0}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 11px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+#hits{color:var(--mute);font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto}
+nav#toc{position:sticky;top:53px;align-self:start;height:calc(100vh - 53px);overflow:auto;padding:12px 10px 40px 14px;border-right:1px solid var(--line);font-size:13px}
+nav#toc a{display:block;padding:4px 8px;border-radius:5px;color:var(--ink)}
+nav#toc a.l3{padding-left:20px;color:var(--mute);font-size:12.5px}
+nav#toc a:hover,nav#toc a.on{background:var(--panel2);text-decoration:none;color:var(--accent)}
+main{padding:16px 22px 80px;min-width:0}
+main h1{font-size:22px;line-height:1.25;margin:4px 0 10px}
+main h2{font-size:19px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+main h3{font-size:16px;margin:24px 0 8px}
+main p,main li{max-width:92ch}
+main li{margin:3px 0}
+hr{display:none}
+code{font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+pre{position:relative;margin:10px 0;padding:12px 12px;background:var(--evid);color:var(--evidink);border-radius:8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+pre code{background:none;border:0;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
+.cp{position:sticky;left:calc(100% - 58px);float:right;margin:-6px -4px 0 8px;background:#1b2731;color:#cfe8dd;border:1px solid #33454f;border-radius:5px;padding:3px 8px;font:11px system-ui;cursor:pointer}
+.tw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:var(--panel2);position:sticky;top:0;font-weight:650}
+tr:last-child td{border-bottom:0}
+.bdg{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;vertical-align:1px}
+.bdg.prac{background:rgba(231,184,79,.18);color:var(--warn);border:1px solid var(--warn)}
+.bdg.ana{background:rgba(79,179,217,.15);color:var(--accent);border:1px solid var(--accent)}
+.stamp{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+.stamp code{font-size:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;margin:12px 0;font-size:13.5px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.hid{display:none!important}
+#toTop{position:fixed;right:14px;bottom:14px;z-index:20}
+#scrim{display:none}
+footer{color:var(--mute);font-size:12px;padding:20px 22px 40px;border-top:1px solid var(--line);max-width:1400px;margin:0 auto}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  nav#toc{position:fixed;top:53px;left:0;bottom:0;width:min(86vw,330px);height:auto;background:var(--panel);z-index:25;transform:translateX(-102%);transition:transform .18s;border-right:1px solid var(--line);font-size:14.5px}
+  nav#toc a{padding:8px 10px}
+  body.nav nav#toc{transform:none}
+  body.nav #scrim{display:block;position:fixed;inset:53px 0 0 0;background:rgba(0,0,0,.45);z-index:24}
+  main{padding:12px 14px 80px}
+  header.top .ttl{display:none}
+}
+@media (min-width:981px){#menu{display:none}}
+@media (max-width:700px){
+  body{font-size:15.5px}
+  .tw{border:0;overflow:visible}
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;background:var(--panel);overflow:hidden}
+  td{border-bottom:1px solid var(--line);padding:7px 10px}
+  td:last-child{border-bottom:0}
+  td::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  td:first-child{background:var(--panel2);font-weight:600}
+  td:empty{display:none}
+  pre{font-size:12px}
+}
+@media print{
+  header.top,nav#toc,#toTop,.cp{display:none!important}
+  .layout{display:block}body{background:#fff;color:#000;font-size:11pt}
+  pre{background:#f3f3f3;color:#000;white-space:pre-wrap}a{color:#000}
+  .sec{break-inside:auto}h2,h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" id="menu" type="button" aria-label="Contents">☰</button>
+  <div class="ttl">Email analysis reference</div>
+  <input id="q" type="search" placeholder="Search: SKN, T1564, quarantine, device code…" aria-label="Search this page" autocomplete="off">
+  <span id="hits" aria-live="polite"></span>
+  <button class="btn" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
+</header>
+<div id="scrim"></div>
+<div class="layout">
+<nav id="toc" aria-label="Contents"></nav>
+<main>
+<h1>Email analysis reference: triage, headers, authentication, Sublime and account-takeover response</h1>
+<p class="stamp">Build <code id="bid"></code> · stamped <code id="bst"></code> UTC · <a href="../">all trainers</a></p>
+
+<p>A desk reference for an MDR analyst working email alerts and user reports: how to read a message, what each
+authentication result does and does not prove, how Sublime's objects and query language fit together, what the
+common attack patterns look like, and what to check and contain when someone clicked. Practice it on synthetic
+alerts in the <a href="../alert-queue/">Alert Queue</a> and in the phishing header lab in the <a href="../soc-workstation/">SOC Workstation</a>.</p>
+<p><strong>How to read this page</strong></p>
+<ul>
+<li>Every factual statement links to the source it came from. All sources were fetched and read on 2026-12-30; the
+  full list, with what was and was not read, is at the <a href="#sources">bottom</a>. ATT&amp;CK IDs were checked against MITRE's
+  Enterprise ATT&amp;CK data, version 20.2.</li>
+<li>The page was then reviewed by three independent fact-check passes (email-standards specialist, SOC lead, DFIR
+  investigator). Their corrections are applied; what they could not verify is in the <a href="#15-upgrade-queue">upgrade queue</a>.</li>
+<li>Lines marked <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> are working practice or analyst inference, not a fact from a source. Lines marked
+  <span class="bdg ana" title="My reading of the rule logic, not a statement by Sublime">analysis</span> are my reading of Sublime's open rule logic. Treat them as
+  a starting point and follow your team's playbook where it differs.</li>
+<li>Sublime behaviour depends on plan and configuration. Several features below are documented as Enterprise-only.
+  Check your own tenant before relying on any of it.</li>
+<li>All addresses, domains and IPs in examples are synthetic (<code>example.com</code>, <code>example.net</code>, <code>example.org</code>, the
+  reserved <code>.example</code> suffix, RFC 5737 ranges). There are no real indicators on this page.</li>
+</ul>
+<hr />
+<section class="sec" data-sec="1-triage-in-five-questions"><h2 id="1-triage-in-five-questions">1. Triage in five questions</h2>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Start with question 0: <strong>why is this in my queue?</strong> Note which rule fired, the Attack Score verdict
+and its top signals, any ASA summary, and whether a user reported it. Check whether it is an authorised phishing
+simulation before anything else. Then work the same five questions every time. Each one points to the section that
+holds the facts.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>What to look at</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Who really sent it?</td>
+<td>Envelope sender vs From vs Reply-To; SPF, DKIM, DMARC results; whether this sender has history with the organisation; whether it is a reply inside a real existing thread</td>
+<td><a href="#2-message-anatomy-who-is-who">2</a>, <a href="#3-authentication-spf-dkim-dmarc-arc">3</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>What does it want the reader to do?</td>
+<td>Click a link, open a file, scan a code, call a number, paste a command, enter a device code, reply, or pay</td>
+<td><a href="#8-attack-patterns">8</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Where does the link or file actually lead?</td>
+<td>Final URL after redirects, login form or CAPTCHA on the landing page, what the attachment contains, links inside attachments and QR codes</td>
+<td><a href="#5-sublime-quick-reference">5</a>, <a href="#10-safe-handling-and-lookups">10</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Who else received it, and did anyone act?</td>
+<td>The message group, whether it was delivered before it was remediated, link-click records, then identity sign-in and audit logs</td>
+<td><a href="#9-after-the-click-scope-and-account-takeover">9</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>What is the disposition, and who needs to know?</td>
+<td>Classification, remediation taken, customer note</td>
+<td><a href="#52-verdicts-and-classifications">5.2</a>, <a href="#11-ticket-notes-client-messages-and-recommendations">11</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Two habits that prevent most wrong calls: never close on an authentication result alone
+(<a href="#36-what-a-result-proves-and-what-it-does-not">section 3.6</a> explains why), and never stop at "message removed"
+when the message was delivered and read. Removal answers question 5 only.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> <strong>Stop and escalate now</strong> if any of these is true. Do not finish the write-up first.</p>
+<ul>
+<li>Credentials were entered, an MFA prompt was approved, or a device code was entered.</li>
+<li>A file was run or a command was pasted.</li>
+<li>Money moved, or bank details were changed or are about to be.</li>
+<li>The target is an executive, finance, payroll or an administrator.</li>
+<li>The sender is internal, or a known partner whose account looks compromised.</li>
+<li>The same lure reached many mailboxes and is still being delivered.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="2-message-anatomy-who-is-who"><h2 id="2-message-anatomy-who-is-who">2. Message anatomy: who is who</h2>
+<p>An email has two layers. The <strong>envelope</strong> is exchanged in the SMTP conversation: an originator address and one or
+more recipient addresses. The <strong>content</strong> is what is sent in the DATA step: a header section and a body
+(<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §2.3.1</a>). The addresses a reader sees are in the content, and nothing requires them to match
+the envelope.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Layer</th>
+<th>What the standard says it is</th>
+<th>Why it matters</th>
+<th>Where Sublime's open rules read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Envelope sender (MAIL FROM, "reverse-path")</td>
+<td>Envelope</td>
+<td>The originator address, where error reports go (<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §2.3.1</a>)</td>
+<td>It is the identity SPF checks (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §2.4</a>)</td>
+<td><code>headers.return_path.*</code></td>
+</tr>
+<tr>
+<td><code>Return-Path</code></td>
+<td>Header</td>
+<td>Added by the final delivery server; preserves the MAIL FROM reverse-path (<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §4.4</a>)</td>
+<td>The envelope sender, recorded for you</td>
+<td><code>headers.return_path.*</code></td>
+</tr>
+<tr>
+<td><code>From</code></td>
+<td>Header</td>
+<td>The author or authors. A mailbox is an optional display name plus an address in angle brackets (<a href="https://www.rfc-editor.org/rfc/rfc5322" target="_blank" rel="noopener noreferrer">RFC 5322 §3.4, §3.6.2</a>)</td>
+<td>It is the domain DMARC evaluates (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §1</a>)</td>
+<td><code>sender.email.*</code>, <code>sender.display_name</code></td>
+</tr>
+<tr>
+<td><code>Sender</code></td>
+<td>Header</td>
+<td>The agent that actually transmitted the message, when different from the author (<a href="https://www.rfc-editor.org/rfc/rfc5322" target="_blank" rel="noopener noreferrer">RFC 5322 §3.6.2</a>)</td>
+<td>A second identity that can differ from From</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Reply-To</code></td>
+<td>Header</td>
+<td>Where the author suggests replies go; without it, replies default to From (<a href="https://www.rfc-editor.org/rfc/rfc5322" target="_blank" rel="noopener noreferrer">RFC 5322 §3.6.2</a>)</td>
+<td>A reply can go somewhere the reader never saw</td>
+<td><code>headers.reply_to</code></td>
+</tr>
+<tr>
+<td><code>Message-ID</code>, <code>In-Reply-To</code>, <code>References</code></td>
+<td>Header</td>
+<td>Message identifier; the parent's ID; the thread's chain of IDs (<a href="https://www.rfc-editor.org/rfc/rfc5322" target="_blank" rel="noopener noreferrer">RFC 5322 §3.6.4</a>)</td>
+<td>A real reply carries its parent's ID. Sublime also uses these to match a user report to the original message (<a href="https://docs.sublime.security/docs/add-your-abuse-mailbox" target="_blank" rel="noopener noreferrer">abuse mailbox</a>)</td>
+<td><code>headers.message_id</code>, <code>headers.in_reply_to</code>, <code>headers.references</code></td>
+</tr>
+<tr>
+<td><code>Received</code></td>
+<td>Header</td>
+<td>Trace line each SMTP server inserts at the beginning of the content. Servers must not change, delete or reorder existing lines (<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §4.4</a>)</td>
+<td>The delivery path</td>
+<td><code>headers.hops</code></td>
+</tr>
+<tr>
+<td><code>Authentication-Results</code></td>
+<td>Header</td>
+<td>Results of authentication checks, added by the server that ran them and prepended as a trace field (<a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601 §1, §2.1, §4.1</a>)</td>
+<td>SPF, DKIM and DMARC outcomes</td>
+<td><code>headers.auth_summary.*</code>, <code>headers.hops[].authentication_results</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The "open rules" column is taken from field usage across Sublime's public rules repository at the commit listed in
+<a href="#sources">Sources</a>, not from the full Message Data Model schema, which was not read for this page.</p>
+<h3 id="21-reading-received-lines">2.1 Reading <code>Received</code> lines</h3>
+<ul>
+<li>Each server inserts its line at the beginning of the message, so the newest hop is at the top and the oldest at
+  the bottom (<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §4.4</a>). Read from the bottom up to follow the message from origin to mailbox.</li>
+<li>The <code>from</code> clause should hold the name the sending host gave in EHLO and the source IP address taken from the
+  TCP connection (<a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321 §4.4</a>). The name is whatever the sender claimed. The IP is what the receiving
+  server observed.</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Only the lines written by servers you trust are evidence. Anything below the first hop into the
+  recipient's own infrastructure was supplied by the sending side and can be invented.</li>
+<li><code>Received-SPF</code> is a second place the SPF result can be recorded (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §8.4</a>). Sublime exposes the
+  raw header fields of each hop, and its header guide shows a query against <code>Received-SPF</code>
+  (<a href="https://docs.sublime.security/docs/how-to-use-message-header-values-in-a-rule" target="_blank" rel="noopener noreferrer">header values guide</a>).</li>
+<li>The same caution applies to <code>Authentication-Results</code>. A consumer should trust the field only when it was added
+  inside its own trust boundary, the field's presence does not mean its contents are valid, and a forged one can
+  name the receiver's own domain (<a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601 §1.1, §5, §7.1</a>).</li>
+</ul>
+<h3 id="22-a-worked-header-synthetic-training-data-abridged">2.2 A worked header (synthetic training data, abridged)</h3>
+<pre><code>Return-Path: &lt;bounce-4417@mailer.example.net&gt;
+Authentication-Results: mx.recipient.example;
+    spf=pass smtp.mailfrom=mailer.example.net;
+    dkim=pass header.d=mailer.example.net;
+    dmarc=fail header.from=example.com
+Received: from out7.mailer.example.net (out7.mailer.example.net [198.51.100.7])
+    by mx.recipient.example with ESMTPS; Tue, 05 Jan 2027 14:02:11 +0000
+From: &quot;Pat Lee (CFO)&quot; &lt;pat.lee@example.com&gt;
+Reply-To: &lt;pat.lee.cfo@example.org&gt;
+Subject: Quick favour before 3pm
+</code></pre>
+<p>Reading it: SPF passed, but for <code>mailer.example.net</code>, the envelope domain. DKIM passed, but the signing domain is
+also <code>mailer.example.net</code>. Neither matches the From domain <code>example.com</code>, so there is no aligned identifier and
+DMARC fails. That assumes <code>example.com</code> publishes a DMARC record; with no record the result would be <code>dmarc=none</code>
+(<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §11.2</a>). Replies would go to a third domain, <code>example.org</code>. Two "pass" results sit next to a message that is
+not from who it says.</p>
+<hr />
+</section>
+<section class="sec" data-sec="3-authentication-spf-dkim-dmarc-arc"><h2 id="3-authentication-spf-dkim-dmarc-arc">3. Authentication: SPF, DKIM, DMARC, ARC</h2>
+<h3 id="31-spf">3.1 SPF</h3>
+<ul>
+<li>SPF checks the <strong>HELO</strong> identity and the <strong>MAIL FROM</strong> identity (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §2.3, §2.4</a>). It does not
+  check the From header.</li>
+<li>Mechanisms carry a qualifier: <code>+</code> pass (the default), <code>-</code> fail, <code>~</code> softfail, <code>?</code> neutral
+  (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §4.6.2</a>).</li>
+<li>Terms that cause DNS queries are limited to 10 per check. Going over returns <code>permerror</code>
+  (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §4.6.4</a>).</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Meaning (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §2.6</a>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code></td>
+<td>No usable domain, or no SPF record found</td>
+</tr>
+<tr>
+<td><code>neutral</code></td>
+<td>The domain owner makes no assertion about this IP</td>
+</tr>
+<tr>
+<td><code>pass</code></td>
+<td>The client is authorised to send with this identity</td>
+</tr>
+<tr>
+<td><code>fail</code></td>
+<td>The client is explicitly not authorised</td>
+</tr>
+<tr>
+<td><code>softfail</code></td>
+<td>A weak statement that the host is probably not authorised</td>
+</tr>
+<tr>
+<td><code>temperror</code></td>
+<td>A transient error, generally DNS</td>
+</tr>
+<tr>
+<td><code>permerror</code></td>
+<td>The published record could not be interpreted</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-dkim">3.2 DKIM</h3>
+<ul>
+<li>A DKIM signature means the owner of the signing domain claims some responsibility for the message. The signing
+  domain is the <code>d=</code> tag (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §1, §2.5</a>).</li>
+<li>The signer is not required to match any address in the header. Whether it should match From is left to the
+  assessor's policy (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §1.2, §3.11</a>). DMARC is that policy.</li>
+<li>The verifier fetches the public key from DNS at <code>&lt;selector&gt;._domainkey.&lt;domain&gt;</code> (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §3.6</a>).</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Meaning (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §3.5</a>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d=</code></td>
+<td>Signing domain</td>
+</tr>
+<tr>
+<td><code>s=</code></td>
+<td>Selector, used to find the key</td>
+</tr>
+<tr>
+<td><code>h=</code></td>
+<td>List of header fields that were signed</td>
+</tr>
+<tr>
+<td><code>bh=</code></td>
+<td>Hash of the body</td>
+</tr>
+<tr>
+<td><code>b=</code></td>
+<td>The signature itself</td>
+</tr>
+<tr>
+<td><code>a=</code></td>
+<td>Algorithm</td>
+</tr>
+<tr>
+<td><code>i=</code></td>
+<td>Agent or user identifier (optional)</td>
+</tr>
+<tr>
+<td><code>l=</code></td>
+<td>Body length that was signed (optional; the RFC has a section on its misuse, §8.2)</td>
+</tr>
+<tr>
+<td><code>t=</code>, <code>x=</code></td>
+<td>Signature time and expiry</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-dmarc">3.3 DMARC</h3>
+<ul>
+<li>DMARC evaluates the domain in the <strong>From</strong> header (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §1</a>).</li>
+<li>A message passes when at least one of SPF or DKIM passes <strong>and</strong> the domain it authenticated is aligned with the
+  From domain (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §3.1, §4.2</a>; <a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989 §4.4, §5.3.5</a>).</li>
+<li>Alignment is <strong>relaxed</strong> by default (same organisational domain) or <strong>strict</strong> (identical domains), set by the
+  <code>adkim</code> and <code>aspf</code> tags (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §3.1, §6.3</a>).</li>
+<li>The <code>p</code> tag is the policy the domain owner asks receivers to apply: <code>none</code>, <code>quarantine</code> or <code>reject</code>. <code>sp</code> sets
+  it for subdomains. <code>rua</code> and <code>ruf</code> are report addresses (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §6.3</a>).</li>
+<li>With <code>p=none</code> the domain owner asks for no action on failures, so DMARC itself will not stop the message. The
+  receiver's other filtering still applies (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §6.3</a>; <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1684.002</a>).</li>
+</ul>
+<p><strong>DMARC was revised in 2026.</strong> RFC 9989 (May 2026, Proposed Standard) obsoletes RFC 7489 and RFC 9091
+(<a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989</a>). What changes for an analyst:</p>
+<ul>
+<li>The organisational domain is found with a DNS tree walk where RFC 7489 used a public suffix list (§4.10).</li>
+<li>The tag list is <code>adkim</code>, <code>aspf</code>, <code>fo</code>, <code>np</code>, <code>p</code>, <code>psd</code>, <code>rua</code>, <code>ruf</code>, <code>sp</code>, <code>t</code>, <code>v</code> (§4.7). The older <code>pct</code> tag
+  is gone (Appendix A.6); the review pass also found <code>rf</code> and <code>ri</code> removed.</li>
+<li><code>t=y</code> marks a record as testing and asks receivers to apply the policy one level lower (§4.7).</li>
+<li><code>np</code> sets the policy for non-existent subdomains and <code>psd</code> marks a public suffix domain (§4.7).</li>
+<li>Reporting moved to companion documents, RFC 9990 and RFC 9991.</li>
+<li>You will see records and tooling written to either version. Microsoft's headers still show <code>pct.quarantine</code> and
+  <code>pct.reject</code> as actions (<a href="https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
+</ul>
+<p><strong>What DMARC does not cover.</strong> It does not address visually similar ("cousin") domains or abuse of the display
+name, it does not authenticate the local part of an address or the content, and it does not tell a receiver that a
+mail stream is "good" (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §2.4, §4.2, §6.7</a>; <a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989 §2.2, §2.4</a>).</p>
+<h3 id="34-arc">3.4 ARC</h3>
+<p>ARC is an <strong>experimental</strong> way to carry a chain of custody when a message passes through intermediaries. Each
+handler adds a set of three fields that share an instance number <code>i=</code>: <code>ARC-Authentication-Results</code> (what that
+handler saw on arrival), <code>ARC-Message-Signature</code> and <code>ARC-Seal</code>. The seal's <code>cv=</code> tag is <code>none</code> (no chain on
+arrival), <code>pass</code> or <code>fail</code> (<a href="https://www.rfc-editor.org/rfc/rfc8617" target="_blank" rel="noopener noreferrer">RFC 8617 §4.1, §4.2.1, §4.4</a>). A valid chain only means something if you
+trust the parties that sealed it; ARC authenticates identity, not trustworthiness
+(<a href="https://www.rfc-editor.org/rfc/rfc8617" target="_blank" rel="noopener noreferrer">RFC 8617 §2.4, §9.3, §9.4</a>).</p>
+<h3 id="35-reading-authentication-results">3.5 Reading <code>Authentication-Results</code></h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Property you will see</th>
+<th>Result values</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spf</code></td>
+<td><code>smtp.mailfrom</code> or <code>smtp.helo</code></td>
+<td>none, pass, fail, softfail, policy, neutral, temperror, permerror</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601 §2.7.2</a></td>
+</tr>
+<tr>
+<td><code>dkim</code></td>
+<td><code>header.d</code>, <code>header.i</code>, <code>header.a</code>, <code>header.s</code></td>
+<td>none, pass, fail, policy, neutral, temperror, permerror</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601 §2.7.1</a></td>
+</tr>
+<tr>
+<td><code>dmarc</code></td>
+<td><code>header.from</code></td>
+<td>none, pass, fail, temperror, permerror</td>
+<td><a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §11.1, §11.2</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The value at the start of the field is the identifier of the service that ran the checks
+(<a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601 §2.2, §2.5</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Check that it is the recipient's own mail system before you trust the
+results after it.</p>
+<h3 id="36-what-a-result-proves-and-what-it-does-not">3.6 What a result proves and what it does not</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>It tells you</th>
+<th>It does not tell you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spf=pass</code></td>
+<td>The connecting IP is authorised for the domain in <code>smtp.mailfrom</code> (or <code>smtp.helo</code>), which is the <strong>envelope</strong>, not the From header (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §2.6.3</a>)</td>
+<td>Anything about the From header (<a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208 §2.3, §2.4</a>). SPF authorises a server, so on a shared sending service it does not say which customer sent the message</td>
+</tr>
+<tr>
+<td><code>dkim=pass</code></td>
+<td>The <code>d=</code> domain signed the header fields listed in <code>h=</code> and the body (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §2.5, §3.5</a>)</td>
+<td>That <code>d=</code> is the From domain (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §3.11</a>), or that the signer sent this copy to this recipient. The review pass notes RFC 6376 §8.6 covers replay of signed messages</td>
+</tr>
+<tr>
+<td><code>dmarc=pass</code></td>
+<td>The From domain is aligned with a domain that passed SPF or DKIM (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §4.2</a>)</td>
+<td>That the display name is honest, that the domain is not a lookalike, or that the content is safe (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §2.4, §4.2</a>)</td>
+</tr>
+<tr>
+<td>All three pass from a known partner</td>
+<td>The mail came through that partner's real mail system</td>
+<td>That the partner's account is still under their control. Compromised accounts are used for phishing because the existing relationship lends trust (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1586.002</a>), and mail from an internal or trusted address often gets past automated controls (<a href="https://redcanary.com/threat-detection-report/techniques/email-forwarding-rule/" target="_blank" rel="noopener noreferrer">Red Canary</a>)</td>
+</tr>
+<tr>
+<td><code>dmarc=fail</code></td>
+<td>No aligned identifier passed (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §11.2</a>)</td>
+<td>That the message is malicious. Real mail streams are complicated by forwarding and similar handling, which is why receivers may deviate from a domain's published policy (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §6</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Spoofing your own domain from inside Microsoft 365.</strong> MITRE notes that adversaries abuse Microsoft 365's Direct
+Send feature to spoof internal users without authenticating (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1684.002</a>). In headers this pairs
+with the <code>compauth</code> reason codes <code>010</code> and <code>601</code> in <a href="#4-microsoft-365-header-fields">section 4</a>. Microsoft's
+Exchange team describes the feature and how to restrict it (<a href="https://techcommunity.microsoft.com/blog/exchange/what-is-direct-send-and-how-to-secure-it/4439865" target="_blank" rel="noopener noreferrer">Microsoft Exchange Team</a>; read by the
+review pass).</p>
+<p>A real example of authentication not being the story: in the Knight Office campaign Huntress described, the lure
+forged the From, To and Return-Path headers to show the recipient's own address
+(<a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress, 2 Sep 2026</a>).</p>
+<hr />
+</section>
+<section class="sec" data-sec="4-microsoft-365-header-fields"><h2 id="4-microsoft-365-header-fields">4. Microsoft 365 header fields</h2>
+<p>Useful when the protected mailbox is in Microsoft 365. Source for this whole section:
+<a href="https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo" target="_blank" rel="noopener noreferrer">Microsoft, anti-spam message headers</a>. Only the values an analyst meets most often are listed; the
+source page has the full tables.</p>
+<p><strong><code>Authentication-Results</code> additions</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compauth</code></td>
+<td>Microsoft's composite authentication result for the From domain. A <code>compauth</code> failure can still be delivered if other assessments are not suspicious</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td>Three-digit code explaining the composite result (below)</td>
+</tr>
+<tr>
+<td><code>dmarc=bestguesspass</code></td>
+<td>No DMARC record exists, and the check would have passed if one did</td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td>What the filter did with the DMARC result. Documented values include <code>pct.quarantine</code>, <code>pct.reject</code>, <code>permerror</code> and <code>temperror</code>. <code>oreject</code> appears in Microsoft's syntax line without a definition</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>reason</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>000</code></td>
+<td>Failed explicit authentication: DMARC fail with <code>p=quarantine</code> or <code>p=reject</code></td>
+</tr>
+<tr>
+<td><code>001</code></td>
+<td>Failed implicit authentication: no published records, or a weak policy such as SPF <code>~all</code> or DMARC <code>p=none</code></td>
+</tr>
+<tr>
+<td><code>010</code></td>
+<td>DMARC failed with an enforcing policy and the sending domain is one of the organisation's own accepted domains (self-to-self or intra-org spoofing)</td>
+</tr>
+<tr>
+<td><code>1xx</code></td>
+<td>Passed. <code>130</code> means an ARC result from a trusted sealer overrode a DMARC failure</td>
+</tr>
+<tr>
+<td><code>2xx</code></td>
+<td>Soft pass on implicit authentication</td>
+</tr>
+<tr>
+<td><code>3xx</code>, <code>4xx</code>, <code>9xx</code></td>
+<td>Not checked or bypassed (<code>compauth=none</code>)</td>
+</tr>
+<tr>
+<td><code>6xx</code></td>
+<td>Failed implicit authentication. <code>601</code> means the sending domain is one of the organisation's own accepted domains</td>
+</tr>
+<tr>
+<td><code>7xx</code></td>
+<td>Passed implicit authentication</td>
+</tr>
+<tr>
+<td><code>905</code></td>
+<td>DMARC not enforced because of complex routing, such as a non-Microsoft service in front of Microsoft 365. Common behind third-party gateways</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>X-Forefront-Antispam-Report</code></strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CIP</code></td>
+<td>Connecting IP address</td>
+</tr>
+<tr>
+<td><code>CTRY</code></td>
+<td>Country or region of the connecting IP, which can differ from the originating IP</td>
+</tr>
+<tr>
+<td><code>H</code></td>
+<td>HELO or EHLO string of the connecting server</td>
+</tr>
+<tr>
+<td><code>PTR</code></td>
+<td>Reverse DNS of the source IP</td>
+</tr>
+<tr>
+<td><code>DIR</code></td>
+<td><code>INB</code> inbound, <code>OUT</code> outbound, <code>INT</code> internal</td>
+</tr>
+<tr>
+<td><code>CAT</code></td>
+<td>Category the filter assigned: <code>PHSH</code> phishing, <code>HPHISH</code> high-confidence phishing, <code>SPOOF</code> spoofing, <code>MALW</code> malware, <code>SPM</code> spam, <code>HSPM</code> high-confidence spam, <code>BULK</code> bulk, <code>INTOS</code> intra-organisation phishing, <code>UIMP</code> user impersonation, <code>DIMP</code> domain impersonation, <code>BIMP</code> brand impersonation</td>
+</tr>
+<tr>
+<td><code>SFV</code></td>
+<td>Filter verdict: <code>NSPM</code> not spam, <code>SPM</code> spam, <code>SKN</code> bypassed by a mail flow rule, <code>SKA</code> allowed by an allowed-sender or allowed-domain entry, <code>SKI</code> source IP on the IP Allow List, <code>SFE</code> on the user's Safe Senders list, <code>SKB</code> and <code>BLK</code> blocked by policy or by the user, <code>SKQ</code> released from quarantine</td>
+</tr>
+<tr>
+<td><code>IPV:CAL</code></td>
+<td>Spam filtering skipped because the source IP was on the IP Allow List</td>
+</tr>
+<tr>
+<td><code>SCL</code></td>
+<td>Spam confidence level. Microsoft says that in cloud organisations it does not decide whether a message is spam or what action is taken, and to use <code>CAT</code> and <code>DIR</code></td>
+</tr>
+<tr>
+<td><code>SFTY</code></td>
+<td><code>9.19</code> domain impersonation, <code>9.20</code> user impersonation, <code>9.25</code> first-contact safety tip</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>SKN</code>, <code>SKA</code>, <code>SKI</code>, <code>SFE</code> and <code>IPV:CAL</code> are worth noticing: they mean filtering was skipped because of a rule or an allow entry.
+Sublime's open insights include queries that surface <code>compauth</code> verdicts and SCL
+(<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules, <code>insights/headers/</code></a>).</p>
+<hr />
+</section>
+<section class="sec" data-sec="5-sublime-quick-reference"><h2 id="5-sublime-quick-reference">5. Sublime quick reference</h2>
+<h3 id="51-objects">5.1 Objects</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Object</th>
+<th>What it is</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Message type</strong></td>
+<td><code>type.inbound</code>: the sender is outside the organisation's verified domains. <code>type.outbound</code>: the organisation sent it to at least one outside recipient. <code>type.internal</code>: the organisation sent it to at least one inside recipient, it passes SPF, DKIM or DMARC, and its Return-Path matches an internal verified domain. A message that passes one check but fails another is treated as inbound</td>
+<td><a href="https://docs.sublime.security/docs/message-types" target="_blank" rel="noopener noreferrer">Message types</a></td>
+</tr>
+<tr>
+<td><strong>Message group</strong></td>
+<td>An automatic bundle of similar messages, so 100 copies show as one item. Members are similar, not guaranteed identical. A group keeps collecting matches for 2 to 3 days after its first message; later look-alikes usually start a new group</td>
+<td><a href="https://docs.sublime.security/docs/message-groups" target="_blank" rel="noopener noreferrer">Message groups</a></td>
+</tr>
+<tr>
+<td><strong>Detection Rule</strong></td>
+<td>MQL that runs on live mail flow, for phishing detection, DLP and policy</td>
+<td><a href="https://docs.sublime.security/docs/rules-overview" target="_blank" rel="noopener noreferrer">Rules overview</a></td>
+</tr>
+<tr>
+<td><strong>Automation</strong></td>
+<td>MQL that runs on flagged or user-reported messages, for automatic triage and remediation. Triggered by a user report or by any Detection Rule flagging a message; the open automations also show an email-bomb trigger. Can run in passive mode: it evaluates and can alert, but applies no remediation. Recommended Automations start <strong>inactive</strong>, so do not assume auto-remediation is on</td>
+<td><a href="https://docs.sublime.security/docs/automations" target="_blank" rel="noopener noreferrer">Automations</a>; <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a></td>
+</tr>
+<tr>
+<td><strong>Attack Surface Reduction rule</strong></td>
+<td>A Detection Rule tagged <code>Attack surface reduction</code> that looks for behaviour that is abnormal for the environment. Matches appear in their own view</td>
+<td><a href="https://docs.sublime.security/docs/attack-surface-reduction" target="_blank" rel="noopener noreferrer">ASR</a></td>
+</tr>
+<tr>
+<td><strong>Exclusion</strong></td>
+<td>MQL evaluated before rules run, used to stop simulations and known-benign mail alerting. Four kinds: Global, Detection Rule, Rule, and Link Analysis</td>
+<td><a href="https://docs.sublime.security/docs/exclusions" target="_blank" rel="noopener noreferrer">Exclusions</a></td>
+</tr>
+<tr>
+<td><strong>List</strong></td>
+<td>A named set referenced in MQL as <code>$name</code></td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><strong>Rule feed</strong></td>
+<td>Three tiers: <code>core</code> reaches the public Core Feed when shipped, <code>core_with_delay</code> about 90 days after it ships to Enterprise (most new rules), and <code>enterprise_only</code> never reaches Core. An Enterprise tenant therefore runs rules the public repository never shows</td>
+<td><a href="https://docs.sublime.security/docs/rule-feeds" target="_blank" rel="noopener noreferrer">Rule feeds</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> An ASR match means "unusual here", not "malicious". The documentation describes blocking abnormal
+behaviour and making exceptions for legitimate cases, which implies legitimate matches are expected.</p>
+<p>A <strong>Global Exclusion</strong> deserves care: matching messages are not analysed by any Detection Rule or Automation, and
+only manual actions can remediate them (<a href="https://docs.sublime.security/docs/exclusions" target="_blank" rel="noopener noreferrer">Exclusions</a>).</p>
+<h3 id="52-verdicts-and-classifications">5.2 Verdicts and classifications</h3>
+<p><strong>Attack Score</strong> is Sublime's machine-learning verdict on a flagged or user-reported message. It runs after a
+Detection Rule flags a message, after a user report arrives, or when triggered manually. The raw score is 0 to 100
+and is available through the API, not shown in the platform (<a href="https://docs.sublime.security/docs/attack-score" target="_blank" rel="noopener noreferrer">Attack Score</a>).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Meaning (<a href="https://docs.sublime.security/docs/attack-score" target="_blank" rel="noopener noreferrer">Attack Score</a>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>malicious</code></td>
+<td>A threat, with strong confidence</td>
+</tr>
+<tr>
+<td><code>suspicious</code></td>
+<td>Threat indicators are present but not strong enough for <code>malicious</code>. Not definitive</td>
+</tr>
+<tr>
+<td><code>spam</code></td>
+<td>Unsolicited, bulk, unwanted, potentially malicious</td>
+</tr>
+<tr>
+<td><code>graymail</code></td>
+<td>Bulk or automated, often promotional, plausibly wanted by some recipients</td>
+</tr>
+<tr>
+<td><code>likely_benign</code></td>
+<td>Patterns associated with legitimate mail</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td>The model could not classify confidently. Can be a threat or a legitimate message with unusual patterns</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>A signal critical to the calculation failed to run</td>
+</tr>
+</tbody>
+</table></div>
+<p>The verdict comes with <strong>top signals</strong>: the 2 to 5 characteristics that contributed most
+(<a href="https://docs.sublime.security/docs/attack-score" target="_blank" rel="noopener noreferrer">Attack Score</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Read the signals before the message. They tell you which of the five
+triage questions the model already answered and which are still open.</p>
+<p><strong>ASA (Autonomous Security Analyst)</strong> is an AI agent that investigates user-reported messages and flagged messages
+where Attack Score returned <code>suspicious</code>, <code>unknown</code> or <code>error</code> (<a href="https://docs.sublime.security/docs/asa-autonomous-security-analyst" target="_blank" rel="noopener noreferrer">ASA</a>).</p>
+<ul>
+<li>Verdicts: <code>malicious</code>, <code>spam</code>, <code>graymail</code> and <code>benign</code> map one-to-one to Sublime classifications. <code>unknown</code> does
+  not, and always goes to a human.</li>
+<li>Modes: <code>inactive</code>; <code>passive</code>, where it investigates and reports but never changes mail; <code>active</code>, where it
+  applies the remediation configured for each verdict.</li>
+<li>Reports: every message gets a one-line summary and an executive summary. Only user-reported messages get the
+  full report, which covers the attack chain, sender and content analysis, detonation and link findings, which
+  signals and rules fired or did not, and the reasoning for the verdict.</li>
+<li>Only the parsed Message Data Model is sent to the model, not the raw email.</li>
+<li>Documented as requiring an Enterprise plan and an abuse mailbox.</li>
+</ul>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Treat an ASA report the way you would treat a colleague's ticket note: check each claim against the
+message before you repeat it to a customer.</p>
+<p><strong>ADÉ (Autonomous Detection Engineer)</strong> starts from a message classified <code>malicious</code>, <code>spam</code> or <code>graymail</code> that no
+rule flagged, writes a behavioural Detection Rule in MQL, and backtests it against historical mail (14 days by
+default). By default a human approves every rule before it goes live. Its precision score can be inflated by a
+small result set (<a href="https://docs.sublime.security/docs/ade-autonomous-detection-engineer" target="_blank" rel="noopener noreferrer">ADÉ</a>).</p>
+<p><strong>Classifications</strong> an auto-review action can assign: Malicious, Benign, Graymail, Spam, Simulation.
+When more than one applies to the same message the priority is Simulation &gt; Benign &gt; Malicious &gt; Spam &gt; Graymail &gt;
+Violation. Auto-reviewed groups are kept out of the default triage view and listed under Flagged &gt; Auto-Reviewed
+(<a href="https://docs.sublime.security/docs/auto-review" target="_blank" rel="noopener noreferrer">Auto-review</a>).</p>
+<h3 id="53-actions-what-each-one-does-to-the-mailbox">5.3 Actions: what each one does to the mailbox</h3>
+<p><strong>Was it ever in the inbox?</strong> By default Sublime works through the mail provider's API: it analyses and remediates
+a message as it arrives in the mailbox, usually in under a second, but the message is already there. With <strong>inline
+protection</strong> (Enterprise, Microsoft 365 and Google Workspace only) messages are analysed before delivery and a
+quarantined message never reaches the mailbox. Even then, Move to Spam, Move to Promotions and Trash still deliver
+the message, and a message is delivered if inline processing fails (<a href="https://docs.sublime.security/docs/inline-protection-for-inbound-messages" target="_blank" rel="noopener noreferrer">Inline protection</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> So "quarantined" usually means "removed after delivery". Compare the delivery time, the remediation
+time and any click or reply evidence before you write "removed before the user saw it".</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Microsoft 365</th>
+<th>Google Workspace</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Quarantine</strong> (Enterprise)</td>
+<td>Moved to the Recoverable Items "Purges" folder. The user cannot reach it. Admins can restore it, by default only within 14 days of receipt (configurable in Exchange)</td>
+<td>Deleted and inaccessible to the mailbox owner. Sublime admins can restore</td>
+<td><a href="https://docs.sublime.security/docs/quarantine" target="_blank" rel="noopener noreferrer">Quarantine</a></td>
+</tr>
+<tr>
+<td><strong>Trash</strong></td>
+<td>Moved to <code>Recoverable Items</code></td>
+<td>Moved to <code>Trash</code></td>
+<td><a href="https://docs.sublime.security/docs/trash" target="_blank" rel="noopener noreferrer">Trash</a></td>
+</tr>
+<tr>
+<td><strong>Warning banner</strong> (Enterprise)</td>
+<td>A banner with a header and description is shown on the message. One banner shows per message. Removing the banner action later does not remove banners already applied; someone has to use "Hide Banner" on the message group</td>
+<td>Same</td>
+<td><a href="https://docs.sublime.security/docs/warning-banners" target="_blank" rel="noopener noreferrer">Warning banners</a></td>
+</tr>
+<tr>
+<td><strong>Blocklist</strong></td>
+<td>Sender addresses in <code>$blocklisted_senders</code> are auto-quarantined by the Blocklisted Senders rule, independent of Attack Score and ASA</td>
+<td>Same</td>
+<td><a href="https://docs.sublime.security/docs/blocklisting" target="_blank" rel="noopener noreferrer">Blocklisting</a></td>
+</tr>
+<tr>
+<td><strong>Track link clicks</strong> (Enterprise)</td>
+<td>Rewrites body URLs and records each click</td>
+<td>Same</td>
+<td><a href="https://docs.sublime.security/docs/track-link-clicks" target="_blank" rel="noopener noreferrer">Track link clicks</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Quarantine and Trash both remove calendar events tied to the message. On restore they come back as placeholder
+events (<a href="https://docs.sublime.security/docs/quarantine" target="_blank" rel="noopener noreferrer">Quarantine</a>; <a href="https://docs.sublime.security/docs/trash" target="_blank" rel="noopener noreferrer">Trash</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Blocklist only addresses the attacker controls. Blocking a real service's notification address, a
+compromised partner, or a sender that spoofed the recipient's own address either breaks legitimate mail or does
+nothing.</p>
+<p>The other actions listed in the documentation are webhooks, email alerts, Slack alerts, Move to Spam, Move to
+Promotions, Auto-review and auto-respond to reporters (<a href="https://docs.sublime.security/docs/actions" target="_blank" rel="noopener noreferrer">Actions</a>).</p>
+<h3 id="54-user-reports">5.4 User reports</h3>
+<ul>
+<li>Sublime can track reports made with the native "Report phishing" button in Microsoft 365 and Gmail, Microsoft
+  365's "Report junk" button, and messages forwarded to an abuse mailbox (<a href="https://docs.sublime.security/docs/user-reported-phishing" target="_blank" rel="noopener noreferrer">User-reported phishing</a>).</li>
+<li>A message is treated as a report when the abuse mailbox is in To, Cc or Bcc. Sublime finds the original by
+  trying, in order, the <code>In-Reply-To</code> header, the <code>Message-ID</code> of any attached <code>.eml</code>, then the last value of
+  <code>References</code> (<a href="https://docs.sublime.security/docs/add-your-abuse-mailbox" target="_blank" rel="noopener noreferrer">Abuse mailbox</a>).</li>
+<li>Only messages already ingested by an active Sublime mailbox can be matched. Reports must come from internal
+  senders that pass authentication unless the tenant allows unauthenticated reports (<a href="https://docs.sublime.security/docs/add-your-abuse-mailbox" target="_blank" rel="noopener noreferrer">Abuse mailbox</a>).</li>
+<li>The <strong>User Reports</strong> page lists every reported message group whether or not a rule flagged it. Because similar
+  messages are grouped, one report can lead to remediating the whole group (<a href="https://docs.sublime.security/docs/add-your-abuse-mailbox" target="_blank" rel="noopener noreferrer">Abuse mailbox</a>).</li>
+</ul>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> A user report on a message no rule flagged is a possible detection miss. Say so in the ticket; it
+is exactly the input ADÉ is built to take.</p>
+<h3 id="55-hunts-and-what-the-analyst-role-can-do">5.5 Hunts, and what the Analyst role can do</h3>
+<p>A hunt runs an MQL query over stored messages in a chosen time range and returns matching message groups. A
+backtest does the same with a rule's MQL (<a href="https://docs.sublime.security/docs/hunt-and-backtest" target="_blank" rel="noopener noreferrer">Hunt and backtest</a>).</p>
+<ul>
+<li>Found under <strong>Find Threats &gt; Hunts</strong>.</li>
+<li>The time range is limited by the tenant's message retention setting, which is capped at 30 days.</li>
+<li>Historical-context lists and sender profile functions are evaluated as of each message's own time.</li>
+<li>No hunt can run if message retention is unset, and results can omit messages received before the latest
+  retention clean-up.</li>
+<li><strong>Permissions:</strong> running a hunt needs the <code>hunt</code> permission and a backtest needs <code>backtest</code>. The Admin and
+  Engineer roles have both and the <strong>Analyst role has neither</strong>.</li>
+</ul>
+<p>Sublime's built-in roles are Admin, Engineer, Analyst, Simulation Manager and Custom (<a href="https://docs.sublime.security/docs/role-based-access-control-rbac" target="_blank" rel="noopener noreferrer">Sublime RBAC</a>).
+For the default <strong>Analyst</strong> role:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Analyst can</th>
+<th>Analyst cannot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Investigate and remediate flagged and user-reported messages</td>
+<td>Use Search, Hunt or Backtest</td>
+</tr>
+<tr>
+<td>View the contents of flagged and user-reported messages</td>
+<td>View the contents of unflagged or DLP-flagged messages</td>
+</tr>
+<tr>
+<td>Read rules, lists, actions and feeds</td>
+<td>Create or modify rules</td>
+</tr>
+<tr>
+<td>Update list entries</td>
+<td>Manage users, the audit log or organisation settings</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> If that is your role, half the scoping steps in <a href="#9-after-the-click-scope-and-account-takeover">section 9</a>
+need someone else to run them. Find out on day one who that is, and whether your tenant uses a custom role.</p>
+<h3 id="56-who-clicked">5.6 Who clicked</h3>
+<p>With Track Link Clicks enabled, the message detail and message group views show the number of clicks, which
+mailboxes clicked, the time of each click, the original URL even if another product had rewritten it, the user
+agent and the source IP. Links on domains in the Excluded Domains list are not rewritten or tracked
+(<a href="https://docs.sublime.security/docs/track-link-clicks" target="_blank" rel="noopener noreferrer">Track link clicks</a>).</p>
+<p>Links are only rewritten on messages an Automation carrying this action matched. The shipped Automation covers
+rule-flagged messages with a <code>malicious</code>, <code>suspicious</code> or <code>unknown</code> Attack Score (<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a>). A
+user-reported message that no rule flagged, or one scored <code>spam</code> or <code>graymail</code>, has no click data under that
+default.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> No click record is not proof of no click, and a click record is not proof a person clicked. Check
+whether tracking was active for that message, and compare the click's user agent and source IP with the user's
+normal sign-ins before you write either conclusion.</p>
+<h3 id="57-email-bombs">5.7 Email bombs</h3>
+<p>Sublime detects a sustained spike in the volume a mailbox receives and lists it on the <strong>Email Bombs</strong> page. The
+default Automation moves the unwanted bomb messages to spam, and the bomb view separates <strong>Not remediated</strong> messages,
+which need review, from <strong>Remediated</strong> ones (<a href="https://docs.sublime.security/docs/email-bomb-protection" target="_blank" rel="noopener noreferrer">Email bomb protection</a>). Why it matters:
+<a href="#8-attack-patterns">section 8</a>.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The flood is mostly sign-up and confirmation mail from real services that the attacker triggered.
+The open Automation's logic matches that kind of content, so a genuine password-reset or verification message the
+attacker wanted buried can be sitting in the remediated pile. Look for it.</p>
+<h3 id="58-sublime-data-in-crowdstrike">5.8 Sublime data in CrowdStrike</h3>
+<p>CrowdStrike's Sublime connector for Falcon Next-Gen SIEM polls Sublime every 5 minutes with an API key. It can
+pull <strong>SIEM events</strong> (one JSON record per flagged or user-reported message group, with subject, sender, recipient
+count, matched rule names, source IPs, URLs, attachment names and hashes, link-click activity and Sublime's
+verdict) and the <strong>audit log</strong>. On first connection it backfills 30 days of SIEM events and 7 days of audit
+events. Very large groups or long URL lists may be truncated (<a href="https://docs.sublime.security/docs/crowdstrike-ng-siem" target="_blank" rel="noopener noreferrer">CrowdStrike NG-SIEM integration</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> If this connector is set up, it is the quickest way to put a phishing URL or attachment hash next
+to endpoint telemetry.</p>
+<h3 id="59-your-own-access-is-logged">5.9 Your own access is logged</h3>
+<p>Admins can set message contents to show immediately (the default), require an opt-in click, or require a typed
+justification. Whatever the setting, every view of a message is recorded in Sublime's audit log
+(<a href="https://docs.sublime.security/docs/view-message-contents-requirements" target="_blank" rel="noopener noreferrer">View message contents requirements</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> If a justification is asked for, give the ticket number.</p>
+<hr />
+</section>
+<section class="sec" data-sec="6-reading-mql"><h2 id="6-reading-mql">6. Reading MQL</h2>
+<p>MQL (Message Query Language) is the language behind Sublime's rules, automations, exclusions and hunts. You will
+read far more of it than you write.</p>
+<h3 id="61-syntax">6.1 Syntax</h3>
+<p>Source: <a href="https://docs.sublime.security/docs/syntax" target="_blank" rel="noopener noreferrer">MQL syntax</a>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sender.email.domain.root_domain</code></td>
+<td>Field access: names joined with dots</td>
+</tr>
+<tr>
+<td><code>and</code>, <code>or</code>, <code>not</code></td>
+<td>Boolean operators. Precedence is <code>not</code>, then <code>and</code>, then <code>or</code></td>
+</tr>
+<tr>
+<td><code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td>
+<td>Comparison. String comparison is case-sensitive</td>
+</tr>
+<tr>
+<td><code>=~</code>, <code>!~</code></td>
+<td>Case-insensitive equality and inequality, for strings</td>
+</tr>
+<tr>
+<td><code>x in ("a", "b")</code>, <code>in~</code></td>
+<td>Membership in a literal set; <code>in~</code> ignores case</td>
+</tr>
+<tr>
+<td><code>x in $list_name</code></td>
+<td>Membership in a named list</td>
+</tr>
+<tr>
+<td><code>any(array, &lt;expr&gt;)</code></td>
+<td>True if the expression holds for at least one element. Inside it, a leading <code>.</code> refers to the current element. The syntax page shows this by example and does not define it formally</td>
+</tr>
+<tr>
+<td><code>2 of (a, b, c)</code></td>
+<td>True when at least that many clauses are true</td>
+</tr>
+<tr>
+<td><code>"text"</code> vs <code>'text'</code></td>
+<td>Double quotes are escaped strings; single quotes are raw strings</td>
+</tr>
+<tr>
+<td><code>// note</code></td>
+<td>Comment</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="62-fields-you-will-see-most">6.2 Fields you will see most</h3>
+<p>Counted across the 1,456 detection rules in Sublime's public repository at the commit in <a href="#sources">Sources</a>. The
+number is how many rules reference the field.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+<th>Reading (from the field's name and how the rules use it)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type.inbound</code></td>
+<td>1,443</td>
+<td>Almost every rule starts by scoping to inbound mail</td>
+</tr>
+<tr>
+<td><code>sender.email.domain.root_domain</code></td>
+<td>668</td>
+<td>Registered domain of the From address</td>
+</tr>
+<tr>
+<td><code>body.links</code></td>
+<td>548</td>
+<td>Links in the body; each has <code>.href_url.*</code> and <code>.display_text</code>. An open insight flags links where <code>.mismatched</code> is true</td>
+</tr>
+<tr>
+<td><code>body.current_thread.text</code></td>
+<td>531</td>
+<td>Text of the current thread. Rules use <code>body.previous_threads</code> separately for earlier messages</td>
+</tr>
+<tr>
+<td><code>headers.auth_summary.dmarc.pass</code></td>
+<td>525</td>
+<td>DMARC outcome as a boolean</td>
+</tr>
+<tr>
+<td><code>sender.display_name</code></td>
+<td>249</td>
+<td>Display name from the From header</td>
+</tr>
+<tr>
+<td><code>recipients.to</code></td>
+<td>230</td>
+<td>To recipients; <code>.email.email</code> is the address</td>
+</tr>
+<tr>
+<td><code>sender.email.email</code></td>
+<td>217</td>
+<td>Full From address</td>
+</tr>
+<tr>
+<td><code>subject.subject</code></td>
+<td>201</td>
+<td>Subject line</td>
+</tr>
+<tr>
+<td><code>headers.reply_to</code></td>
+<td>89</td>
+<td>Reply-To addresses</td>
+</tr>
+<tr>
+<td><code>headers.hops</code></td>
+<td>86</td>
+<td>Received hops; each has <code>.authentication_results</code> and raw <code>.fields</code></td>
+</tr>
+<tr>
+<td><code>headers.return_path.*</code></td>
+<td>42</td>
+<td>Envelope sender as recorded</td>
+</tr>
+<tr>
+<td><code>attachments</code></td>
+<td>565</td>
+<td>Each has <code>.file_extension</code>, <code>.file_type</code>, <code>.file_name</code>, <code>.content_type</code>, <code>.size</code>, <code>.sha256</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-functions-you-will-see-most">6.3 Functions you will see most</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ml.nlu_classifier(text)</code></td>
+<td>Natural-language classifier. Returns <code>.intents</code>, <code>.entities</code> and <code>.topics</code>. Documented intents: <code>bec</code>, <code>callback_scam</code>, <code>cred_theft</code>, <code>extortion</code>, <code>steal_pii</code>, <code>job_scam</code>. Documented entities: <code>greeting</code>, <code>financial</code>, <code>org</code>, <code>recipient</code>, <code>request</code>, <code>salutation</code>, <code>sender</code>, <code>urgency</code>. Documented tags: <code>invoice</code>, <code>payment</code>, <code>purchase_order</code>. The docs advise pairing it with other signals</td>
+<td><a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a></td>
+</tr>
+<tr>
+<td><code>ml.link_analysis(link)</code></td>
+<td>Sends a link to a headless browser when a URL classifier judges it worth analysing. Fields used in open rules include <code>.credphish.disposition</code>, <code>.credphish.contains_login</code>, <code>.credphish.contains_captcha</code>, <code>.credphish.brand.name</code>, <code>.effective_url.*</code>, <code>.redirect_history</code>, <code>.final_dom.*</code> and <code>.files_downloaded</code></td>
+<td><a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a>; <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a></td>
+</tr>
+<tr>
+<td><code>ml.logo_detect(file)</code></td>
+<td>Detects brand logos in an image or screenshot; <code>.brands[].name</code></td>
+<td><a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a></td>
+</tr>
+<tr>
+<td><code>ml.macro_classifier(file)</code></td>
+<td>Classifies VBA macros; <code>.malicious</code>, <code>.confidence</code></td>
+<td><a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a></td>
+</tr>
+<tr>
+<td><code>ml.attack_score()</code></td>
+<td>Attack Score; <code>.verdict</code>. Automations can reference it and Detection Rules cannot</td>
+<td><a href="https://docs.sublime.security/docs/attack-score" target="_blank" rel="noopener noreferrer">Attack Score</a>; <a href="https://docs.sublime.security/docs/automations" target="_blank" rel="noopener noreferrer">Automations</a></td>
+</tr>
+<tr>
+<td><code>ml.attack_score_flash()</code></td>
+<td>A faster score that Detection Rules can use. Verdicts <code>potentially_malicious</code> (Enterprise), <code>spam</code>, <code>graymail</code>, or empty. Used by a handful of open rules</td>
+<td><a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a></td>
+</tr>
+<tr>
+<td><code>file.explode(file)</code></td>
+<td>Recursively unpacks a file and runs scanners (scripts, OCR, macros, YARA). Fields include <code>.scan.javascript.identifiers</code>, <code>.scan.ocr.raw</code>, <code>.scan.vba.auto_exec</code>, <code>.flavors.yara</code></td>
+<td><a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a></td>
+</tr>
+<tr>
+<td><code>file.message_screenshot()</code></td>
+<td>Screenshot of the body as the Message Preview shows it, usually passed to <code>ml.logo_detect</code></td>
+<td><a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a></td>
+</tr>
+<tr>
+<td><code>file.oletools(file)</code></td>
+<td>Analyses Office (OLE2) files: macros, external relationships, encryption</td>
+<td><a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a></td>
+</tr>
+<tr>
+<td><code>file.parse_eml(attachment)</code></td>
+<td>Parses an attached <code>.eml</code> into its own message model</td>
+<td><a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a></td>
+</tr>
+<tr>
+<td><code>profile.by_sender()</code></td>
+<td>Sender history in this environment. For freemail domains it keys on the full address; otherwise on the sender domain. Fields include <code>.prevalence</code> (values in the docs' examples: <code>new</code>, <code>common</code>, <code>outlier</code>; open rules also compare against <code>rare</code> and <code>uncommon</code>), <code>.days_known</code>, <code>.any_messages_malicious_or_spam</code>, <code>.any_messages_benign</code>. Open rules also use <code>.solicited</code></td>
+<td><a href="https://docs.sublime.security/docs/profile-functions" target="_blank" rel="noopener noreferrer">Profile functions</a>; <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a></td>
+</tr>
+<tr>
+<td><code>network.whois(domain)</code></td>
+<td>Domain registration lookup; <code>.found</code>, <code>.days_old</code>. Can lag about 24 hours, so a brand-new domain may show <code>found == false</code></td>
+<td><a href="https://docs.sublime.security/docs/network-functions" target="_blank" rel="noopener noreferrer">Network functions</a></td>
+</tr>
+<tr>
+<td><code>strings.ilike</code>, <code>strings.icontains</code></td>
+<td>Case-insensitive wildcard and substring matching</td>
+<td><a href="https://docs.sublime.security/docs/strings-module" target="_blank" rel="noopener noreferrer">Strings functions</a></td>
+</tr>
+<tr>
+<td><code>regex.icontains</code>, <code>regex.imatch</code></td>
+<td>Regular-expression matching, used in 574 and 111 open rules. The regex reference page was not read</td>
+<td><a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a></td>
+</tr>
+<tr>
+<td><code>strings.ilevenshtein(a, b)</code></td>
+<td>Edit distance, used for lookalike names and domains</td>
+<td><a href="https://docs.sublime.security/docs/strings-module" target="_blank" rel="noopener noreferrer">Strings functions</a></td>
+</tr>
+<tr>
+<td><code>strings.replace_confusables(s)</code></td>
+<td>Replaces lookalike Unicode characters before comparing</td>
+<td><a href="https://docs.sublime.security/docs/strings-module" target="_blank" rel="noopener noreferrer">Strings functions</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>.prevalence</code> can stay <code>new</code> for about 8 to 12 hours because results are delayed
+(<a href="https://docs.sublime.security/docs/profile-functions" target="_blank" rel="noopener noreferrer">Profile functions</a>).</p>
+<h3 id="64-lists-you-will-see-most">6.4 Lists you will see most</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Definition</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$org_domains</code></td>
+<td>All domains tied to the organisation's message sources</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$org_display_names</code></td>
+<td>Display names of users in the organisation with a valid mail licence</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$recipient_emails</code>, <code>$recipient_domains</code></td>
+<td>Addresses and domains anyone in the organisation has <strong>sent</strong> mail to</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$sender_emails</code>, <code>$sender_domains</code></td>
+<td>Addresses and domains anyone in the organisation has <strong>received</strong> mail from</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$free_email_providers</code>, <code>$free_file_hosts</code>, <code>$free_subdomain_hosts</code>, <code>$url_shorteners</code>, <code>$suspicious_tlds</code></td>
+<td>Sublime-maintained lists of freemail domains, free file hosts, free subdomain hosts, URL shorteners and frequently abused TLDs</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$tranco_1m</code></td>
+<td>Top one million domains by the Tranco ranking</td>
+<td><a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+<tr>
+<td><code>$org_vips</code>, <code>$high_trust_sender_root_domains</code></td>
+<td>Used in the open rules (25 and 407 rules). Not defined on the Lists page that was read; <code>$org_vips</code> has its own configuration page</td>
+<td><a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a>; <a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two terms follow from the historical lists. Sublime's open insights define <strong>unsolicited</strong> as
+<code>sender.email.email not in $recipient_emails</code> (the organisation has never written to this address) and
+<strong>first-time sender</strong> as <code>sender.email.email not in $sender_emails</code> (the organisation has never received from it)
+(<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules, <code>insights/sender/</code></a>).</p>
+<h3 id="65-reading-a-real-rule">6.5 Reading a real rule</h3>
+<p>This is the logic of Sublime's open rule "VIP impersonation with urgent request (strict match, untrusted
+sender)", abridged, from the MIT-licensed <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a> repository (© Sublime Security). The
+comments on the right are added here.</p>
+<pre><code>type.inbound                                               // inbound mail only
+and any($org_vips, .display_name =~ sender.display_name)   // display name equals a VIP's, ignoring case
+and (
+  any(ml.nlu_classifier(body.current_thread.text).intents,
+      .name == &quot;bec&quot; and .confidence in (&quot;medium&quot;, &quot;high&quot;) // the text reads like BEC
+  )
+  or ( ...urgency entity... and ...request entity... )     // or it is urgent and asks for something
+)
+and (
+  ( profile.by_sender().prevalence != &quot;common&quot;             // sender is not a regular correspondent
+    and not profile.by_sender().solicited )                // and (inferred) nobody here wrote to them first
+  or ...
+)
+and not (
+  sender.email.domain.root_domain in $high_trust_sender_root_domains
+  and coalesce(headers.auth_summary.dmarc.pass, false)     // skip trusted domains that pass DMARC
+)
+and not ...   // omitted here: two more sender-history branches, a SharePoint-notification
+              // exclusion, and a final &quot;no message from this sender was ever marked benign&quot;
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> When a rule fires, read it as a list of claims about the message and check each one. Here: is the
+display name really a VIP's, is the sender really new, and what is the request? The rule never compares the
+sender's address with the VIP's real address. It matches on display name alone, which is the point: display-name
+impersonation is outside what DMARC covers
+(<a href="#33-dmarc">section 3.3</a>).</p>
+<h3 id="66-query-fragments">6.6 Query fragments</h3>
+<p>The first four are from Sublime's documentation or open insights, verbatim apart from line breaks.</p>
+<pre><code>// DMARC failed at any hop                                   (docs: header values guide)
+type.inbound and any(headers.hops, .authentication_results.dmarc =~ &quot;fail&quot;)
+
+// DMARC did not pass                                        (open insight &quot;DMARC: Fail&quot;)
+not headers.auth_summary.dmarc.pass
+
+// Sender the organisation has never written to              (open insight &quot;Unsolicited sender email&quot;)
+type.inbound and sender.email.email not in $recipient_emails
+
+// HTML attachment whose script uses unescape                (docs: syntax page)
+any(attachments, .file_extension in~ ('html', 'htm') and
+    any(file.explode(.),
+        any(.scan.javascript.identifiers, . == &quot;unescape&quot;))
+)
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The next four are scoping pivots composed for this page from fields that appear in the open rules.
+They have not been run against a live tenant. Validate each in your own console before you rely on it.</p>
+<pre><code>// Everything from one sender address
+sender.email.email =~ &quot;billing@example.net&quot;
+
+// Everything linking to one domain
+any(body.links, .href_url.domain.root_domain =~ &quot;example.org&quot;)
+
+// Everything carrying one attachment hash
+any(attachments, .sha256 == &quot;&lt;sha256 of the file&gt;&quot;)
+
+// Everything addressed to one user
+any(recipients.to, .email.email =~ &quot;user@example.com&quot;)
+</code></pre>
+<p>Each of these under-scopes, and the review pass confirmed how against the open rules. The recipient query covers To
+only; rules also read <code>recipients.cc</code>, <code>recipients.bcc</code> and <code>mailbox.email.email</code>. The hash query matches top-level
+attachments only; rules reach nested files through <code>file.explode</code>. The link query misses URLs inside attachments
+and QR codes.</p>
+<p>Sources: <a href="https://docs.sublime.security/docs/how-to-use-message-header-values-in-a-rule" target="_blank" rel="noopener noreferrer">header values guide</a>; <a href="https://docs.sublime.security/docs/syntax" target="_blank" rel="noopener noreferrer">MQL syntax</a>; <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a>.</p>
+<hr />
+</section>
+<section class="sec" data-sec="7-sublimes-open-rules-logic-strengths-and-gaps"><h2 id="7-sublimes-open-rules-logic-strengths-and-gaps">7. Sublime's open rules: logic, strengths and gaps</h2>
+<p>What the public rule set looks like from the inside, so a rule name on a flagged message tells you something and
+so you know where the rules do not reach. Everything here was measured on the public
+<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a> repository at the commit in <a href="#sources">Sources</a>. Your tenant will also have the
+Enterprise feed, which gets rules about 90 days earlier (<a href="https://docs.sublime.security/docs/detection-rules" target="_blank" rel="noopener noreferrer">Detection rules</a>), plus anything written
+locally, so treat this as the floor, not the ceiling. Lines marked <span class="bdg ana" title="My reading of the rule logic, not a statement by Sublime">analysis</span> are my reading of the rule logic,
+not a statement by Sublime.</p>
+<h3 id="71-what-is-in-the-repository">7.1 What is in the repository</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Files</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detection-rules/</code></td>
+<td>1,456</td>
+<td>Detection Rules. 198 carry the <code>Attack surface reduction</code> tag</td>
+</tr>
+<tr>
+<td><code>insights/</code></td>
+<td>134</td>
+<td>Small queries that annotate a message (first-time sender, mismatched Reply-To, DMARC fail and so on)</td>
+</tr>
+<tr>
+<td><code>dlp-rules/</code></td>
+<td>77</td>
+<td>Outbound data-loss rules, mostly one per identifier type</td>
+</tr>
+<tr>
+<td><code>discovery-rules/</code></td>
+<td>27</td>
+<td>Lower-confidence rules for finding things worth a look</td>
+</tr>
+<tr>
+<td><code>automations/</code></td>
+<td>16</td>
+<td>The default Automations (<a href="#75-the-default-automations">7.5</a>)</td>
+</tr>
+<tr>
+<td><code>yara/</code></td>
+<td>12</td>
+<td>YARA signatures used by file rules</td>
+</tr>
+<tr>
+<td><code>exclusions/</code></td>
+<td>11</td>
+<td>Global Exclusions, every one for a phishing-simulation vendor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Severity across the detection rules: 897 medium, 422 high, 130 low, 7 critical.</p>
+<h3 id="72-the-shape-of-a-typical-rule">7.2 The shape of a typical rule</h3>
+<p><span class="bdg ana" title="My reading of the rule logic, not a statement by Sublime">analysis</span> Most rules are built from the same five layers. Reading them in this order makes any rule quick to
+understand.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it asks</th>
+<th>How common (rules, of 1,456)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Scope</td>
+<td>Is this inbound mail?</td>
+<td>1,441 start from <code>type.inbound</code></td>
+</tr>
+<tr>
+<td>2. The tell</td>
+<td>What in the content, link or file is suspicious?</td>
+<td>676 inspect body links, 560 inspect attachments, 416 use the language classifier</td>
+</tr>
+<tr>
+<td>3. Sender history</td>
+<td>Does the organisation know this sender?</td>
+<td>244 use <code>.solicited</code>, 194 use <code>.any_messages_malicious_or_spam</code>, 120 use <code>.prevalence</code>, 108 check domain age</td>
+</tr>
+<tr>
+<td>4. Trust gate</td>
+<td>Skip senders on a high-trust domain that pass DMARC</td>
+<td>406 reference <code>$high_trust_sender_root_domains</code></td>
+</tr>
+<tr>
+<td>5. False-positive memory</td>
+<td>Skip senders with messages previously marked benign</td>
+<td>228 include <code>not ...any_messages_benign</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Layers 3 to 5 are why the same message can fire for one customer and not another: they depend on that
+organisation's own mail history and on how earlier messages were classified.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> That makes your classifications part of the detection system. Marking a sender's message benign
+feeds the history that later rules consult. Classify carefully, and do not mark something benign just to clear it.</p>
+<h3 id="73-rule-families-and-when-each-helps">7.3 Rule families and when each helps</h3>
+<p>Grouped by file-name prefix. <span class="bdg ana" title="My reading of the rule logic, not a statement by Sublime">analysis</span> throughout the last two columns.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Family (rules)</th>
+<th>Core logic</th>
+<th>Strong when</th>
+<th>Weak when, and common false positives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>attachment_</code> (356)</td>
+<td>File type and extension, then <code>file.explode</code> scanners: script identifiers, OCR text, macros, YARA, QR codes inside images and PDFs</td>
+<td>The payload is in the message and can be unpacked: HTML smuggling, macro documents, QR-in-PDF</td>
+<td>The payload is fetched later, or the file cannot be opened. Encrypted files are flagged for being encrypted, not for what is inside</td>
+</tr>
+<tr>
+<td><code>link_</code> (284)</td>
+<td>Properties of the link (free file host, shortener, young domain) and, for some rules, <code>ml.link_analysis</code> of the landing page: login form, CAPTCHA, brand</td>
+<td>Credential-phishing kits with a recognisable landing page</td>
+<td>The page gates or cloaks, or the link was not selected for analysis. Legitimate marketing mail full of redirectors</td>
+</tr>
+<tr>
+<td><code>open_redirect_</code> (127)</td>
+<td>One rule per known open redirect on a legitimate site</td>
+<td>Very precise for that redirector</td>
+<td>Only known redirectors are covered. Each new one needs a new rule</td>
+</tr>
+<tr>
+<td><code>impersonation_</code>, <code>brand_</code>, <code>vip_</code> (212)</td>
+<td>Display name or logo that does not belong with the sending domain; <code>$org_vips</code>; language intent</td>
+<td>Brand phishing and executive impersonation from an outside sender</td>
+<td>Third parties that legitimately send on a brand's behalf. VIP rules depend on the VIP list being populated</td>
+</tr>
+<tr>
+<td><code>service_abuse_</code>, <code>abuse_</code> (129)</td>
+<td>Mail genuinely sent through a real platform (e-signature, file sharing, invoicing) combined with an unsolicited sender or mismatched Reply-To</td>
+<td>The mail passes authentication because the platform really sent it</td>
+<td>A customer's first legitimate use of that platform</td>
+</tr>
+<tr>
+<td><code>callback_</code>, <code>body_</code> (69)</td>
+<td>Language intent <code>callback_scam</code>, phone numbers, brand names, no link required</td>
+<td>Fake invoice or subscription notices that ask for a call</td>
+<td>The lure is an image with little text; coverage then depends on OCR rules</td>
+</tr>
+<tr>
+<td><code>bec_</code> and other language-led rules</td>
+<td>Intent <code>bec</code>, urgency and request entities, plus sender history</td>
+<td>First-contact fraud from a new sender</td>
+<td>Fraud sent from a real, known correspondent whose account was taken over</td>
+</tr>
+<tr>
+<td><code>headers_</code> (22)</td>
+<td>Authentication failures, mismatched sender fields, malformed or reserved values</td>
+<td>Crude spoofing</td>
+<td>Anything sent through a properly configured service</td>
+</tr>
+<tr>
+<td><code>observed_</code> (15)</td>
+<td>Lists of known-bad sender domains, URLs and hashes</td>
+<td>The campaign has been seen before</td>
+<td>New infrastructure. These are indicator matches, not behaviour</td>
+</tr>
+<tr>
+<td><code>spam_</code> (40), <code>recon_</code> (10)</td>
+<td>Bulk and probing patterns</td>
+<td>Volume noise and list validation</td>
+<td>Low individual severity</td>
+</tr>
+</tbody>
+</table></div>
+<p>Enrichment matters too. 1,051 rules call at least one enrichment function and 385 are pure pattern matches. Rules
+using <code>ml.link_analysis</code> (149) only see a landing page when a URL classifier chose to analyse that link
+(<a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a>).</p>
+<h3 id="74-where-the-open-rules-do-not-reach">7.4 Where the open rules do not reach</h3>
+<p><span class="bdg ana" title="My reading of the rule logic, not a statement by Sublime">analysis</span> Each of these follows from the rule logic or the documentation cited. None is a criticism of the
+rules; every detection layer has an edge, and knowing it tells you where to look yourself.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Evidence</th>
+<th>What it means on shift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mail from a compromised internal account</strong></td>
+<td>1,441 of 1,456 rules require <code>type.inbound</code>. Four mention <code>type.internal</code>. None is written for outbound. Sublime types a message as internal when the organisation sent it and it passes authentication (<a href="https://docs.sublime.security/docs/message-types" target="_blank" rel="noopener noreferrer">Message types</a>)</td>
+<td>Internal phishing after an account takeover mostly falls outside these rules. Expect to find it through user reports, Attack Score, or the identity side</td>
+</tr>
+<tr>
+<td><strong>Trusted domains that pass DMARC</strong></td>
+<td>406 rules skip senders on a high-trust domain when DMARC passes</td>
+<td>A compromised account at a trusted partner, or abuse the <code>service_abuse_</code> rules do not yet cover, passes this gate. See <a href="#36-what-a-result-proves-and-what-it-does-not">3.6</a></td>
+</tr>
+<tr>
+<td><strong>Known correspondents</strong></td>
+<td>244 rules use <code>.solicited</code> and 228 require no benign history</td>
+<td>Vendor email compromise and thread hijacking come from exactly the senders these layers trust</td>
+</tr>
+<tr>
+<td><strong>Landing pages the analyser cannot reach</strong></td>
+<td>Rules for kits such as device code phishing depend on <code>ml.link_analysis</code> reading the final page. Microsoft describes fake CAPTCHA gates and multi-stage redirects in these campaigns (<a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+<td>A clean link-analysis result is not a clean link</td>
+</tr>
+<tr>
+<td><strong>Device code phishing delivered off-page</strong></td>
+<td>One of the two device-code rules matches only when the email itself links to Microsoft's device login page and mentions a code. In the EvilTokens flow the code is shown on the lure page, not in the email (<a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+<td>That rule catches the older, manual style. The newer style relies on the link-analysis rule above</td>
+</tr>
+<tr>
+<td><strong>Everything after delivery</strong></td>
+<td>Email rules see the message. They do not see the sign-in, the token replay, the inbox rule or the registered device</td>
+<td>A remediated message closes the email question only. <a href="#9-after-the-click-scope-and-account-takeover">Section 9</a></td>
+</tr>
+<tr>
+<td><strong>Out-of-band steps</strong></td>
+<td>Callback phishing moves to a phone call and QR codes move to a phone camera (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Your telemetry ends at the message. Ask the user what they did</td>
+</tr>
+<tr>
+<td><strong>Time</strong></td>
+<td>By default Sublime processes a message as it arrives in the mailbox, usually in under a second, but the message is already there (<a href="https://docs.sublime.security/docs/inline-protection-for-inbound-messages" target="_blank" rel="noopener noreferrer">Inline protection</a>). The public feed trails the Enterprise feed by about 90 days (<a href="https://docs.sublime.security/docs/detection-rules" target="_blank" rel="noopener noreferrer">Detection rules</a>)</td>
+<td>"Quarantined" does not always mean "never seen". Check delivery mode and timing</td>
+</tr>
+<tr>
+<td><strong>Languages</strong></td>
+<td>416 rules lean on the language classifier. I did not verify which languages it supports</td>
+<td>Do not assume a quiet result on non-English mail means the classifier understood it</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="75-the-default-automations">7.5 The default Automations</h3>
+<p>The repository ships these, which shows what a tenant can be doing automatically before you open the queue
+(<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules, <code>automations/</code></a>). Whether each is active is a tenant setting.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Automation</th>
+<th>Trigger and logic</th>
+<th>Default action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remediate malicious flagged messages</td>
+<td>Flagged message with a <code>malicious</code> Attack Score</td>
+<td>Quarantine</td>
+</tr>
+<tr>
+<td>Remediate malicious user reports</td>
+<td>User-reported message with a <code>malicious</code> Attack Score</td>
+<td>Quarantine</td>
+</tr>
+<tr>
+<td>Remediate user reports via herd immunity</td>
+<td>More than 5 users report messages in the same group</td>
+<td>Quarantine the whole group</td>
+</tr>
+<tr>
+<td>Remediate spam flagged messages / spam user reports</td>
+<td><code>spam</code> Attack Score</td>
+<td>Move to spam or junk</td>
+</tr>
+<tr>
+<td>Remediate graymail flagged messages</td>
+<td><code>graymail</code> Attack Score</td>
+<td>Move to Promotions</td>
+</tr>
+<tr>
+<td>Track link clicks</td>
+<td>Flagged with a <code>malicious</code>, <code>suspicious</code> or <code>unknown</code> Attack Score</td>
+<td>Rewrite links to record clicks</td>
+</tr>
+<tr>
+<td>Remediate unwanted messages in an email bomb</td>
+<td>Email bomb detected, with authentication failure or unfamiliar-sender content checks</td>
+<td>Move to spam or junk</td>
+</tr>
+<tr>
+<td>Run ADÉ automatically (malicious, spam, graymail)</td>
+<td>Classified or ASA verdict matches and no rule flagged the message. Shipped inactive</td>
+<td>Start an ADÉ job</td>
+</tr>
+<tr>
+<td>Acknowledge user report / Close the loop with reporter</td>
+<td>A report arrives / a report is classified</td>
+<td>Email the reporter</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Before you remediate by hand, check the message's activity history to see whether an Automation
+already did.</p>
+<hr />
+</section>
+<section class="sec" data-sec="8-attack-patterns"><h2 id="8-attack-patterns">8. Attack patterns</h2>
+<p>How Sublime's public rules label things, so the words on a flagged message make sense. Counts are rules carrying
+each label, out of 1,456 (<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a>).</p>
+<ul>
+<li><strong>Attack types:</strong> Credential Phishing (1,026), Malware/Ransomware (357), BEC/Fraud (326), Spam (151), Callback
+  Phishing (115), Extortion (15), Reconnaissance (10).</li>
+<li><strong>Most common tactics and techniques:</strong> Social engineering (924), Evasion (581), Impersonation: Brand (380),
+  Open redirect (180), PDF (158), Free file host (142), Free email provider (91), Spoofing (83), Scripting (77),
+  Lookalike domain (69), Free subdomain host (66), Out of band pivot (62), HTML smuggling (55), Image as content
+  (51), ICS Phishing (36), Encryption (34), QR code (32), Impersonation: VIP (30), Impersonation: Employee (26).</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>What the source describes</th>
+<th>What to check <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></th>
+<th>ATT&amp;CK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Credential phishing link</strong></td>
+<td>A link, with persuasive text, to a site that is a clone of or closely resembles a real login portal (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Final URL after redirects; login form or CAPTCHA on the landing page; brand shown vs domain</td>
+<td>T1566.002, T1598.003</td>
+</tr>
+<tr>
+<td><strong>Adversary-in-the-middle (AiTM)</strong></td>
+<td>A malicious proxy between the user and the real sign-in page that gathers session cookies, which can bypass some MFA (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1539, T1550.004</a>). A token theft attack replays tokens issued to a user who has already satisfied MFA (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+<td>Whether the user completed sign-in. Then <a href="#9-after-the-click-scope-and-account-takeover">section 9</a>: the password alone is not the exposure</td>
+<td>T1557, T1539, T1550.004</td>
+</tr>
+<tr>
+<td><strong>Device code phishing</strong></td>
+<td>The lure page shows a live device code and sends the user to Microsoft's real device sign-in page. When the user enters it, the attacker's session is authorised and no credentials pass through the attacker (<a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft, 22 Sep 2026</a>). MITRE files device code phishing under this technique (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1566.002</a>)</td>
+<td>A "copy this code" step. The sign-in page being genuine is the trap, not a reassurance</td>
+<td>T1566.002, T1528</td>
+</tr>
+<tr>
+<td><strong>Consent phishing</strong></td>
+<td>A link to a malicious OAuth request; accepting it grants an application access on the user's behalf (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1566.002</a>)</td>
+<td>New application consent in the identity audit log</td>
+<td>T1566.002, T1528, T1550.001</td>
+</tr>
+<tr>
+<td><strong>Malicious attachment</strong></td>
+<td>A file (Office document, executable, PDF, archive) that relies on the user opening it. The text may explain how to get past protections, or give a password for an encrypted archive to evade boundary defences (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>True file type vs extension; macros; a password in the body</td>
+<td>T1566.001, T1204.002</td>
+</tr>
+<tr>
+<td><strong>HTML smuggling</strong></td>
+<td>A payload hidden in a benign-looking HTML file using JavaScript Blobs, Data URLs or the HTML5 download attribute, assembled on the victim's machine (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td><code>.html</code> or <code>.htm</code> attachments; script that decodes and builds a file</td>
+<td>T1027.006</td>
+</tr>
+<tr>
+<td><strong>SVG smuggling</strong></td>
+<td>SVG is XML and can legitimately contain <code>&lt;script&gt;</code>, so it can redirect, download, or display a fake login form while being treated as an image (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td><code>.svg</code> attachments containing script or links</td>
+<td>T1027.017</td>
+</tr>
+<tr>
+<td><strong>QR code</strong></td>
+<td>A malicious link delivered as a QR code ("quishing"). The URL is not exposed in the email, so automated scanning may miss it, and the code may be scanned by the user's mobile device (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1598.003</a>). Sublime's rules treat QR codes as their own tactic (<a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a>)</td>
+<td>Decode the code and treat the URL like any other link. A phone is usually outside your endpoint telemetry</td>
+<td>T1598.003</td>
+</tr>
+<tr>
+<td><strong>Callback phishing</strong></td>
+<td>The message tells the reader to call a number, where they are directed to a malicious URL, a download, or installing a remote management tool (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>No link and no attachment is the pattern, not a sign of safety. Phone number in body, image or PDF</td>
+<td>T1566.004</td>
+</tr>
+<tr>
+<td><strong>Impersonation and BEC</strong></td>
+<td>Posing as an executive, colleague or vendor, with words like <code>payment</code>, <code>request</code> or <code>urgent</code> in subject and body, aimed at people whose role lets them act. The goal is often a payment (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Display name vs address; Reply-To; sender history; a change to bank details</td>
+<td>T1684.001, T1657</td>
+</tr>
+<tr>
+<td><strong>Email spoofing</strong></td>
+<td>Altering header values such as From so the message appears to come from someone else; weak or absent DMARC policy lets it through (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Authentication results and alignment (<a href="#3-authentication-spf-dkim-dmarc-arc">section 3</a>)</td>
+<td>T1684.002</td>
+</tr>
+<tr>
+<td><strong>Internal phishing</strong></td>
+<td>After taking over an account, the adversary phishes colleagues from it, trading on internal trust (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>An internal sender is the start of an account-takeover investigation, not a reason to close</td>
+<td>T1534</td>
+</tr>
+<tr>
+<td><strong>Email bombing</strong></td>
+<td>Flooding a mailbox to bury legitimate mail. Can be a precursor to a phone call from someone posing as help, leading to remote access software (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Treat the flood as the first stage. Warn the user about unsolicited "support" calls or chats</td>
+<td>T1667</td>
+</tr>
+<tr>
+<td><strong>Paste-and-run (ClickFix)</strong></td>
+<td>The user is shown a fake error or CAPTCHA and told to copy and paste a command. Phishing emails are one delivery route (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>Any instruction to open Run, a terminal or PowerShell. Pivot to the endpoint. See the <a href="../clickfix/">ClickFix trainer</a></td>
+<td>T1204.004</td>
+</tr>
+<tr>
+<td><strong>Reconnaissance</strong></td>
+<td>Tracking pixels or web beacons embedded in a message to verify receipt and potentially profile the victim, such as their IP address (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1598.003</a>)</td>
+<td>Low-content mail to many recipients can be list validation ahead of a campaign</td>
+<td>T1598.003</td>
+</tr>
+</tbody>
+</table></div>
+<p>MITRE's T1557 text is written around network positioning; it describes phishing proxies such as Evilginx under
+T1539. Both IDs are given for the AiTM row for that reason.</p>
+<h3 id="81-common-lures-and-the-open-rule-that-names-each">8.1 Common lures and the open rule that names each</h3>
+<p>The alerts a tier-1 queue sees most, with one example rule file from <a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a> so you can read
+how it is detected. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> in the last column.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Lure</th>
+<th>Example open rule</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thread hijack or vendor email compromise</td>
+<td><code>vendor_impersonation_thread_hijack.yml</code></td>
+<td>Compare the sender's domain character by character with earlier messages in the thread. Phone the vendor on a number you already hold</td>
+</tr>
+<tr>
+<td>Fake thread ("RE:" with no real parent)</td>
+<td><code>fake_thread_suspicious_indicators.yml</code></td>
+<td>Does the quoted conversation exist in anyone's mailbox? A real reply carries its parent's ID (<a href="#2-message-anatomy-who-is-who">section 2</a>)</td>
+</tr>
+<tr>
+<td>Payroll diversion</td>
+<td><code>impersonation_employee_payroll_fraud.yml</code></td>
+<td>Warn HR or payroll. Confirm no change was made</td>
+</tr>
+<tr>
+<td>Gift card request</td>
+<td><code>fraud_alright_gift_card_request.yml</code></td>
+<td>Did the user reply? These move off-thread quickly</td>
+</tr>
+<tr>
+<td>W-2 or tax form request</td>
+<td><code>impersonation_vip_w2_request.yml</code></td>
+<td>If forms were sent, personal data has left. Escalate</td>
+</tr>
+<tr>
+<td>Invoice or bank-detail fraud</td>
+<td><code>body_bec_invoice_new_sender.yml</code></td>
+<td>Any change of bank details. <a href="#98-when-money-has-moved">Section 9.8</a></td>
+</tr>
+<tr>
+<td>Fake voicemail or fax</td>
+<td><code>link_credential_phishing_voicemail_language.yml</code>, <code>link_fake_fax_low_reputation.yml</code></td>
+<td>Treat as credential phishing. Expect HTML or SVG attachments</td>
+</tr>
+<tr>
+<td>Fake quarantine notice, password expiry, storage full</td>
+<td><code>credential_phishing_fake_email_quarantine_notification.yml</code>, <code>link_fake_password_expiration.yml</code>, <code>link_fake_storage_alert.yml</code></td>
+<td>Treat as credential phishing</td>
+</tr>
+<tr>
+<td>Real file-share or e-signature service abused</td>
+<td><code>abuse_docusign_unsolicited_reply-to.yml</code>, <code>impersonation_sharepoint_fake_file_share.yml</code></td>
+<td>Authentication will pass because the service really sent it. Judge the sharer and the document, not the notification</td>
+</tr>
+<tr>
+<td>Calendar invite</td>
+<td><code>callback_phishing_calendar_invite.yml</code></td>
+<td>Check the calendar event was removed with the message</td>
+</tr>
+<tr>
+<td>Encrypted archive with the password in the body</td>
+<td><code>body_encrypted_zip_password_attachment.yml</code></td>
+<td>The contents were not scanned. Treat as unknown, not clean</td>
+</tr>
+<tr>
+<td>OneNote, shortcut or disk-image attachment</td>
+<td><code>attachment_malicious_onenote_commands.yml</code>, <code>attachment_lnk_file.yml</code></td>
+<td>Endpoint pivot if opened</td>
+</tr>
+<tr>
+<td>Open redirect on a legitimate site</td>
+<td><code>open_redirect_*.yml</code> (127 rules)</td>
+<td>The first hop is a trusted domain. Follow it to the end</td>
+</tr>
+<tr>
+<td>Fake Teams invite</td>
+<td><code>impersonation_ms_teams_invite.yml</code></td>
+<td>These rules read email. Phishing sent inside Teams or Slack is outside them</td>
+</tr>
+<tr>
+<td>Extortion</td>
+<td><code>body_extortion.yml</code></td>
+<td>Not evidence of compromise by itself. If it quotes a password, check whether that password is current</td>
+</tr>
+<tr>
+<td>Job scam</td>
+<td><code>body_job_scam_unsolicited.yml</code></td>
+<td>Usually spam class</td>
+</tr>
+<tr>
+<td>Empty or near-empty probe</td>
+<td><code>recon_empty_message_uncommon_sender.yml</code></td>
+<td>Possible list validation before a campaign</td>
+</tr>
+<tr>
+<td>Authorised phishing simulation</td>
+<td><code>exclusions/</code> (11 vendor files, shipped inactive)</td>
+<td>Classify Simulation. An excluded message gets no rule or automation, so the exclusion is itself a blind spot if spoofed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="82-two-campaigns-worth-reading-in-full">8.2 Two campaigns worth reading in full</h3>
+<p>They show how the pieces chain together:</p>
+<ul>
+<li><strong>Knight Office</strong> (<a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress, 2 Sep 2026</a>). A DocuSign-style reminder with self-spoofed headers,
+  linked through a legitimate tracking service to a compromised website. That site was down when Huntress looked;
+  from matching lures they infer the next stage was a fake SharePoint or Teams page. After the victim completed
+  MFA, session tokens were replayed. Sign-in logs showed <strong>zero bad password attempts</strong>. The attacker then registered a device in Entra ID and bound a Windows Hello for Business credential
+  to keep access.</li>
+<li><strong>EvilTokens</strong> (<a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft, 22 Sep 2026</a>). A phishing-as-a-service kit built on device code
+  phishing, with lure themes including invoices, shared files, document signing, voicemail and password expiry.
+  Redirect logic was hosted on mainstream cloud platforms. After access: mailbox review, searching finance users'
+  mail for payment details, inbox rules to hide activity, and device registration for persistence, in some cases
+  within 10 minutes.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="9-after-the-click-scope-and-account-takeover"><h2 id="9-after-the-click-scope-and-account-takeover">9. After the click: scope and account takeover</h2>
+<h3 id="91-scope-the-message">9.1 Scope the message</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> In this order:</p>
+<ol>
+<li><strong>Recipients.</strong> Open the message group for the full recipient list. Groups hold similar, not identical,
+   messages and stop collecting after 2 to 3 days (<a href="https://docs.sublime.security/docs/message-groups" target="_blank" rel="noopener noreferrer">Message groups</a>), so pivot on the sender, link
+   domain and attachment hash as well (<a href="#66-query-fragments">section 6.6</a>). If your role cannot hunt or search
+   (<a href="#55-hunts-and-what-the-analyst-role-can-do">5.5</a>), hand the pivots to someone who can and record who ran them.</li>
+<li><strong>Delivery.</strong> Establish whether it reached the inbox and how long it sat there before remediation
+   (<a href="#53-actions-what-each-one-does-to-the-mailbox">5.3</a>).</li>
+<li><strong>Interaction.</strong> Link-click records (<a href="#56-who-clicked">5.6</a>), replies to the sender, and the user's own account
+   of what they did.</li>
+<li><strong>Authentication.</strong> If a user reached a credential page or entered a code, move to the identity logs.</li>
+<li><strong>Endpoint.</strong> If a file was opened or a command pasted, hand off to the endpoint side with: user and host, the
+   time in UTC, file name and SHA-256, the URL and final URL, and the pasted command exactly as the lure showed
+   it. The command text is evidence; capture it, do not retype it.</li>
+</ol>
+<h3 id="92-signs-an-account-has-been-taken-over">9.2 Signs an account has been taken over</h3>
+<p><strong>Mailbox</strong> (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>)</p>
+<ul>
+<li>Inbox rules that forward mail to unknown addresses, or move mail to <strong>Notes</strong>, <strong>Junk Email</strong> or <strong>RSS
+  Subscriptions</strong>.</li>
+<li>Suspicious messages in Sent Items or Deleted Items; missing or deleted mail.</li>
+<li>Recently added external forwarding.</li>
+<li>The mailbox is blocked from sending.</li>
+<li>Changes to the user's entry in the address list, frequent password changes or unexplained lockouts, an altered
+  signature.</li>
+</ul>
+<p><strong>Inbox rules</strong> (<a href="https://redcanary.com/threat-detection-report/techniques/email-hiding-rule/" target="_blank" rel="noopener noreferrer">Red Canary, hiding rules</a>; <a href="https://redcanary.com/threat-detection-report/techniques/email-forwarding-rule/" target="_blank" rel="noopener noreferrer">Red Canary, forwarding rules</a>)</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Look for</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rule actions</td>
+<td><code>DeleteMessage</code>, <code>MarkAsRead</code>, <code>MoveToFolder</code>; <code>ForwardTo</code>, <code>ForwardAsAttachmentTo</code>, <code>RedirectTo</code></td>
+</tr>
+<tr>
+<td>Destination folders</td>
+<td>Archive, Conversation History, Deleted Items, Junk Email, RSS Feeds, RSS Subscriptions</td>
+</tr>
+<tr>
+<td>Rule names</td>
+<td>Special characters only, repeated characters, or a single 2 to 4 character word</td>
+</tr>
+<tr>
+<td>Keyword filters (<code>SubjectOrBodyContainsWords</code>)</td>
+<td>Security terms (for example "phish", "hack", "spam", "suspicious") and finance or payroll terms. Red Canary's page has the full lists</td>
+</tr>
+<tr>
+<td>Mailbox-level forwarding</td>
+<td><code>Set-Mailbox</code> with <code>ForwardingSmtpAddress</code> (external) or <code>ForwardingAddress</code> (internal)</td>
+</tr>
+<tr>
+<td>Where it is logged</td>
+<td>Microsoft 365 Unified Audit Log. Key operation <code>New-InboxRule</code>; also <code>Set-InboxRule</code>, <code>Remove-InboxRule</code>, <code>Disable-InboxRule</code>, <code>Set-Mailbox</code>. The event records the rule's parameters, user, mailbox, client IP and app ID</td>
+</tr>
+<tr>
+<td><code>UpdateInboxRules</code></td>
+<td>Typically written by the Outlook desktop client, in a different record format from the other operations. A search built for <code>New-InboxRule</code> can miss it (<a href="https://redcanary.com/threat-detection-report/techniques/email-forwarding-rule/" target="_blank" rel="noopener noreferrer">Red Canary, forwarding rules</a>)</td>
+</tr>
+<tr>
+<td>Linking to a sign-in</td>
+<td><code>UniqueTokenId</code> ties the audit event to a non-interactive sign-in; <code>SessionId</code> builds a timeline for the same logon session (<a href="https://redcanary.com/threat-detection-report/techniques/email-hiding-rule/" target="_blank" rel="noopener noreferrer">Red Canary, hiding rules</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Forwarding rules can keep mail flowing to the attacker after credentials are reset, and rules can be hidden from
+Outlook and most admin tools (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1114.003</a>). Microsoft's command in 9.4 includes <code>-IncludeHidden</code>.</p>
+<p><strong>Identity</strong></p>
+<ul>
+<li>Sign-ins from an unexpected location or device. Microsoft singles out <strong>non-interactive</strong> sign-ins for immediate
+  attention (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft, token theft playbook</a>).</li>
+<li>Audit log: newly registered devices, added MFA methods, credential changes; mass or unusual file download
+  (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft, token theft playbook</a>).</li>
+<li>Not every token-theft alert has a matching entry in the sign-in log; Microsoft's playbook also checks Office
+  activity and audit logs (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft, token theft playbook</a>).</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Entra ID Protection detection</th>
+<th>Meaning (<a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks" target="_blank" rel="noopener noreferrer">Microsoft</a>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anomalous token</td>
+<td>Unusual token traits, such as lifetime or use from an unfamiliar location, that may indicate replay. Microsoft notes a higher than normal chance of false positives at low and medium risk levels</td>
+</tr>
+<tr>
+<td>Attacker in the Middle</td>
+<td>The session is linked to a malicious reverse proxy. Raises the user to high risk</td>
+</tr>
+<tr>
+<td>Unfamiliar sign-in properties</td>
+<td>IP, network, location, device or browser not seen for this user</td>
+</tr>
+<tr>
+<td>Suspicious inbox forwarding</td>
+<td>An inbox rule forwards mail to an external address</td>
+</tr>
+<tr>
+<td>Suspicious inbox manipulation rules</td>
+<td>Rules that delete or move messages are set on the inbox</td>
+</tr>
+<tr>
+<td>Possible attempt to access Primary Refresh Token</td>
+<td>Fires only where Microsoft Defender for Endpoint is deployed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each detection has its own licence requirement, listed on the source page. A tenant without that licence will not
+show it, so a quiet risk report is not evidence of a clean account.</p>
+<p><strong>Device code sign-ins.</strong> In the Entra sign-in logs, the <strong>authentication protocol</strong> filter has a device code
+option, and the <strong>original transfer method</strong> property shows "Device code flow" for a session that began that way
+(<a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows" target="_blank" rel="noopener noreferrer">Microsoft, authentication flows</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Absence of failed password attempts proves nothing in a token-theft case. In the Knight Office
+incident Huntress saw zero bad password attempts (<a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress</a>).</p>
+<h3 id="93-capture-before-you-change-and-know-the-evidence-clocks">9.3 Capture before you change, and know the evidence clocks</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Containment comes first when an attacker is active, but record state as you go. Removing a rule, a
+device or a sign-in method before writing it down destroys the attacker's configuration.</p>
+<ul>
+<li>Export the full output of the forwarding and inbox-rule commands in 9.4 before changing anything.</li>
+<li><strong>Disable</strong> a suspicious rule first and delete it at recovery. Microsoft's playbook has investigators record
+  suspicious rules, IP addresses and added credentials, and lists disabling suspicious email rules under
+  remediation (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft, token theft playbook</a>).</li>
+<li>Record each registered device and each authentication method (identifier, name, time added) before removal.</li>
+<li>Export the original message as <code>.eml</code> with full headers, and note its <code>Message-ID</code> and SHA-256.</li>
+<li>Put every timestamp in UTC and say so. Note who collected each item, when, and from which system.</li>
+<li>Do not send investigation details, the customer note or new credentials to the affected mailbox. The attacker
+  may be reading it. Microsoft says not to email the new password to the user
+  (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>). Use the phone or another verified channel.</li>
+</ul>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>How long it lasts</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entra ID sign-in and audit logs</td>
+<td>7 days on Free, 30 days on P1 and P2</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Entra ID risky sign-ins</td>
+<td>7 days Free, 30 days P1, 90 days P2</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Microsoft Purview Audit (Standard)</td>
+<td>On by default. 180 days</td>
+<td><a href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Microsoft Purview Audit (Premium)</td>
+<td>Exchange, SharePoint, OneDrive and Entra ID records one year by default</td>
+<td><a href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Google Workspace user, admin, OAuth token, Gmail and Drive log events</td>
+<td>6 months. OAuth and token events can lag by hours</td>
+<td><a href="https://knowledge.workspace.google.com/admin/reports/data-retention-and-lag-times" target="_blank" rel="noopener noreferrer">Google</a></td>
+</tr>
+<tr>
+<td>Google Workspace Email log search</td>
+<td>30 days</td>
+<td><a href="https://knowledge.workspace.google.com/admin/reports/data-retention-and-lag-times" target="_blank" rel="noopener noreferrer">Google</a></td>
+</tr>
+<tr>
+<td>Sublime stored messages (hunts)</td>
+<td>The tenant's retention setting, capped at 30 days</td>
+<td><a href="https://docs.sublime.security/docs/hunt-and-backtest" target="_blank" rel="noopener noreferrer">Hunt and backtest</a></td>
+</tr>
+<tr>
+<td>A message quarantined in Microsoft 365</td>
+<td>Restorable for 14 days from receipt by default</td>
+<td><a href="https://docs.sublime.security/docs/quarantine" target="_blank" rel="noopener noreferrer">Quarantine</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> On a 30-day sign-in log, an account takeover reported three weeks late leaves you days. Ask early
+whether the customer exports these logs to a SIEM, and export what exists now.</p>
+<h3 id="94-containment-microsoft-365">9.4 Containment: Microsoft 365</h3>
+<p>The order Microsoft documents (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Responding to a compromised email account</a>):</p>
+<ol>
+<li><strong>Disable the account</strong> (preferred), or reset the password if it cannot be disabled. For accounts synced from
+   Active Directory, reset the password there twice. For federated identities, change it on-premises. Enforce MFA.
+   App passwords are not covered by the reset: the user should delete and recreate them.</li>
+<li><strong>Revoke sessions:</strong> <code>Connect-MgGraph -Scopes User.RevokeSessions.All</code>, then
+   <code>Revoke-MgUserSignInSession -UserId &lt;UPN&gt;</code>.</li>
+<li><strong>Review registered MFA devices</strong> and remove unrecognised methods.</li>
+<li><strong>Review applications with user consent</strong> and revoke those that should not be there.</li>
+<li><strong>Review administrative roles.</strong></li>
+<li><strong>Review mail forwarding:</strong>
+   - <code>Get-Mailbox -Identity &lt;Identity&gt; | Format-List Forwarding*Address,DeliverTo*</code>
+   - <code>Get-InboxRule -Mailbox &lt;Identity&gt; -IncludeHidden | Format-List Name,Enabled,RedirectTo,Forward*,Identity</code></li>
+</ol>
+<p>Then investigate: Entra sign-in logs, audit logs, message trace and the account's Sent Items. Re-enable the
+account only after a password reset.</p>
+<p><strong>Why a password reset alone is not enough</strong></p>
+<ul>
+<li><strong>A reset does not revoke every token.</strong> Microsoft's revocation table shows that a user password change, a
+  self-service reset, or an admin reset in the Azure portal leaves non-password-based cookies and tokens alive.
+  Only revoking all refresh tokens revokes every type (<a href="https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens" target="_blank" rel="noopener noreferrer">Microsoft, refresh tokens</a>).</li>
+<li><strong>Revocation stops new tokens, not one already issued.</strong> For a client that does not support continuous access
+  evaluation, an access token lasts one hour by default. Where continuous access evaluation applies (Microsoft
+  names Exchange Online, SharePoint Online, Teams and Graph), disabling the account, resetting the password and
+  revoking tokens are enforced in near real time, with up to 15 minutes of latency
+  (<a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation" target="_blank" rel="noopener noreferrer">Microsoft, CAE</a>; <a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access" target="_blank" rel="noopener noreferrer">Microsoft, revoke user access</a>).</li>
+<li><strong>An application's own session is outside Entra ID's reach.</strong> The application has to end it
+  (<a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access" target="_blank" rel="noopener noreferrer">Microsoft, revoke user access</a>).</li>
+<li><strong>The attacker may have added their own way back in.</strong> In Knight Office the attacker registered a device and
+  bound a Windows Hello for Business credential (<a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress</a>). Microsoft's remediation includes
+  deleting added authentication methods and devices (<a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Microsoft, token theft playbook</a>).</li>
+<li>Microsoft's EvilTokens guidance recommends temporarily disabling the account because existing access tokens can
+  stay valid for up to an hour (<a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
+</ul>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Assume up to an hour of residual access on anything not covered by continuous access evaluation,
+and check what happened in that window. Microsoft's device command disables <strong>all</strong> of the user's registered
+devices, including their real laptop and phone (<a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access" target="_blank" rel="noopener noreferrer">Microsoft, revoke user access</a>). Agree that with the
+customer before running it.</p>
+<h3 id="95-persistence-beyond-inbox-rules">9.5 Persistence beyond inbox rules</h3>
+<p>Check each of these before calling an account clean.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>What the source says</th>
+<th>ATT&amp;CK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mailbox and folder delegation</td>
+<td><code>Add-MailboxPermission</code> adds permissions to a mailbox. Assigning the Default or Anonymous user a role on the mailbox root or Inbox lets any account in the tenant keep access (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>T1098.002</td>
+</tr>
+<tr>
+<td>Organisation-wide mail flow rules</td>
+<td>Exchange transport rules evaluate all mail against conditions and can forward or modify it for the whole organisation (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>)</td>
+<td>T1114.003, T1564.008</td>
+</tr>
+<tr>
+<td>OAuth application consent</td>
+<td>Search the audit log for the activity <strong>Consent to application</strong>. Entries can take 30 minutes to 24 hours to appear. <strong>Disable</strong> a malicious application; do not just delete it, because it can return if another user consents (<a href="https://learn.microsoft.com/en-us/security/operations/incident-response-playbook-app-consent" target="_blank" rel="noopener noreferrer">Microsoft, app consent playbook</a>)</td>
+<td>T1528, T1550.001</td>
+</tr>
+<tr>
+<td>Added authentication methods and devices</td>
+<td>Review and remove anything the user does not recognise (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>; <a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress</a>)</td>
+<td>T1556.006, T1098.005</td>
+</tr>
+<tr>
+<td>App passwords</td>
+<td>Not revoked by a password reset (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="96-what-did-they-read">9.6 What did they read?</h3>
+<p>Customers ask this first, and breach-notification decisions depend on it (<a href="#12-frameworks-and-obligations">section 12</a>).</p>
+<p><code>MailItemsAccessed</code> is an Exchange Online mailbox-auditing action in Purview Audit (Standard), enabled by default
+for users with an Office 365 or Microsoft 365 E3 or E5 licence (<a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Access type</th>
+<th>What is recorded</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sync</strong></td>
+<td>One event for the folder, written when a desktop Outlook client synchronises it</td>
+<td>Treat every item in that folder as accessed. If a sync shares the attacker's IP and protocol, Microsoft says to treat the whole mailbox as compromised</td>
+</tr>
+<tr>
+<td><strong>Bind</strong></td>
+<td>Individual message access, identified by <code>InternetMessageId</code>. Binds within two minutes are aggregated into one record</td>
+<td>Gives you the specific messages. Use the IDs to find and review them</td>
+</tr>
+</tbody>
+</table></div>
+<p>Useful fields: <code>MailAccessType</code>, <code>ClientIPAddress</code>, <code>ClientInfoString</code>, <code>SessionId</code>, <code>OperationCount</code>, <code>Folders</code>.
+Microsoft's example search:</p>
+<pre><code>Search-UnifiedAuditLog -StartDate &lt;date&gt; -EndDate &lt;date&gt; -UserIds &lt;user&gt; -Operations MailItemsAccessed -ResultSize 1000
+</code></pre>
+<p>An attacker who synchronises a mailbox and then works offline leaves no further server-side records
+(<a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Report exposure as fact: which folders were synced, which messages were bound, from which IP and
+session, in which window, and what the logs cannot show. Whether that amounts to a notifiable breach is for the
+customer and their counsel.</p>
+<h3 id="97-containment-google-workspace">9.7 Containment: Google Workspace</h3>
+<p>The order Google documents (<a href="https://knowledge.workspace.google.com/admin/support/troubleshooting/identify-and-secure-compromised-accounts" target="_blank" rel="noopener noreferrer">Identify and secure compromised accounts</a>):</p>
+<ol>
+<li><strong>Suspend the user.</strong> Suspending resets the user's sign-in cookies and OAuth tokens.</li>
+<li><strong>Investigate:</strong> User log events for sign-ins, Email log search for delivery, OAuth, Groups, Drive and Calendar
+   log events, linked mobile devices (wipe any that are suspicious), and mailbox settings such as forwarding
+   (through the Gmail API). If the user is an administrator, review the Admin audit log.</li>
+<li><strong>Revoke access:</strong> reset the password, revoke the user's OAuth 2.0 tokens, remove app passwords.</li>
+<li><strong>Restore:</strong> unsuspend, issue a temporary password, enable 2-Step Verification, and have the user review
+   filters, forwarding and recovery options.</li>
+</ol>
+<p>This section is thinner than the Microsoft one. Google's investigation-tool and delegation pages were not read.</p>
+<h3 id="98-when-money-has-moved">9.8 When money has moved</h3>
+<p>The FBI's guidance for business email compromise: contact the originating financial institution as soon as the
+fraud is recognised to request a recall or reversal and a Hold Harmless Letter or Letter of Indemnity, and file a
+detailed complaint at ic3.gov including the banking information. Acting quickly may reduce or eliminate the loss
+(<a href="https://www.ic3.gov/CrimeInfo/BEC" target="_blank" rel="noopener noreferrer">FBI IC3</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> This is time-critical and it is the customer's call to make to their bank. Get the right person at
+the customer on the phone immediately; do not wait for the investigation to finish. Preserve the fraudulent
+instruction exactly as received: the original message with headers, any attachment, and the beneficiary bank
+details. Do not discuss the fraud over a mailbox that may be compromised.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Throughout section 9: what you do yourself and what you recommend to the customer depends on the
+agreed playbook for that customer. Record each action with its time and who approved it.</p>
+<hr />
+</section>
+<section class="sec" data-sec="10-safe-handling-and-lookups"><h2 id="10-safe-handling-and-lookups">10. Safe handling and lookups</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What the source says</th>
+<th>Caution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sublime link analysis and file functions</strong></td>
+<td>Links judged suspicious are opened in a headless browser and screenshots checked for brand logos; files are unpacked and scanned (<a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a>; <a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a>)</td>
+<td>Stays inside the platform. Use it first</td>
+</tr>
+<tr>
+<td><strong>Sublime EML Analyzer</strong></td>
+<td>Sublime lists an "EML analyzer" tool for analysing a single email, at analyzer.sublime.security (<a href="https://sublime.security/product/hunt" target="_blank" rel="noopener noreferrer">Sublime</a>)</td>
+<td><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> It is outside the customer's tenant. Use it for public samples and practice, not customer mail, unless your team allows it</td>
+</tr>
+<tr>
+<td><strong>VirusTotal</strong></td>
+<td>Results are shared with the examining partners and the public community, and the contents of submitted files or pages may be shared with premium customers (<a href="https://docs.virustotal.com/docs/how-it-works" target="_blank" rel="noopener noreferrer">VirusTotal</a>)</td>
+<td><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Search by hash first. Uploading a customer's document publishes it</td>
+</tr>
+<tr>
+<td><strong>urlscan.io</strong></td>
+<td>All three visibility levels give the same results. Unlisted and Private scans do not appear on the front page, in public search or in aggregations. Unlisted scans can be found by vetted researchers and urlscan Pro subscribers. Private scans are not shared with third parties, but anyone who knows the scan's unique ID can open one (<a href="https://docs.urlscan.io/pages/faq" target="_blank" rel="noopener noreferrer">urlscan FAQ</a>)</td>
+<td>urlscan's own guidance: Public only when the URL holds no personal or confidential data, Unlisted when it may, Private when nobody else should see it. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> A phishing URL often carries the recipient's address or a token</td>
+</tr>
+<tr>
+<td><strong>Gmail "Show original" and Google Admin Toolbox Messageheader</strong></td>
+<td>Google's documented way to view and analyse the full header of a Gmail message (<a href="https://support.google.com/mail/answer/29436" target="_blank" rel="noopener noreferrer">Google</a>)</td>
+<td><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Headers alone still contain recipient addresses and internal host names. Customer headers stay out of public analysers unless the customer allows it</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> General handling:</p>
+<ul>
+<li>Do not open a suspect link or file on your own workstation. Use the platform's analysis or a sandbox your team
+  provides.</li>
+<li>Do not reply to the sender, click unsubscribe, or call the number in the message.</li>
+<li>Do not forward a live phish. Move samples through the platform.</li>
+<li>Defang indicators in tickets and chat (<code>hxxps://</code>, <code>example[.]org</code>) so nobody clicks them by accident.</li>
+<li>Anything you interact with can inform the sender. Tracking pixels exist to verify that a message was received
+  (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1598.003</a>), and a link that carries the recipient's address does the same when visited.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="11-ticket-notes-client-messages-and-recommendations"><h2 id="11-ticket-notes-client-messages-and-recommendations">11. Ticket notes, client messages and recommendations</h2>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> This whole section is working practice. Your team's templates and the customer's agreed playbook
+take priority. All names, addresses and times in the examples are synthetic.</p>
+<h3 id="111-rules-for-every-note">11.1 Rules for every note</h3>
+<ul>
+<li><strong>Lead with the outcome.</strong> Verdict, who is affected, what has been done, what the reader must do.</li>
+<li><strong>Separate what you observed from what you concluded.</strong> "DMARC failed for example.com" is an observation.
+  "Spoofed" is a conclusion.</li>
+<li><strong>Use UTC and say so.</strong> Give the time you became aware, not just the time of the email.</li>
+<li><strong>Count things.</strong> Recipients, clicks, credentials entered. "Some users" is not a scope.</li>
+<li><strong>Say what you could not determine,</strong> and what would settle it.</li>
+<li><strong>Name the evidence</strong> and where it is kept, so the next analyst does not have to find it again.</li>
+<li><strong>Defang indicators</strong> and never paste a working malicious link into a customer email.</li>
+<li><strong>Do not make legal statements.</strong> Do not write "breach", "no data was accessed" or "no notification is
+  required". Report what was accessed, what could have been, and what is unknown (<a href="#12-frameworks-and-obligations">section 12</a>).</li>
+<li><strong>One action per line for the customer,</strong> each with an owner and a reason.</li>
+<li><strong>Make the first line readable alone.</strong> It is what shows on a phone lock screen.</li>
+<li><strong>Do not write to a mailbox that may be compromised.</strong> Phone, or use another verified channel.</li>
+<li><strong>Blocklist with care</strong> (<a href="#53-actions-what-each-one-does-to-the-mailbox">5.3</a>).</li>
+</ul>
+<p>Every note should also carry: ticket and customer, analyst, the source (rule name or user report), Attack Score and
+ASA verdict, sender, Reply-To and subject, recipient count, time delivered and time remediated, and defanged
+indicators.</p>
+<p><strong>Severity follows interaction and impact, not the rule's severity label.</strong> A working ladder:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Money moved or about to; confirmed account takeover; code ran on a host; privileged or executive account; internal phishing in progress</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Credentials or a code entered with no confirmed use; malicious file opened with no detection</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Malicious and delivered, with a click only or no interaction</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Spam, graymail, benign, simulation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Response times and who to call out of hours come from the customer's contract and your team's playbook, not from
+this page.</p>
+<h3 id="112-ticket-notes-by-outcome">11.2 Ticket notes by outcome</h3>
+<p>Copy the one that fits and fill the brackets.</p>
+<p><strong>A. Benign or false positive</strong></p>
+<pre><code>VERDICT     Benign. Rule &quot;[rule name]&quot; fired on [what it matched].
+WHY BENIGN  [Sender is a known vendor with N prior messages / expected notification from &lt;service&gt; / internal process].
+CHECKED     Sender history, authentication ([spf/dkim/dmarc results]), link destination ([domain]), [attachment type].
+ACTION      Classified benign. No remediation. [Rule exclusion requested for &lt;sender + rule&gt; / none needed].
+</code></pre>
+<p><strong>B. Spam or graymail</strong></p>
+<pre><code>VERDICT     [Spam / Graymail]. No credential request, payload or impersonation found.
+CHECKED     Links resolve to [marketing / storefront] content. No login form. No attachment.
+ACTION      Classified [spam/graymail]. [Moved to junk / Promotions]. No customer contact needed.
+</code></pre>
+<p><strong>C. Malicious, removed before anyone interacted</strong></p>
+<pre><code>VERDICT     Malicious: [credential phishing / malware delivery / callback phishing / BEC attempt].
+WHAT        [One sentence: lure theme, sender shown, where the link or file leads].
+SCOPE       [N] recipients at [customer]. Delivered [time UTC]. Remediated [time UTC] ([automation / analyst]).
+INTERACTION None recorded. Link tracking [was / was not] active for this message. No replies to the sender.
+ACTION      Message group quarantined. [Sender blocklisted: attacker-controlled address.] Pivot on sender, link domain and hash run by [whom]: [result].
+OPEN        [Nothing / items].
+</code></pre>
+<p><strong>D. User clicked, no credentials entered</strong></p>
+<pre><code>VERDICT     Malicious. [N] click(s), no credential entry confirmed.
+WHO         [user] clicked at [time UTC] from [device / IP if known].
+CHECKED     Landing page was [login form / download / dead]. User states [what they did].
+            Sign-in logs for [user] from [time] to [time]: [no new sessions / details].
+            [EDR: no download or process activity tied to the click / details].
+ACTION      Message group quarantined. [Password reset and session revoke recommended as a precaution / not required because ...].
+OPEN        [e.g. sign-in logs requested from customer].
+</code></pre>
+<p><strong>E. Credentials or a code entered: suspected account takeover</strong></p>
+<pre><code>SEVERITY    High. Escalated to [IR / customer contact] at [time UTC].
+VERDICT     Malicious. [user] entered [password and MFA / a device code] at about [time UTC].
+EVIDENCE    [Click record / user statement / sign-in from &lt;IP, ASN, country, user agent&gt; at &lt;time UTC&gt;].
+POST-ACCESS [Inbox rule &quot;&lt;name&gt;&quot; created &lt;time&gt; / forwarding to &lt;address&gt; / device registered / app consent / none found yet].
+CONTAINED   [Account disabled / password reset / sessions revoked / MFA methods reviewed] by [whom] at [time UTC].
+NOT DONE    [What is still outstanding and who owns it].
+ATTACKER    Source IP(s), user agent, application, session or token identifier, interactive or non-interactive, device code or not.
+ACCOUNT     Cloud-only, synced or federated. Roles held. MFA method used. Licence tier that bounds the logs.
+CHECKED     Inbox rules incl. hidden [ ] forwarding [ ] delegation [ ] devices [ ] sign-in methods [ ] app consents [ ] mail flow rules [ ]
+EXPOSURE    Mailbox access window: [first suspicious sign-in] to [containment]. Data accessed: [MailItemsAccessed result / not yet assessed].
+PRESERVED   Original message (.eml, Message-ID, SHA-256), headers, sign-in and audit log exports saved to [location]. Logs expire [date].
+CONTACT     Do not contact [user] through the affected mailbox.
+</code></pre>
+<p><strong>F. File opened or command pasted: endpoint pivot</strong></p>
+<pre><code>SEVERITY    High. Handed to endpoint queue at [time UTC], ticket [id].
+WHAT        [user] [opened &lt;file name, sha256&gt; / pasted a command from &lt;lure&gt;] on [host] at [time UTC].
+HANDOFF     File hash, download URL, parent process expected ([mail client / browser]), time window, user and host.
+EMAIL SIDE  Message group quarantined. [N] other recipients, [N] interactions.
+</code></pre>
+<p><strong>G. Payment or bank-detail fraud</strong></p>
+<pre><code>SEVERITY    Critical. Customer contact phoned at [time UTC]: [name, role].
+WHAT        [Request to change bank details / pay invoice] from [sender shown]. [Payment of &lt;amount&gt; sent &lt;date&gt; / not yet paid].
+HOW         [Lookalike domain / reply-to change / message sent from a genuine but compromised mailbox].
+URGENT      Customer advised to contact their bank immediately to request a recall and to file at ic3.gov.
+ALSO        Check whether the customer's own mailbox was the source: [inbox rules, sign-ins checked: result].
+PRESERVED   The fraudulent messages and any changed bank details saved to [location].
+</code></pre>
+<p><strong>H. Email bomb</strong></p>
+<pre><code>VERDICT     Email bomb against [user]: about [N] messages between [start] and [end] UTC.
+ACTION      [Automation moved N to junk.] Not-remediated list reviewed: [N legitimate, N remediated].
+WARNED      User and help desk told to expect unsolicited &quot;IT support&quot; calls or chats and not to grant remote access.
+WATCH       [user]'s sign-ins and endpoint for [period].
+</code></pre>
+<p><strong>I. Phishing simulation</strong></p>
+<pre><code>VERDICT     Authorised phishing simulation ([vendor]). Classified Simulation.
+ACTION      No remediation. [Exclusion for this vendor is inactive in this tenant: recommended enabling it.]
+</code></pre>
+<h3 id="113-messages-to-the-customer">11.3 Messages to the customer</h3>
+<p><strong>Routine: malicious mail removed, no action needed</strong></p>
+<pre><code>Subject: [Customer] – phishing email removed, no action needed – [date]
+
+We removed a phishing email sent to [N] people at [customer] at [time] UTC.
+
+What it was: a message posing as [brand/person] asking recipients to [action].
+What we did: removed it from all [N] mailboxes at [time] UTC and blocked the sender.
+Did anyone interact: we found no clicks or replies. [Link tracking was active for this message.]
+What you need to do: nothing. If anyone tells you they clicked or replied before [time], please let us know.
+
+Recipient list attached. Reference: [ticket].
+</code></pre>
+<p><strong>Action required: account at risk</strong></p>
+<pre><code>Subject: ACTION REQUIRED – [user]'s account may be compromised – [date]
+
+[user] entered their sign-in details on a phishing page at about [time] UTC.
+
+Please do these today, in this order:
+1. Disable the account or reset its password. Owner: [IT contact]. Reason: stops new sign-ins.
+2. Revoke all active sessions. Reason: a password reset alone does not end sessions the attacker already holds.
+3. Review and remove any sign-in methods or devices [user] does not recognise.
+4. Review inbox rules and mail forwarding on the mailbox, including hidden rules.
+5. Review applications [user] has granted access to.
+
+6. Have [user] delete and recreate any app passwords.
+
+We are sending this to you rather than to [user] because the mailbox may still be watched.
+
+What we have done: removed the email from [N] mailboxes.
+What we know: [facts, with times].
+What we do not know yet: whether the account was used after [time]. Please send us [logs / access] so we can check.
+
+We will update you by [time]. Call [number] if you need us sooner. Reference: [ticket].
+</code></pre>
+<p><strong>Urgent: payment fraud (phone first, then send this)</strong></p>
+<pre><code>Subject: URGENT – suspected payment fraud – call your bank now – [date]
+
+Following our call at [time] UTC:
+
+1. Call your bank now and ask them to recall or reverse the payment of [amount] made on [date] to [account].
+   Speed matters more than anything else here.
+2. File a complaint at ic3.gov with the payment details.
+3. Do not reply to the sender. Keep every email in the conversation.
+4. Confirm any future change of bank details by phoning a number you already hold, not one from an email.
+
+We are checking whether a mailbox at [customer] was used to send or intercept these messages and will report by [time].
+Reference: [ticket].
+</code></pre>
+<p><strong>Closing a user report</strong></p>
+<pre><code>Subject: Re: your reported email – [verdict]
+
+Thanks for reporting this. It was [a phishing email / spam / a legitimate message from &lt;sender&gt;].
+[We have removed it from your mailbox and from [N] others. / It is safe to use.]
+[If you clicked a link or entered a password before reporting, reply to tell us. You are not in trouble; we just need to secure your account.]
+</code></pre>
+<h3 id="114-recommendations-that-follow-from-findings">11.4 Recommendations that follow from findings</h3>
+<p>Offer the recommendation that matches what you actually found. Each one below is tied to a source.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>If you found</th>
+<th>Recommend</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Device code phishing</td>
+<td>Block the device code flow with Conditional Access wherever possible, scoping any exception to the specific accounts that need it</td>
+<td><a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft</a>; <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Token theft or AiTM</td>
+<td>Phishing-resistant MFA, sign-in risk policies, blocking legacy authentication, and continuous access evaluation</td>
+<td><a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Microsoft</a>; <a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>A rogue device or sign-in method added</td>
+<td>Routine review of newly registered devices, Windows Hello for Business credentials and authentication methods</td>
+<td><a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Huntress</a></td>
+</tr>
+<tr>
+<td>External forwarding used by the attacker</td>
+<td>An outbound spam filter policy that stops users auto-forwarding to external recipients</td>
+<td><a href="https://redcanary.com/threat-detection-report/techniques/email-forwarding-rule/" target="_blank" rel="noopener noreferrer">Red Canary</a></td>
+</tr>
+<tr>
+<td>Malicious inbox rules</td>
+<td>Confirm <code>New-InboxRule</code> events are collected and alerted on. Consider turning off rule creation in Outlook on the web, noting this does not block PowerShell</td>
+<td><a href="https://redcanary.com/threat-detection-report/techniques/email-hiding-rule/" target="_blank" rel="noopener noreferrer">Red Canary</a></td>
+</tr>
+<tr>
+<td>The customer's own domain was spoofed and DMARC is <code>p=none</code></td>
+<td>Move DMARC to an enforcing policy in stages</td>
+<td><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1684.002</a>; <a href="https://cas.docs.cisecurity.org/en/latest/source/Controls9/" target="_blank" rel="noopener noreferrer">CIS Control 9.5</a>; <a href="https://www.pcisecuritystandards.org/eucm_wednesday_track-2_07_best-practices-for-anti-phishing-mechanisms-pci-dss-v4-0-req-5-4_vui-huang-tea_final_approved/" target="_blank" rel="noopener noreferrer">PCI SSC deck</a></td>
+</tr>
+<tr>
+<td>Payment or bank-detail fraud</td>
+<td>Verify any change to account details through a second channel with the intended recipient</td>
+<td><a href="https://www.ic3.gov/CrimeInfo/BEC" target="_blank" rel="noopener noreferrer">FBI IC3</a></td>
+</tr>
+<tr>
+<td>A malicious application was granted consent</td>
+<td>Disable the application rather than only deleting it, and review who can consent to applications</td>
+<td><a href="https://learn.microsoft.com/en-us/security/operations/incident-response-playbook-app-consent" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Internal spoofing through Direct Send</td>
+<td>Restrict or reject Direct Send</td>
+<td><a href="https://techcommunity.microsoft.com/blog/exchange/what-is-direct-send-and-how-to-secure-it/4439865" target="_blank" rel="noopener noreferrer">Microsoft Exchange Team</a></td>
+</tr>
+<tr>
+<td>Sign-in logs had already expired</td>
+<td>Export sign-in and audit logs to a SIEM, or raise the retention tier</td>
+<td><a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener noreferrer">Microsoft</a>; <a href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+<tr>
+<td>Malware arrived as a file type the business does not use</td>
+<td>Block unnecessary file types at the mail layer</td>
+<td><a href="https://cas.docs.cisecurity.org/en/latest/source/Controls9/" target="_blank" rel="noopener noreferrer">CIS Control 9.6</a></td>
+</tr>
+<tr>
+<td>Google Workspace account taken over</td>
+<td>2-Step Verification, preferably with security keys</td>
+<td><a href="https://knowledge.workspace.google.com/admin/support/troubleshooting/identify-and-secure-compromised-accounts" target="_blank" rel="noopener noreferrer">Google</a></td>
+</tr>
+<tr>
+<td>You could not tell who clicked</td>
+<td>Enable link-click tracking for flagged messages</td>
+<td><a href="https://docs.sublime.security/docs/track-link-clicks" target="_blank" rel="noopener noreferrer">Track link clicks</a></td>
+</tr>
+<tr>
+<td>The message was only caught because a user reported it</td>
+<td>Keep the report button and abuse mailbox in place, and feed the miss to detection engineering</td>
+<td><a href="https://docs.sublime.security/docs/user-reported-phishing" target="_blank" rel="noopener noreferrer">User-reported phishing</a>; <a href="https://docs.sublime.security/docs/ade-autonomous-detection-engineer" target="_blank" rel="noopener noreferrer">ADÉ</a></td>
+</tr>
+<tr>
+<td>Admin account involved</td>
+<td>Phishing-resistant MFA for administrators</td>
+<td><a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+</section>
+<section class="sec" data-sec="12-frameworks-and-obligations"><h2 id="12-frameworks-and-obligations">12. Frameworks and obligations</h2>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> An analyst does not decide whether an incident is a reportable breach. Counsel and the customer do.
+Your part is to notice when a clock might be running, escalate quickly, and record facts well enough that the
+people who decide can rely on them. Nothing here is legal advice.</p>
+<h3 id="121-clocks-that-an-email-incident-can-start">12.1 Clocks that an email incident can start</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Regime</th>
+<th>What the source says</th>
+<th>Why it matters at your desk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>HIPAA Breach Notification Rule</strong> (US health data)</td>
+<td>An impermissible use or disclosure of protected health information is presumed to be a breach unless a risk assessment shows a low probability of compromise. One of the four required factors is whether the information was actually acquired or viewed. Individuals must be notified without unreasonable delay and no later than 60 days after discovery. A business associate must notify the covered entity within the same limit (<a href="https://www.hhs.gov/hipaa/for-professionals/breach-notification/index.html" target="_blank" rel="noopener noreferrer">HHS</a>)</td>
+<td>"Was the mailbox actually read, and which messages?" is a legal question as well as a technical one. Preserve the logs that can answer it</td>
+</tr>
+<tr>
+<td><strong>GDPR Article 33</strong> (EU personal data)</td>
+<td>The controller notifies the supervisory authority without undue delay and, where feasible, within 72 hours of becoming aware. A processor notifies the controller without undue delay. The controller must document every personal data breach (<a href="https://gdpr-info.eu/art-33-gdpr/" target="_blank" rel="noopener noreferrer">GDPR Art. 33</a>)</td>
+<td>Record the time you became aware, in UTC. Escalate the same shift</td>
+</tr>
+<tr>
+<td><strong>SEC Form 8-K Item 1.05</strong> (US public companies)</td>
+<td>A material cybersecurity incident is disclosed within four business days of the company determining it is material (<a href="https://www.sec.gov/newsroom/press-releases/2023-139" target="_blank" rel="noopener noreferrer">SEC</a>)</td>
+<td>Materiality is the customer's decision. They need your facts quickly to make it</td>
+</tr>
+<tr>
+<td><strong>Payment fraud</strong></td>
+<td>Contact the originating bank as soon as the fraud is recognised and file at ic3.gov (<a href="https://www.ic3.gov/CrimeInfo/BEC" target="_blank" rel="noopener noreferrer">FBI IC3</a>)</td>
+<td>The one clock where minutes matter. <a href="#98-when-money-has-moved">Section 9.8</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>There are others, including US state breach laws and contractual notice terms in the customer's agreement. They
+were not researched for this page.</p>
+<h3 id="122-control-frameworks-a-customer-may-ask-you-to-map-to">12.2 Control frameworks a customer may ask you to map to</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>What the source says</th>
+<th>How this page relates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>NIST SP 800-61 Rev. 3</strong> (April 2025)</td>
+<td>Incident response recommendations organised as a NIST Cybersecurity Framework 2.0 Community Profile. Supersedes Rev. 2 (<a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final" target="_blank" rel="noopener noreferrer">NIST</a>)</td>
+<td><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Triage and scoping sit under Detect, containment and customer notes under Respond, and the recommendations in 11.4 under Protect</td>
+</tr>
+<tr>
+<td><strong>NIST SP 800-177 Rev. 1</strong>, Trustworthy Email (February 2019)</td>
+<td>Recommends SPF, DKIM and DMARC for sending-domain authentication, TLS for transmission, and S/MIME for content (<a href="https://csrc.nist.gov/pubs/sp/800/177/r1/final" target="_blank" rel="noopener noreferrer">NIST</a>)</td>
+<td>The authority to cite when recommending a customer fix their email authentication</td>
+</tr>
+<tr>
+<td><strong>CIS Controls v8.1, Control 9</strong></td>
+<td>Email and web browser protections. Safeguards include 9.5 Implement DMARC, 9.6 Block Unnecessary File Types and 9.7 Deploy and Maintain Email Server Anti-Malware Protections (<a href="https://cas.docs.cisecurity.org/en/latest/source/Controls9/" target="_blank" rel="noopener noreferrer">CIS</a>)</td>
+<td>Gives recommendations a control number the customer's auditor recognises</td>
+</tr>
+<tr>
+<td><strong>PCI DSS v4.0.1, Requirement 5.4.1</strong></td>
+<td>Processes and automated mechanisms are in place to detect and protect personnel against phishing attacks. A PCI SSC community deck names DMARC, SPF and DKIM as example anti-spoofing controls (<a href="https://www.pcisecuritystandards.org/eucm_wednesday_track-2_07_best-practices-for-anti-phishing-mechanisms-pci-dss-v4-0-req-5-4_vui-huang-tea_final_approved/" target="_blank" rel="noopener noreferrer">PCI SSC deck</a>)</td>
+<td>Relevant to any customer that handles card data. The standard itself was not read, only this deck</td>
+</tr>
+<tr>
+<td><strong>MITRE ATT&amp;CK</strong></td>
+<td>Technique IDs for what was observed (<a href="#13-attck-map">section 13</a>)</td>
+<td>Put the IDs in the ticket so incidents can be counted and compared</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="123-handling-evidence-and-peoples-mail">12.3 Handling evidence and people's mail</h3>
+<ul>
+<li><strong>Access to message content is itself sensitive.</strong> Sublime's default Analyst role can view the contents of
+  flagged and user-reported messages only, not unflagged mail, and custom roles can limit content access by
+  verdict (<a href="https://docs.sublime.security/docs/role-based-access-control-rbac" target="_blank" rel="noopener noreferrer">Sublime RBAC</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Open only what the investigation needs, and note why.</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Keep the original message, full headers and the log exports you relied on with the ticket. Note
+  who collected each item and when.</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Customer mail and files stay out of public analysis tools unless the customer's agreement allows
+  it (<a href="#10-safe-handling-and-lookups">section 10</a>).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Record every containment action with its time and who approved it. That record is what a later
+  review, or a regulator, will ask for.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="13-attck-map"><h2 id="13-attck-map">13. ATT&amp;CK map</h2>
+<p>IDs, names and tactics as they appear in MITRE's Enterprise ATT&amp;CK data, version 20.2 (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Tactic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1566.001</td>
+<td>Spearphishing Attachment</td>
+<td>Initial Access</td>
+</tr>
+<tr>
+<td>T1566.002</td>
+<td>Spearphishing Link</td>
+<td>Initial Access</td>
+</tr>
+<tr>
+<td>T1566.003</td>
+<td>Spearphishing via Service</td>
+<td>Initial Access</td>
+</tr>
+<tr>
+<td>T1566.004</td>
+<td>Spearphishing Voice</td>
+<td>Initial Access</td>
+</tr>
+<tr>
+<td>T1598.003</td>
+<td>Spearphishing Link (Phishing for Information)</td>
+<td>Reconnaissance</td>
+</tr>
+<tr>
+<td>T1586.002</td>
+<td>Compromise Accounts: Email Accounts</td>
+<td>Resource Development</td>
+</tr>
+<tr>
+<td>T1204.001 / .002 / .004</td>
+<td>Malicious Link / Malicious File / Malicious Copy and Paste</td>
+<td>Execution</td>
+</tr>
+<tr>
+<td>T1027.006</td>
+<td>HTML Smuggling</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1027.017</td>
+<td>SVG Smuggling</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1684.001</td>
+<td>Impersonation</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1684.002</td>
+<td>Email Spoofing</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1557</td>
+<td>Adversary-in-the-Middle</td>
+<td>Credential Access, Collection</td>
+</tr>
+<tr>
+<td>T1539</td>
+<td>Steal Web Session Cookie</td>
+<td>Credential Access</td>
+</tr>
+<tr>
+<td>T1528</td>
+<td>Steal Application Access Token</td>
+<td>Credential Access</td>
+</tr>
+<tr>
+<td>T1621</td>
+<td>Multi-Factor Authentication Request Generation</td>
+<td>Credential Access</td>
+</tr>
+<tr>
+<td>T1550.001</td>
+<td>Application Access Token</td>
+<td>Lateral Movement</td>
+</tr>
+<tr>
+<td>T1550.004</td>
+<td>Web Session Cookie</td>
+<td>Lateral Movement</td>
+</tr>
+<tr>
+<td>T1534</td>
+<td>Internal Spearphishing</td>
+<td>Lateral Movement</td>
+</tr>
+<tr>
+<td>T1078.004</td>
+<td>Valid Accounts: Cloud Accounts</td>
+<td>Stealth, Persistence, Privilege Escalation, Initial Access</td>
+</tr>
+<tr>
+<td>T1098.002</td>
+<td>Additional Email Delegate Permissions</td>
+<td>Persistence, Privilege Escalation</td>
+</tr>
+<tr>
+<td>T1098.005</td>
+<td>Device Registration</td>
+<td>Persistence, Privilege Escalation</td>
+</tr>
+<tr>
+<td>T1556.006</td>
+<td>Modify Authentication Process: Multi-Factor Authentication</td>
+<td>Defense Impairment, Persistence, Credential Access</td>
+</tr>
+<tr>
+<td>T1137.005</td>
+<td>Office Application Startup: Outlook Rules</td>
+<td>Persistence</td>
+</tr>
+<tr>
+<td>T1564.008</td>
+<td>Email Hiding Rules</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1114.002</td>
+<td>Remote Email Collection</td>
+<td>Collection</td>
+</tr>
+<tr>
+<td>T1114.003</td>
+<td>Email Forwarding Rule</td>
+<td>Collection</td>
+</tr>
+<tr>
+<td>T1070.008</td>
+<td>Clear Mailbox Data</td>
+<td>Stealth</td>
+</tr>
+<tr>
+<td>T1667</td>
+<td>Email Bombing</td>
+<td>Impact</td>
+</tr>
+<tr>
+<td>T1657</td>
+<td>Financial Theft</td>
+<td>Impact</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two IDs you will still find in older material are <strong>revoked</strong> in this data: T1656 Impersonation is now T1684.001,
+and T1672 Email Spoofing is now T1684.002. The tactic these sit under is named <strong>Stealth</strong> (TA0005) in this data.
+Techniques that older material files under Defense Evasion now sit under either Stealth or <strong>Defense Impairment</strong>
+(TA0112).</p>
+<hr />
+</section>
+<section class="sec" data-sec="14-learning-resources"><h2 id="14-learning-resources">14. Learning resources</h2>
+<p>Courses, labs and tools only. Articles and write-ups are not listed here because their content is already worked
+into the sections above and cited there. Cost, time and level are what each provider's page stated on 2026-12-30.
+Where a page did not state one, it says so, and anything marked <em>est.</em> is my estimate, not the provider's.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Type</th>
+<th>Cost</th>
+<th>Time</th>
+<th>Level</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://docs.sublime.security/docs/mql-guides" target="_blank" rel="noopener noreferrer">Sublime docs: MQL guides and syntax</a></td>
+<td>Reference with worked examples</td>
+<td>Free to read</td>
+<td>Not stated. <em>est.</em> 2 to 3 hours</td>
+<td>Intermediate <em>est.</em></td>
+<td>Reading and writing MQL (<a href="#6-reading-mql">section 6</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a> repository</td>
+<td>Open rules to read</td>
+<td>Free (MIT)</td>
+<td>Self-paced. <em>est.</em> 15 minutes a day</td>
+<td>Intermediate to advanced <em>est.</em></td>
+<td>Read one rule per attack type and explain each line aloud (<a href="#7-sublimes-open-rules-logic-strengths-and-gaps">section 7</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/sublime-security/detection-workshop" target="_blank" rel="noopener noreferrer">Sublime labs</a></td>
+<td>Hands-on detection engineering and threat hunting labs on benign and malicious EMLs</td>
+<td>Not stated (sign-up required). The lab EMLs are MIT-licensed</td>
+<td>Not stated</td>
+<td>Not stated</td>
+<td>Writing rules against real samples</td>
+</tr>
+<tr>
+<td><a href="https://analyzer.sublime.security/" target="_blank" rel="noopener noreferrer">Sublime EML Analyzer</a></td>
+<td>Tool</td>
+<td>Not stated on the page read</td>
+<td>—</td>
+<td>—</td>
+<td>Taking a single message apart. Public samples only (<a href="#10-safe-handling-and-lookups">section 10</a>)</td>
+</tr>
+<tr>
+<td><a href="https://www.learndmarc.com/" target="_blank" rel="noopener noreferrer">Learn and Test DMARC</a></td>
+<td>Interactive visualiser and ten-question quiz</td>
+<td>Not stated on the page</td>
+<td><em>est.</em> 30 minutes</td>
+<td>Beginner to intermediate <em>est.</em></td>
+<td>Watching SPF, DKIM and DMARC evaluate step by step (<a href="#3-authentication-spf-dkim-dmarc-arc">section 3</a>)</td>
+</tr>
+<tr>
+<td><a href="https://tryhackme.com/module/phishing" target="_blank" rel="noopener noreferrer">TryHackMe: Phishing module</a></td>
+<td>Six guided rooms: Phishing Analysis Fundamentals, Phishing Emails in Action, Phishing Analysis Tools, Phishing Prevention, The Greenholt Phish, Snapped Phish-ing Line</td>
+<td>Mixed. Phishing Analysis Tools is marked Premium. Status of the others was not shown on the pages read</td>
+<td>30 minutes each for the first three. Others not stated</td>
+<td>Easy (first three)</td>
+<td>Header and body analysis reps if you have not done them recently</td>
+</tr>
+<tr>
+<td><a href="https://academy.hackthebox.com/course/preview/phishing-email-analysis-letsdefend" target="_blank" rel="noopener noreferrer">HTB Academy: Phishing Email Analysis (LetsDefend)</a></td>
+<td>Mini-module, 8 sections</td>
+<td>Not stated</td>
+<td>Not stated</td>
+<td>Easy</td>
+<td>Structured walk through header, static and dynamic analysis</td>
+</tr>
+<tr>
+<td><a href="https://cyberdefenders.org/blueteam-ctf-challenges/phishstrike/" target="_blank" rel="noopener noreferrer">CyberDefenders: PhishStrike</a></td>
+<td>Lab: headers, then URL and malware intelligence</td>
+<td>Not stated (sign-in required)</td>
+<td>1 hour</td>
+<td>Medium</td>
+<td>Pivoting from a header to infrastructure</td>
+</tr>
+<tr>
+<td><a href="https://kc7cyber.com/" target="_blank" rel="noopener noreferrer">KC7</a></td>
+<td>Investigation game on real log data</td>
+<td>Free</td>
+<td>KQL 301 module: 9 h 10 min</td>
+<td>KQL 301: Intermediate</td>
+<td>Identity-log pivots after a click (<a href="#9-after-the-click-scope-and-account-takeover">section 9</a>)</td>
+</tr>
+<tr>
+<td>This repository: <a href="../alert-queue/">Alert Queue</a>, <a href="../soc-workstation/">SOC Workstation</a>, <a href="../cloud-identity/">Cloud Identity</a>, <a href="../clickfix/">ClickFix</a></td>
+<td>Offline trainers</td>
+<td>Free</td>
+<td>Self-paced</td>
+<td>Mixed</td>
+<td>Timed email and identity alerts, the phishing header lab, OAuth abuse, paste-and-run</td>
+</tr>
+</tbody>
+</table></div>
+<p>Vendor-run training exists for the endpoint tools you will pivot into (CrowdStrike University, SentinelOne's
+customer portal) but is gated to customers and was not reviewed here.</p>
+<hr />
+</section>
+<section class="sec" data-sec="15-upgrade-queue"><h2 id="15-upgrade-queue">15. Upgrade queue</h2>
+<p>What would make this page better, in rough priority order. Nothing below is done yet.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Validate the four scoping queries in 6.6, and the field notes in 6.2, against a live tenant</td>
+<td>They were composed from the open rules, not run</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Read Sublime's full Message Data Model schema and replace the usage-derived field table</td>
+<td>Removes the largest "not read" caveat</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Read RFC 9989 Appendix C and §5.4, §7.4 and §8, and settle what it requires of receivers on <code>p=reject</code></td>
+<td>Two reads of the standard disagreed on the keyword, so the page says nothing about it yet</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Add Google Workspace depth to match Microsoft 365: log event names, investigation tool queries, OAuth token audit</td>
+<td>Section 9.4 is thinner than 9.3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Add CrowdStrike and SentinelOne pivots for "file opened" and "command pasted"</td>
+<td>The endpoint hand-off is described, not shown</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Add a printable one-page triage card</td>
+<td>For the first weeks on shift</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Add US state breach-notification and contractual-notice notes to section 12</td>
+<td>Not researched</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Re-check all ATT&amp;CK IDs on each MITRE release; re-count the rules on each pull of sublime-rules</td>
+<td>Both move</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Turn section 11's templates into fill-in forms that copy a finished note</td>
+<td>Faster than editing brackets</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Verify and add: the <code>MailItemsAccessed</code> throttling rule, the FBI's recovery time window, Google's investigation tool and delegation checks, Power Automate and connector persistence</td>
+<td>Reviewers could not confirm these from a primary source</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Add short notes on URL-rewriting wrappers, punycode domains, MIME multipart tricks, DKIM replay and MTA-STS</td>
+<td>Proposed by the standards review with sources; not yet worked in</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Add the items the SOC review found in Sublime's docs but this page omits: quarantine digests, review versus dismiss, Share with Sublime, Falcon Sandbox, multi-tenancy</td>
+<td>Each needs its docs page read first-hand</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Add worked examples: one synthetic message taken through all five triage questions for each attack pattern</td>
+<td>Reference shows what; examples show how</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+</section>
+<section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
+<p>All fetched and read on 2026-12-30. "Read in part" means the tool returned the first portion of a long document
+and only the sections cited above were confirmed.</p>
+<p><strong>Standards</strong></p>
+<ul>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5321" target="_blank" rel="noopener noreferrer">RFC 5321</a>, Simple Mail Transfer Protocol. Read in part: §2.3.1, §3.3, §3.6.3, §3.7.2, §4.4.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc5322" target="_blank" rel="noopener noreferrer">RFC 5322</a>, Internet Message Format. Read in part: §3.4, §3.6, §3.6.2, §3.6.4, §3.6.7.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7208" target="_blank" rel="noopener noreferrer">RFC 7208</a>, Sender Policy Framework. Read in part: §2.2 to §2.6, §4.6.2, §4.6.4, §8.4.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376</a>, DomainKeys Identified Mail. Read in part: §1, §1.2, §2.5, §3.5, §3.6, §3.11. §8.2 and §8.6
+  were not read in the first pass.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489</a>, DMARC (obsoleted by RFC 9989). Read: §1 to §7.3, §10.1, §11.1, §11.2, §12.4.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989</a>, DMARC, May 2026. Read in part: §2.2, §2.4, §3.2, §4.4, §4.7, §4.10, §5.3.5. Appendix C,
+  which lists the changes from RFC 7489, was not read.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601</a>, Authentication-Results header field. Read in part: §1, §2.2, §2.5, §2.7, §4, §4.1, §5, §7.1.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8617" target="_blank" rel="noopener noreferrer">RFC 8617</a>, Authenticated Received Chain (Experimental).</li>
+</ul>
+<p><strong>Sublime Security</strong></p>
+<ul>
+<li>Documentation at docs.sublime.security: <a href="https://docs.sublime.security/docs/message-types" target="_blank" rel="noopener noreferrer">Message types</a>, <a href="https://docs.sublime.security/docs/message-groups" target="_blank" rel="noopener noreferrer">Message groups</a>,
+  <a href="https://docs.sublime.security/docs/rules-overview" target="_blank" rel="noopener noreferrer">Rules overview</a>, <a href="https://docs.sublime.security/docs/detection-rules" target="_blank" rel="noopener noreferrer">Detection rules</a>, <a href="https://docs.sublime.security/docs/attack-surface-reduction" target="_blank" rel="noopener noreferrer">Attack Surface Reduction</a>,
+  <a href="https://docs.sublime.security/docs/automations" target="_blank" rel="noopener noreferrer">Automations</a>, <a href="https://docs.sublime.security/docs/exclusions" target="_blank" rel="noopener noreferrer">Exclusions</a>, <a href="https://docs.sublime.security/docs/lists" target="_blank" rel="noopener noreferrer">Lists</a>, <a href="https://docs.sublime.security/docs/attack-score" target="_blank" rel="noopener noreferrer">Attack Score</a>,
+  <a href="https://docs.sublime.security/docs/asa-autonomous-security-analyst" target="_blank" rel="noopener noreferrer">ASA</a>, <a href="https://docs.sublime.security/docs/ade-autonomous-detection-engineer" target="_blank" rel="noopener noreferrer">ADÉ</a>, <a href="https://docs.sublime.security/docs/actions" target="_blank" rel="noopener noreferrer">Actions</a>, <a href="https://docs.sublime.security/docs/quarantine" target="_blank" rel="noopener noreferrer">Quarantine</a>, <a href="https://docs.sublime.security/docs/trash" target="_blank" rel="noopener noreferrer">Trash</a>,
+  <a href="https://docs.sublime.security/docs/warning-banners" target="_blank" rel="noopener noreferrer">Warning banners</a>, <a href="https://docs.sublime.security/docs/blocklisting" target="_blank" rel="noopener noreferrer">Blocklisting</a>, <a href="https://docs.sublime.security/docs/track-link-clicks" target="_blank" rel="noopener noreferrer">Track link clicks</a>,
+  <a href="https://docs.sublime.security/docs/auto-review" target="_blank" rel="noopener noreferrer">Auto-review</a>, <a href="https://docs.sublime.security/docs/user-reported-phishing" target="_blank" rel="noopener noreferrer">User-reported phishing</a>, <a href="https://docs.sublime.security/docs/add-your-abuse-mailbox" target="_blank" rel="noopener noreferrer">Abuse mailbox</a>,
+  <a href="https://docs.sublime.security/docs/hunt-and-backtest" target="_blank" rel="noopener noreferrer">Hunt and backtest</a>, <a href="https://docs.sublime.security/docs/email-bomb-protection" target="_blank" rel="noopener noreferrer">Email bomb protection</a>, <a href="https://docs.sublime.security/docs/syntax" target="_blank" rel="noopener noreferrer">MQL syntax</a>,
+  <a href="https://docs.sublime.security/docs/how-to-use-message-header-values-in-a-rule" target="_blank" rel="noopener noreferrer">Header values guide</a>, <a href="https://docs.sublime.security/docs/ml-functions" target="_blank" rel="noopener noreferrer">ML functions</a>, <a href="https://docs.sublime.security/docs/file-functions" target="_blank" rel="noopener noreferrer">File functions</a>,
+  <a href="https://docs.sublime.security/docs/profile-functions" target="_blank" rel="noopener noreferrer">Profile functions</a>, <a href="https://docs.sublime.security/docs/network-functions" target="_blank" rel="noopener noreferrer">Network functions</a>, <a href="https://docs.sublime.security/docs/strings-module" target="_blank" rel="noopener noreferrer">Strings functions</a>,
+  <a href="https://docs.sublime.security/docs/crowdstrike-ng-siem" target="_blank" rel="noopener noreferrer">CrowdStrike NG-SIEM integration</a>, <a href="https://docs.sublime.security/docs/inline-protection-for-inbound-messages" target="_blank" rel="noopener noreferrer">Inline protection</a>, <a href="https://docs.sublime.security/docs/role-based-access-control-rbac" target="_blank" rel="noopener noreferrer">RBAC</a>,
+  <a href="https://docs.sublime.security/docs/rule-feeds" target="_blank" rel="noopener noreferrer">Rule feeds</a>, <a href="https://docs.sublime.security/docs/view-message-contents-requirements" target="_blank" rel="noopener noreferrer">View message contents requirements</a>, <a href="https://docs.sublime.security/docs/mql-guides" target="_blank" rel="noopener noreferrer">MQL guides</a>.</li>
+<li><a href="https://github.com/sublime-security/sublime-rules" target="_blank" rel="noopener noreferrer">sublime-rules</a> repository, MIT licence, © Sublime Security, at commit <code>b4ce289</code> (2026-12-30). Rule
+  counts, label counts, field usage, the open insights, the automations, the analysis in section 7 and the rule in
+  section 6.5 come from this commit.</li>
+<li><a href="https://sublime.security/product/hunt" target="_blank" rel="noopener noreferrer">Sublime product page</a>, for the EML analyzer link.</li>
+<li><strong>Not read:</strong> the full Message Data Model schema, which the documentation links to as a separate schema
+  explorer. Field names on this page come from the documentation pages above and from usage in the open rules.</li>
+</ul>
+<p><strong>Microsoft</strong></p>
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo" target="_blank" rel="noopener noreferrer">Anti-spam message headers in Microsoft 365</a> (page last updated 2026-07-27).</li>
+<li><a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Responding to a compromised email account</a> (page last updated 2026-07-17).</li>
+<li><a href="https://learn.microsoft.com/en-us/security/operations/token-theft-playbook" target="_blank" rel="noopener noreferrer">Token theft playbook</a> (page last updated 2026-11-04).</li>
+<li><a href="https://learn.microsoft.com/en-us/entra/identity/users/users-revoke-access" target="_blank" rel="noopener noreferrer">Revoke user access in Microsoft Entra ID</a> (page last updated 2026-06-19).</li>
+<li><a href="https://www.microsoft.com/en-us/security/blog/2026/09/22/unmasking-eviltokens-getting-to-the-root-of-device-code-phishing" target="_blank" rel="noopener noreferrer">Unmasking EvilTokens</a>, Microsoft Threat Intelligence, 22 September 2026.</li>
+<li><a href="https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens" target="_blank" rel="noopener noreferrer">Refresh tokens</a> (2026-12-10), <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation" target="_blank" rel="noopener noreferrer">Continuous access evaluation</a> (2026-04-08),
+  <a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention" target="_blank" rel="noopener noreferrer">Entra data retention</a> (2026-03-25), <a href="https://learn.microsoft.com/en-us/purview/audit-solutions-overview" target="_blank" rel="noopener noreferrer">Purview Audit overview</a> (2026-05-18),
+  <a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts" target="_blank" rel="noopener noreferrer">Investigate compromised accounts with audit logs</a> (2026-06-24),
+  <a href="https://learn.microsoft.com/en-us/security/operations/incident-response-playbook-app-consent" target="_blank" rel="noopener noreferrer">App consent grant investigation</a> (2026-11-04), <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks" target="_blank" rel="noopener noreferrer">Risk detections</a> (2026-12-08),
+  <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows" target="_blank" rel="noopener noreferrer">Authentication flows in Conditional Access</a> (2026-03-24).</li>
+<li><a href="https://techcommunity.microsoft.com/blog/exchange/what-is-direct-send-and-how-to-secure-it/4439865" target="_blank" rel="noopener noreferrer">What is Direct Send and how to secure it</a>, Microsoft Exchange Team. Read by the review pass only.</li>
+</ul>
+<p><strong>Google</strong></p>
+<ul>
+<li><a href="https://knowledge.workspace.google.com/admin/support/troubleshooting/identify-and-secure-compromised-accounts" target="_blank" rel="noopener noreferrer">Identify and secure compromised accounts</a>, Google Workspace Admin Help.</li>
+<li><a href="https://support.google.com/mail/answer/29436" target="_blank" rel="noopener noreferrer">Trace an email with its full header</a>, Gmail Help.</li>
+<li><a href="https://knowledge.workspace.google.com/admin/reports/data-retention-and-lag-times" target="_blank" rel="noopener noreferrer">Data retention and lag times</a>, Google Workspace Admin Help.</li>
+</ul>
+<p><strong>Frameworks and regulation</strong></p>
+<ul>
+<li><a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final" target="_blank" rel="noopener noreferrer">NIST SP 800-61 Rev. 3</a> and <a href="https://csrc.nist.gov/pubs/sp/800/177/r1/final" target="_blank" rel="noopener noreferrer">NIST SP 800-177 Rev. 1</a>. Landing pages and abstracts only.</li>
+<li><a href="https://cas.docs.cisecurity.org/en/latest/source/Controls9/" target="_blank" rel="noopener noreferrer">CIS Controls, Control 9</a>. Safeguard titles only.</li>
+<li><a href="https://www.pcisecuritystandards.org/eucm_wednesday_track-2_07_best-practices-for-anti-phishing-mechanisms-pci-dss-v4-0-req-5-4_vui-huang-tea_final_approved/" target="_blank" rel="noopener noreferrer">PCI SSC community-meeting deck on Requirement 5.4</a>. The standard itself was not read.</li>
+<li><a href="https://www.hhs.gov/hipaa/for-professionals/breach-notification/index.html" target="_blank" rel="noopener noreferrer">HHS, HIPAA Breach Notification Rule</a>. <a href="https://gdpr-info.eu/art-33-gdpr/" target="_blank" rel="noopener noreferrer">GDPR Article 33</a>. <a href="https://www.sec.gov/newsroom/press-releases/2023-139" target="_blank" rel="noopener noreferrer">SEC press release 2023-139</a>.</li>
+</ul>
+<p><strong>Threat research and frameworks</strong></p>
+<ul>
+<li><a href="https://www.huntress.com/blog/inside-knight-office-m365-aitm-attack" target="_blank" rel="noopener noreferrer">Inside Knight Office, a New M365 AiTM Phishing Kit</a>, Huntress, 2 September 2026, by Andrew
+  Brandt, Andrea Hatcher and Lindsey O'Donnell-Welch.</li>
+<li>Red Canary Threat Detection Report: <a href="https://redcanary.com/threat-detection-report/techniques/email-hiding-rule/" target="_blank" rel="noopener noreferrer">Email Hiding Rules</a> and <a href="https://redcanary.com/threat-detection-report/techniques/email-forwarding-rule/" target="_blank" rel="noopener noreferrer">Email Forwarding Rule</a>.</li>
+<li><a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE ATT&amp;CK</a>, Enterprise, version 20.2, read from MITRE's published STIX data
+  (<a href="https://github.com/mitre-attack/attack-stix-data" target="_blank" rel="noopener noreferrer">attack-stix-data</a>). Technique descriptions are paraphrased from that data.</li>
+<li><a href="https://www.ic3.gov/CrimeInfo/BEC" target="_blank" rel="noopener noreferrer">FBI IC3, Business Email Compromise</a>.</li>
+</ul>
+<p><strong>Tools</strong></p>
+<ul>
+<li><a href="https://docs.virustotal.com/docs/how-it-works" target="_blank" rel="noopener noreferrer">VirusTotal, How it works</a>. <a href="https://docs.urlscan.io/pages/faq" target="_blank" rel="noopener noreferrer">urlscan.io FAQ</a>.</li>
+</ul>
+<p><strong>Learning resources</strong> (pages read for cost, time and level only)</p>
+<ul>
+<li><a href="https://github.com/sublime-security/detection-workshop" target="_blank" rel="noopener noreferrer">Sublime labs repository</a>, <a href="https://www.learndmarc.com/" target="_blank" rel="noopener noreferrer">Learn and Test DMARC</a>, <a href="https://tryhackme.com/module/phishing" target="_blank" rel="noopener noreferrer">TryHackMe</a>,
+  <a href="https://academy.hackthebox.com/course/preview/phishing-email-analysis-letsdefend" target="_blank" rel="noopener noreferrer">HTB Academy</a>, <a href="https://cyberdefenders.org/blueteam-ctf-challenges/phishstrike/" target="_blank" rel="noopener noreferrer">CyberDefenders</a>, <a href="https://kc7cyber.com/" target="_blank" rel="noopener noreferrer">KC7</a>.</li>
+</ul>
+<p><strong>How the review worked.</strong> Three independent passes re-read the sources against the first draft. Where a pass
+read a source the first draft had not, the text says so. Web pages were read through a fetch tool that returns a
+summary of the page, so identifiers such as cmdlets and field names should be confirmed against the live page
+before you paste them into production.</p>
+<p>Research credit belongs to the teams above. This page is a reference assembled from their published work, with
+AI assistance (Claude), and is not original threat research. It is not affiliated with or endorsed by any vendor
+named.</p></section>
+</main>
+</div>
+<footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
+<button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
+<script>
+const BUILD_ID="HUNT-20261230-2329Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-30T23:29:16Z";
+(function(){
+  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+  // theme
+  const root=document.documentElement;
+  let saved=null;try{saved=localStorage.getItem('email-ref-theme')}catch(e){}
+  if(saved)root.dataset.theme=saved;
+  $('#theme').addEventListener('click',()=>{
+    const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    const nx=cur==='light'?'dark':'light';root.dataset.theme=nx;
+    try{localStorage.setItem('email-ref-theme',nx)}catch(e){}
+  });
+  // table labels for the phone card layout
+  $$('main table').forEach(t=>{
+    const hs=Array.from(t.querySelectorAll('thead th')).map(th=>th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{if(i>0&&hs[i])td.dataset.l=hs[i]}));
+  });
+  // contents
+  const toc=$('#toc');
+  $$('main h2, main h3').forEach(h=>{
+    const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;a.className=h.tagName==='H3'?'l3':'l2';
+    a.addEventListener('click',()=>document.body.classList.remove('nav'));toc.appendChild(a);
+  });
+  $('#menu').addEventListener('click',()=>document.body.classList.toggle('nav'));
+  $('#scrim').addEventListener('click',()=>document.body.classList.remove('nav'));
+  const links=$$('#toc a');
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-60px 0px -75% 0px'});
+    $$('main h2, main h3').forEach(h=>io.observe(h));
+  }
+  // copy buttons
+  $$('main pre').forEach(p=>{
+    const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',()=>{
+      const txt=p.querySelector('code')?p.querySelector('code').innerText:p.innerText;
+      const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done))}else fallback(txt,done);
+    });
+    p.insertBefore(b,p.firstChild);
+  });
+  function fallback(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
+  // search: hides sections, table rows and blocks that do not match
+  const q=$('#q'),hits=$('#hits');
+  const blocks=$$('main .sec');
+  function clearMarks(){$$('main mark').forEach(m=>{const t=document.createTextNode(m.textContent);m.replaceWith(t)});$$('main .sec').forEach(s=>s.normalize())}
+  function markIn(el,needle){
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('button,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    let c=0;nodes.forEach(n=>{
+      const low=n.nodeValue.toLowerCase();let i=low.indexOf(needle);if(i<0)return;
+      const frag=document.createDocumentFragment();let last=0;
+      while(i>=0&&c<400){frag.appendChild(document.createTextNode(n.nodeValue.slice(last,i)));const m=document.createElement('mark');m.textContent=n.nodeValue.slice(i,i+needle.length);frag.appendChild(m);c++;last=i+needle.length;i=low.indexOf(needle,last)}
+      frag.appendChild(document.createTextNode(n.nodeValue.slice(last)));n.replaceWith(frag);
+    });return c;
+  }
+  let tmr=null;
+  function run(){
+    clearMarks();
+    const needle=q.value.trim().toLowerCase();
+    $$('main .hid').forEach(e=>e.classList.remove('hid'));
+    if(needle.length<2){hits.textContent='';return}
+    let n=0;
+    blocks.forEach(s=>{
+      if(!s.textContent.toLowerCase().includes(needle)){s.classList.add('hid');return}
+      const headHit=s.querySelector('h2').textContent.toLowerCase().includes(needle);
+      if(!headHit){
+        s.querySelectorAll('tbody tr').forEach(tr=>{if(!tr.textContent.toLowerCase().includes(needle))tr.classList.add('hid')});
+        s.querySelectorAll('.tw').forEach(tw=>{if(!tw.querySelector('tbody tr:not(.hid)'))tw.classList.add('hid')});
+        Array.from(s.children).forEach(ch=>{
+          if(/^(P|UL|OL|PRE)$/.test(ch.tagName)&&!ch.textContent.toLowerCase().includes(needle))ch.classList.add('hid');
+        });
+      }
+      n+=markIn(s,needle);
+    });
+    hits.textContent=n?n+(n>=400?'+':'')+' hit'+(n===1?'':'s'):'no hits';
+  }
+  q.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,160)});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&document.activeElement!==q&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}
+    if(e.key==='Escape'){if(q.value){q.value='';run()}document.body.classList.remove('nav');q.blur()}
+  });
+  $('#toTop').addEventListener('click',()=>scrollTo({top:0}));
+  $('#bid').textContent=BUILD_ID;$('#bst').textContent=STAMP_UTC;
+})();
+</script>
+</body>
+</html>
