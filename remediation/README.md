@@ -4,7 +4,9 @@
 what is running, where persistence hides, the cmd and PowerShell commands to find and remove each kind, clean-up
 by infection type, what the EDR shells can do, verification, a ticket-note template and interview drills.
 
-**Build:** `HUNT-20261231-0319Z` · stamped `2026-12-31T03:19:57Z`
+**[Remediation card](card.html)** — the order of work, the persistence checklist with one find and one remove command each, and the ClickFix evidence table; prints on two sides of one sheet.
+
+**Build:** `HUNT-20261231-2034Z` · stamped `2026-12-31T20:34:51Z`
 
 ## What it covers
 

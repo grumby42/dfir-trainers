@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261231-0319Z · ATT&amp;CK v20.2 · 2026-12-31T03:19:57Z
+   BUILD HUNT-20261231-2034Z · ATT&amp;CK v20.2 · 2026-12-31T20:34:51Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -180,6 +180,7 @@ it) and the <a href="../email/">email reference</a> (what to do about the accoun
 </tr>
 </tbody>
 </table></div>
+<p><strong>One page:</strong> the <a href="card.html">remediation card</a> puts this order and the persistence checklist on one printable sheet, front and back.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Say the order out loud in an interview: <em>contain, capture, scope, kill, remove, verify, credentials,
 close</em>. Then go deep on whichever step they ask about. The most common wrong answer is jumping straight to
 <code>taskkill</code> and <code>reg delete</code>.</p>
@@ -528,9 +529,24 @@ Unregister-ScheduledTask -TaskName &quot;SoftwareUpdateCheck&quot; -Confirm:$fal
   (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-delete" target="_blank" rel="noopener noreferrer">schtasks delete</a>). Never use the wildcard.</li>
 <li><code>Unregister-ScheduledTask</code> asks for confirmation unless you pass <code>-Confirm:$false</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/unregister-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>).</li>
 <li><strong>Hidden tasks.</strong> ATT&amp;CK describes attackers hiding a task from <code>schtasks /query</code> and the Task Scheduler by
-  deleting its security descriptor value in the registry (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1053.005</a>). An empty-looking task list is
-  not proof. Cross-check with Autoruns (<a href="#411-one-sweep-autoruns">4.11</a>) and with the EDR's task-creation
-  events (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>).</li>
+  deleting its security descriptor value in the registry (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1053.005</a>). Microsoft's incident responders
+  documented it: each task has a key under
+  <code>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree\&lt;task name&gt;</code> holding <code>Id</code>, <code>Index</code>
+  and <code>SD</code>, a matching <code>...\TaskCache\Tasks\{GUID}</code> key holding its actions and triggers, and an XML file named
+  after the task in <code>C:\Windows\System32\Tasks</code>. With <code>SD</code> deleted the task vanishes from the usual tools but
+  still runs (<a href="https://www.microsoft.com/en-us/security/blog/2022/04/12/tarrask-malware-uses-scheduled-tasks-for-defense-evasion/" target="_blank" rel="noopener noreferrer">Microsoft, Tarrask</a>). Their advice is to walk the <code>Tree</code> key and examine any task
+  with no <code>SD</code> value.</li>
+</ul>
+<pre><code class="language-bat">reg query &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree&quot; /s &gt; C:\IR\taskcache-tree.txt
+dir /a /s C:\Windows\System32\Tasks &gt; C:\IR\task-files.txt
+</code></pre>
+<ul>
+<li>The same report found that a task <strong>keeps firing after its registry keys and XML file are removed</strong>, until
+  the machine reboots or the service process hosting it is ended (<a href="https://www.microsoft.com/en-us/security/blog/2022/04/12/tarrask-malware-uses-scheduled-tasks-for-defense-evasion/" target="_blank" rel="noopener noreferrer">Microsoft, Tarrask</a>). Reboot
+  before you call a task removed. Deleting the <code>SD</code> value needed SYSTEM rights in that case, so a hidden task
+  is also a reason to re-read <a href="#11-clean-or-reimage">1.1</a>.</li>
+<li>An empty-looking task list is not proof. Cross-check with Autoruns (<a href="#411-one-sweep-autoruns">4.11</a>) and with
+  the EDR's task-creation events (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>).</li>
 <li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Read the action before deleting. If it runs a script interpreter, the script or the registry
   value it reads is the payload, and it has to go too.</li>
 </ul>
@@ -672,6 +688,14 @@ says so.</p>
 <p>ATT&amp;CK describes COM hijacking as changing a registry reference so that a legitimate component loads the
 attacker's code, and DLL side-loading as planting a DLL beside a legitimate program that will load it
 (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.015</a>, <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1574.001</a>).</p>
+<p>Per-user class registrations live under <code>HKEY_CURRENT_USER\Software\Classes</code> and take priority over the
+machine-wide ones in <code>HKEY_LOCAL_MACHINE\Software\Classes</code>; a program running with administrator rights while
+User Account Control is disabled ignores the per-user set (<a href="https://learn.microsoft.com/en-us/windows/win32/sysinfo/hkey-classes-root-key" target="_blank" rel="noopener noreferrer">Microsoft</a>). That priority is why a
+user-level attacker can redirect a component without touching <code>HKLM</code>.</p>
+<pre><code class="language-bat">reg query &quot;HKU\S-1-5-21-1111111111-2222222222-3333333333-1104\Software\Classes\CLSID&quot; /s &gt; C:\IR\user-clsid.txt
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> On most profiles that key is short or absent, so anything in it pointing at a DLL in a
+user-writable folder deserves a look.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> These are hard to find by hand. The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>
 gives <code>HKCU\Software\Classes\CLSID\{...}\InprocServer32</code> as the usual per-user COM location; that path was not
 re-checked against a source for this page. Let Autoruns and EDR module-load telemetry find them: an unsigned DLL
@@ -708,10 +732,15 @@ or by an attacker already on the machine who edits a Chromium browser's <code>Pr
 file while the browser is closed (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1176.001</a>). Chrome's <code>ExtensionInstallForcelist</code> policy installs
 extensions silently, stops the user removing them, and uninstalls an extension when it is taken off the list
 (<a href="https://chromeenterprise.google/policies/extension-install-forcelist/" target="_blank" rel="noopener noreferrer">Chrome Enterprise</a>).</p>
-<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Check the browser's extensions page and its policy page for each profile, note the extension ID,
-and search the fleet for the same ID. Remove it through the browser or the policy that installed it, not by
-deleting profile folders. The registry location of the Chrome policy is not given on the page I read, so it is
-left out here; it is in the <a href="#11-upgrade-queue">upgrade queue</a>.</p>
+<p>Microsoft Edge has the same policy, stored at <code>SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist</code> as
+numbered values, each an extension ID optionally followed by an update URL (<a href="https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/extensioninstallforcelist" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<pre><code class="language-bat">reg query HKLM\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist
+reg query HKCU\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Microsoft's page gives the path without naming the hive, so check both. Also check the browser's
+extensions page and its policy page for each profile, note the extension ID, and search the fleet for the same
+ID. Remove it through the browser or the policy that installed it, not by deleting profile folders. Chrome's
+registry location is not on the page I could read, so it stays in the <a href="#11-upgrade-queue">upgrade queue</a>.</p>
 <h3 id="410-security-tools-switched-off-or-told-to-look-away--t1685">4.10 Security tools switched off or told to look away — T1685</h3>
 <p>ATT&amp;CK's <em>Disable or Modify Tools</em> covers stopping security services, killing their processes, and changing
 their configuration and registry keys (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1685</a>). Microsoft calls every antivirus exclusion a gap in
@@ -1261,8 +1290,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <li>Run every command on a Windows 11 and a Windows Server test machine and record real output beside each one.</li>
 <li>Confirm on a test machine: <code>Get-MpPreference</code> exclusion property names; whether querying <code>__EventConsumer</code>
    returns every consumer type; loading <code>NTUSER.DAT</code> with <code>reg load</code>.</li>
-<li>Add the Chrome and Edge policy registry locations and profile paths for extensions, from the vendors' pages.</li>
-<li>Add the scheduled-task registry and file locations, and the COM hijack paths, from a primary source.</li>
+<li>Add the Chrome policy registry location and the browsers' profile paths for extensions, from the vendors' pages.</li>
+<li>Add the per-user COM value names to look for (for example the in-process server entry) from a primary source.</li>
 <li>Read CrowdStrike's and SentinelOne's customer documentation from inside the console: exact RTR argument forms,
    permission tiers, what Remediate and Rollback cover.</li>
 <li>Add Microsoft Defender for Endpoint live response.</li>
@@ -1311,6 +1340,7 @@ only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noope
 <a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>, <a href="https://www.kaspersky.com/blog/filefix-attack-windows-file-explorer/54752/" target="_blank" rel="noopener noreferrer">Kaspersky</a>, <a href="https://thehackernews.com/2026/03/investigating-new-click-fix-variant.html" target="_blank" rel="noopener noreferrer">The Hacker News for Atos</a>, <a href="https://www.levelblue.com/blogs/spiderlabs-blog/clickfix-is-now-hiring-from-job-platform-impersonation-to-python-based-rat-delivery" target="_blank" rel="noopener noreferrer">LevelBlue</a>,
 <a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>.</p>
 <p><strong>Videos and labs (section 9):</strong> host pages or search-result extracts read; the videos themselves were not watched.</p>
+<p><strong>Added 31 Dec:</strong> <a href="https://www.microsoft.com/en-us/security/blog/2022/04/12/tarrask-malware-uses-scheduled-tasks-for-defense-evasion/" target="_blank" rel="noopener noreferrer">Microsoft, Tarrask</a> (12 Apr 2022), <a href="https://learn.microsoft.com/en-us/windows/win32/sysinfo/hkey-classes-root-key" target="_blank" rel="noopener noreferrer">HKEY_CLASSES_ROOT key</a>, <a href="https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/extensioninstallforcelist" target="_blank" rel="noopener noreferrer">Edge ExtensionInstallForcelist</a>.</p>
 <p><strong>Not read or not available:</strong> Microsoft's <code>sc qc</code> page (did not load); CrowdStrike and SentinelOne customer
 documentation (login required); the full text of NIST SP 800-61r3.</p>
 <p><strong>This repo:</strong> <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">PERSISTENCE.md</a> for event IDs, the lab findings and the response order.</p></section>
@@ -1319,8 +1349,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261231-0319Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-31T03:19:57Z";
+const BUILD_ID="HUNT-20261231-2034Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-31T20:34:51Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

@@ -7,7 +7,9 @@ this repo it is not a walkthrough or a game: it is the page you keep open on shi
 phone, a tablet and a laptop, with search, a contents drawer, copy buttons on every template and a light or dark
 theme.
 
-**Build:** `HUNT-20261231-0119Z` · stamped `2026-12-31T01:19:47Z`
+**[Triage card](card.html)** — the five questions, the escalate-now list and the 20-minute cold-investigation method on one printable page.
+
+**Build:** `HUNT-20261231-2034Z` · stamped `2026-12-31T20:34:51Z`
 
 **[Open the investigation lab](practice.html)** · twelve synthetic emails to investigate cold against a 20-minute
 clock. Four are plain, five are built so the easy checks pass, and three are legitimate mail that looks bad. Each

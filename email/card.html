@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Email triage card</title><style>*{box-sizing:border-box}body{font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14181d;background:#fff;margin:0;padding:14px;max-width:1000px;margin:auto}
+h1{font-size:19px;margin:0 0 2px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 5px;color:#0b4f8a;border-bottom:2px solid #0b4f8a;padding-bottom:2px}
+.sub{color:#555;font-size:11.5px;margin-bottom:10px}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.b{border:1px solid #c9d1d9;border-radius:6px;padding:8px 10px;break-inside:avoid}
+.w{grid-column:1/-1}ol,ul{margin:0;padding-left:18px}li{margin:2px 0}table{border-collapse:collapse;width:100%}td,th{border-top:1px solid #dde3e8;padding:3px 5px;text-align:left;vertical-align:top}th{font-size:11px;color:#555}
+code{font:11.5px ui-monospace,Menlo,Consolas,monospace;background:#f1f4f7;padding:0 3px;border-radius:3px;word-break:break-all}.r{color:#a12020;font-weight:600}
+footer{margin-top:10px;font-size:10.5px;color:#555}a{color:#0b4f8a}
+@media(max-width:700px){.g{grid-template-columns:1fr}}@media print{body{padding:0;font-size:10.5px}a{color:inherit;text-decoration:none}.b{padding:5px 7px}@page{margin:9mm}}</style></head><body>
+<h1>Email triage card</h1><div class="sub">One page from the email analysis reference. Section numbers point back to it.</div><div class="g">
+<div class="b"><h2>0. Why is this in my queue?</h2>Which rule fired · Attack Score verdict and top signals · any ASA summary · user-reported? · <b>is it an authorised phishing simulation?</b></div>
+<div class="b"><h2>Stop and escalate now if</h2><ul class="r"><li>Credentials entered, MFA approved, or device code entered</li><li>A file was run or a command was pasted</li><li>Money moved, or bank details changed or about to be</li><li>Target is an executive, finance, payroll or an admin</li><li>Sender is internal, or a partner whose account looks compromised</li><li>Same lure reached many mailboxes and is still arriving</li></ul></div>
+<div class="b w"><h2>Five questions, every time</h2><table><tr><th>#</th><th>Question</th><th>Look at</th><th>§</th></tr>
+<tr><td>1</td><td>Who really sent it?</td><td>Envelope sender vs From vs Reply-To · SPF, DKIM, DMARC and <b>which domain each passed for</b> · sender history · real existing thread?</td><td>2, 3</td></tr>
+<tr><td>2</td><td>What does it want the reader to do?</td><td>Click, open, scan a code, call a number, paste a command, enter a device code, reply, or pay</td><td>8</td></tr>
+<tr><td>3</td><td>Where does the link or file actually lead?</td><td>Final URL after redirects · login form or CAPTCHA on landing page · true file type · links inside attachments and QR codes</td><td>5, 10</td></tr>
+<tr><td>4</td><td>Who else received it, and did anyone act?</td><td>Message group · delivered before remediation? · link clicks · sign-in and audit logs</td><td>9</td></tr>
+<tr><td>5</td><td>Disposition, and who needs to know?</td><td>Classification · remediation taken · customer note</td><td>5.2, 11</td></tr></table></div>
+<div class="b"><h2>Cold investigation: 20 minutes</h2><table>
+<tr><td>0–2</td><td>Read it as the recipient would. Do not click. One sentence: what it asks, from whom, how urgently</td></tr>
+<tr><td>2–6</td><td>Headers: envelope sender, From, Reply-To, display name side by side; authentication results by domain</td></tr>
+<tr><td>6–11</td><td>Links and attachments: real destination, redirects, true file type, domain age and reputation</td></tr>
+<tr><td>11–14</td><td>Sender in context: written before? domain matches character by character? request normal?</td></tr>
+<tr><td>14–17</td><td>Decide: verdict, confidence, the two or three observations that carry it</td></tr>
+<tr><td>17–20</td><td>Scope and next steps: who else, did anyone act, what to contain, who to tell</td></tr></table></div>
+<div class="b"><h2>The sneaky one usually</h2><ul><li>Authenticates everywhere (real service or compromised account)</li><li>Has no link and no attachment: payment, bank change, phone number</li><li>Replies in a real-looking thread from a look-alike domain, or with a different Reply-To</li><li>Starts at a trustworthy first hop: file share, e-signature, open redirect</li><li>Hides the payload: QR code, protected archive, attached .eml, SVG, HTML</li><li>Is benign and only looks bad. Say why it is legitimate</li></ul></div>
+<div class="b"><h2>Two habits</h2><ul><li>Never close on an authentication result alone (§3.6)</li><li>Never stop at "message removed" when it was delivered and read</li></ul></div>
+<div class="b"><h2>What an assessor listens for</h2><ul><li>Observed kept apart from concluded</li><li>The domain each authentication result applies to</li><li>What you could not determine, and what data would settle it</li><li>No clicking, replying or public uploads without saying why it is acceptable</li><li>Past "malicious" to scope, containment and who needs to know</li></ul></div></div>
+<footer>Build HUNT-20261231-2034Z · stamped 2026-12-31T20:34:51Z · <a href="./">full reference</a> · Working practice, not policy: your team's playbook wins. Synthetic examples only. Built by Ted Gransbury with AI assistance (Claude).</footer></body></html>
