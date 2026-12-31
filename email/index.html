@@ -11,7 +11,7 @@
    RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261230-2345Z · ATT&amp;CK v20.2 · 2026-12-30T23:45:31Z
+   BUILD HUNT-20261231-0119Z · ATT&amp;CK v20.2 · 2026-12-31T01:19:47Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -230,6 +230,8 @@ more than the verdict.</p>
 </tr>
 </tbody>
 </table></div>
+<p><strong>Practise it:</strong> the <a href="practice.html">email investigation lab</a> has twelve synthetic messages to work against a
+20-minute clock, each with lookups, a model answer and a model ticket note.</p>
 <p><strong>The easy one</strong> usually fails on something visible: an authentication failure, a link to an unrelated domain, a
 login page for a brand the sender has nothing to do with. Do not stop at the first finding. Confirm it with a
 second, independent one, then scope.</p>
@@ -2977,6 +2979,14 @@ Where a page did not state one, it says so, and anything marked <em>est.</em> is
 <td>Identity-log pivots after a click (<a href="#9-after-the-click-scope-and-account-takeover">section 9</a>)</td>
 </tr>
 <tr>
+<td>This repository: <a href="practice.html">Email investigation lab</a></td>
+<td>Twelve synthetic messages to investigate cold, timed, with model answers</td>
+<td>Free</td>
+<td>20 minutes each, about 4 hours for the set</td>
+<td>Mixed: 4 plain, 5 built so the easy checks pass, 3 legitimate</td>
+<td>Reps for <a href="#11-investigating-an-email-cold">section 1.1</a></td>
+</tr>
+<tr>
 <td>This repository: <a href="../alert-queue/">Alert Queue</a>, <a href="../soc-workstation/">SOC Workstation</a>, <a href="../cloud-identity/">Cloud Identity</a>, <a href="../clickfix/">ClickFix</a></td>
 <td>Offline trainers</td>
 <td>Free</td>
@@ -3063,11 +3073,6 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>13</td>
-<td>Add six synthetic practice messages (three obvious, three built so the easy checks pass) with model write-ups for section 1.1</td>
-<td>The cold-investigation method has no reps attached yet</td>
-</tr>
-<tr>
-<td>14</td>
 <td>Add worked examples: one synthetic message taken through all five triage questions for each attack pattern</td>
 <td>Reference shows what; examples show how</td>
 </tr>
@@ -3175,8 +3180,8 @@ named.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261230-2345Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-30T23:45:31Z";
+const BUILD_ID="HUNT-20261231-0119Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-31T01:19:47Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

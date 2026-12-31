@@ -7,7 +7,13 @@ this repo it is not a walkthrough or a game: it is the page you keep open on shi
 phone, a tablet and a laptop, with search, a contents drawer, copy buttons on every template and a light or dark
 theme.
 
-**Build:** `HUNT-20261230-2345Z` · stamped `2026-12-30T23:45:31Z`
+**Build:** `HUNT-20261231-0119Z` · stamped `2026-12-31T01:19:47Z`
+
+**[Open the investigation lab](practice.html)** · twelve synthetic emails to investigate cold against a 20-minute
+clock. Four are plain, five are built so the easy checks pass, and three are legitimate mail that looks bad. Each
+has the message as the recipient sees it, raw headers, lookups that stand in for your tools, a verdict and
+severity to commit to, then a model answer, key findings to mark yourself against and a model ticket note.
+Everything in it is invented training data.
 
 ## What is in it
 

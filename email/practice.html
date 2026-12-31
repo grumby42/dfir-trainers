@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email investigation lab: 12 timed practice messages</title>
+<meta name="description" content="Twelve synthetic emails to investigate cold against a 20-minute clock, with lookups, model answers and ticket notes.">
+<!-- ============================================================
+   EMAIL INVESTIGATION LAB — companion to the email analysis reference
+   ALL CONTENT IS SYNTHETIC TRAINING DATA. Every message, header, lookup result,
+   name, domain, IP and phone number is invented (example.* / .example, RFC 5737
+   ranges, 555-01xx numbers). No real IOCs.
+   Single file, fully offline, no network calls, no telemetry. Progress is kept
+   in this browser only.
+   BUILD HUNT-20261231-0119Z · 2026-12-31T01:19:47Z
+   ============================================================ -->
+<style>
+:root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd}
+:root[data-theme="light"]{--bg:#f4f6f8;--panel:#fff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f6f8;--panel:#fff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header .ttl{font-weight:700;flex:1 1 auto;min-width:0}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;font:inherit}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--accent);color:#06222e;border-color:var(--accent);font-weight:650}
+.btn:disabled{opacity:.5;cursor:default}
+#clock{font:600 17px ui-monospace,Menlo,Consolas,monospace;padding:4px 10px;border:1px solid var(--line);border-radius:6px;min-width:76px;text-align:center}
+#clock.low{color:var(--warn);border-color:var(--warn)}#clock.over{color:var(--bad);border-color:var(--bad)}
+main{max-width:1000px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:21px;margin:6px 0}h2{font-size:17px;margin:22px 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.tile:hover{border-color:var(--accent)}.tile b{display:block}
+.tile .st{font-size:12px;color:var(--mute)}.tile.done{border-left:4px solid var(--good)}.tile.miss{border-left:4px solid var(--bad)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.tab{padding:7px 12px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--panel2);cursor:pointer;color:var(--ink);font:inherit}
+.tab.on{background:var(--evid);color:var(--evidink);border-color:var(--evid)}
+pre{margin:0;padding:12px;background:var(--evid);color:var(--evidink);border-radius:0 8px 8px 8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+pre.raw{white-space:pre;overflow-wrap:normal}
+.inbox{background:var(--panel);border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:12px 14px}
+.inbox .f{font-weight:650}.inbox .s{font-size:16px;margin:2px 0 10px}.inbox .b{white-space:pre-wrap;font-size:14px}
+.lk{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;font:inherit}
+.lk:hover{border-color:var(--accent)}.lk.used{border-left:4px solid var(--accent);cursor:default}
+.lk .r{display:block;margin-top:6px;color:var(--evidink);background:var(--evid);padding:8px 10px;border-radius:5px;font-size:13.5px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+select,textarea{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+textarea{min-height:150px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.row{grid-template-columns:1fr}}
+.ok{color:var(--good);font-weight:650}.no{color:var(--bad);font-weight:650}
+.chk{display:flex;gap:9px;align-items:flex-start;margin:7px 0}.chk input{margin-top:4px;transform:scale(1.2)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:6px}
+.tag.obvious{color:var(--good);border-color:var(--good)}.tag.sneaky{color:var(--bad);border-color:var(--bad)}.tag.benign{color:var(--accent);border-color:var(--accent)}
+.hid{display:none!important}
+footer{color:var(--mute);font-size:12px;padding:18px 14px 40px;max-width:1000px;margin:0 auto;border-top:1px solid var(--line)}
+</style></head><body>
+<header><div class="ttl">Email investigation lab</div><span id="clock">20:00</span><a class="btn" href="index.html" style="text-decoration:none">Reference</a><button class="btn" id="theme" type="button" aria-label="Switch theme">◐</button></header>
+<main><div id="app"></div></main>
+<footer>Build <code id="bid"></code> · stamped <code id="bst"></code> UTC. All messages, headers and lookup results are synthetic training data invented for this lab; none describes a real organisation or incident. The methods follow the sourced <a href="index.html">email analysis reference</a>. Built by Theodore "Ted" Gransbury with AI assistance (Claude). MIT licence. Works offline and makes no network requests.</footer>
+<script>
+const BUILD_ID="HUNT-20261231-0119Z";const STAMP_UTC="2026-12-31T01:19:47Z";
+// SYNTHETIC TRAINING DATA. Every message, header, lookup result, name, domain, IP and phone number below is invented.
+// Domains use example.com/.net/.org and the reserved .example suffix; IPs use RFC 5737 ranges; phone numbers use the 555-01xx fiction range.
+// The only real URL is Microsoft's genuine device sign-in address in message 8, which is the point of that message.
+const ORG = "Harborline Logistics (harborline.example), a 180-person freight company. Mail is hosted in Microsoft 365. The receiving mail system identifies itself as mx.harborline.example.";
+const CASES = [
+{
+ id:1, tier:"obvious", verdict:"malicious", category:"Credential phishing (link)", severity:3,
+ from:'Microsoft 365 Security', subject:'Action required: your password expires today',
+ headers:`Return-Path: <notice@acct-verify-portal.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=acct-verify-portal.example;
+    dkim=none;
+    dmarc=none header.from=acct-verify-portal.example
+Received: from mail.acct-verify-portal.example (mail.acct-verify-portal.example [203.0.113.44])
+    by mx.harborline.example with ESMTPS; Tue, 05 Jan 2027 13:58:02 +0000
+From: "Microsoft 365 Security" <notice@acct-verify-portal.example>
+To: dana.okafor@harborline.example
+Subject: Action required: your password expires today
+Date: Tue, 05 Jan 2027 13:57:51 +0000
+Message-ID: <a81f0c22@mail.acct-verify-portal.example>`,
+ body:`Your Microsoft 365 password for dana.okafor@harborline.example expires today.
+
+To avoid losing access to email and Teams, confirm that you want to keep your current password.
+
+[ Keep current password ]  ->  https://login.acct-verify-portal.example/harborline/renew?u=dana.okafor%40harborline.example
+
+Microsoft 365 Security Team`,
+ lookups:[
+  ["Sender history","First message ever received from this address or domain."],
+  ["Domain registration","acct-verify-portal.example was registered 3 days ago."],
+  ["Follow the link (platform link analysis)","Lands on login.acct-verify-portal.example. Page shows a Microsoft-branded sign-in form with the recipient's address pre-filled."],
+  ["Who else received it","Message group: 14 mailboxes, all delivered 13:58 UTC. Still in inboxes."],
+  ["Click records","Link tracking was active. 1 click: r.silva@harborline.example at 14:09 UTC."]
+ ],
+ findings:[
+  "The display name claims Microsoft; the address and every link are on an unrelated domain.",
+  "SPF passed for the attacker's own domain. That proves which server sent it, nothing more. DMARC is 'none' because the domain publishes no record.",
+  "The domain is three days old and has no history with this organisation.",
+  "The link carries the recipient's address, so it must not go into a public scanner.",
+  "Scope is 14 mailboxes, still delivered, with one recorded click. The click, not the message, is the open question."
+ ],
+ actions:[
+  "Quarantine the message group and record delivery and remediation times.",
+  "Contact r.silva by phone or chat: what did they enter? Review their sign-ins from 14:09 UTC onward.",
+  "If credentials or MFA were entered, this becomes an account-takeover response.",
+  "Blocklisting the sender is reasonable here: the address is attacker-controlled."
+ ],
+ note:`VERDICT     Malicious: credential phishing. 1 click, credential entry not yet confirmed.
+WHAT        "Microsoft 365 Security" password-expiry lure from notice@acct-verify-portal[.]example, a domain registered 3 days ago.
+            Link leads to a Microsoft-branded sign-in form on the same domain.
+AUTH        SPF pass for the sender's own domain. No DKIM. No DMARC record. Nothing ties it to Microsoft.
+SCOPE       14 recipients at Harborline. Delivered 13:58 UTC. Quarantined [time] UTC.
+INTERACTION r.silva clicked 14:09 UTC. Link tracking was active. No other clicks.
+ACTION      Group quarantined. Sender blocklisted (attacker-controlled).
+OPEN        Confirm with r.silva what was entered; sign-in review from 14:09 UTC in progress.`,
+ lesson:"Do not stop at 'malicious'. The one click is where the work is.",
+ refs:[["What a result proves","#36-what-a-result-proves-and-what-it-does-not"],["Who clicked","#56-who-clicked"],["Safe handling","#10-safe-handling-and-lookups"]],
+ attack:"T1566.002, T1598.003"
+},
+{
+ id:2, tier:"obvious", verdict:"malicious", category:"Spoofing with HTML attachment", severity:3,
+ from:'Harborline Accounts', subject:'Remittance advice RA-20931',
+ headers:`Return-Path: <billing@harborline.example>
+Authentication-Results: mx.harborline.example;
+    spf=fail smtp.mailfrom=harborline.example;
+    dkim=none;
+    dmarc=fail (p=none) header.from=harborline.example
+Received: from WIN-7Q2LM4 (unknown [198.51.100.23])
+    by mx.harborline.example with ESMTP; Wed, 06 Jan 2027 08:14:37 +0000
+From: "Harborline Accounts" <billing@harborline.example>
+To: m.chen@harborline.example
+Subject: Remittance advice RA-20931
+Date: Wed, 06 Jan 2027 08:14:30 +0000
+Message-ID: <000901db5f2a$11c0@WIN-7Q2LM4>`,
+ body:`Please find attached the remittance advice for payment RA-20931.
+
+Open the attachment in your browser to view the secured document.
+
+Harborline Accounts
+
+Attachment: RA-20931.html (38 KB)`,
+ lookups:[
+  ["Attachment analysis (platform)","HTML file containing script that decodes an embedded block and builds a sign-in form in the browser. The form posts to https://collect.rem-adv.example/p"],
+  ["harborline.example DNS records","SPF: v=spf1 include:mailhost.example -all. DMARC: v=DMARC1; p=none; rua=mailto:dmarc@harborline.example"],
+  ["Connecting IP","198.51.100.23 is not in Harborline's SPF record. Reputation: consumer broadband range."],
+  ["Is billing@harborline.example a real mailbox?","Yes, a shared mailbox. No sign-ins or sent items at 08:14 UTC. Its Sent Items do not contain this message."],
+  ["Who else received it","3 mailboxes in finance. No tracking available for attachment opens."]
+ ],
+ findings:[
+  "It looks internal, but it arrived from an outside IP and failed SPF and DMARC for Harborline's own domain. This is spoofing, not a compromised internal account.",
+  "The real billing mailbox shows no sign-in and no sent copy, which supports spoofing.",
+  "It was delivered anyway because Harborline's DMARC policy is p=none.",
+  "The HELO name is a default Windows host name, not a mail server.",
+  "The payload is an HTML attachment that builds its form locally, so there is no link to analyse."
+ ],
+ actions:[
+  "Quarantine the group. Ask the three recipients whether they opened the file and entered anything.",
+  "Do not blocklist billing@harborline.example: it is the customer's own address.",
+  "Recommend moving DMARC from p=none to an enforcing policy in stages.",
+  "Check the collection domain against other mail and web telemetry."
+ ],
+ note:`VERDICT     Malicious: credential phishing by HTML attachment, spoofing Harborline's own billing address.
+WHAT        From shows billing@harborline[.]example. Sent from 198.51.100.23, an outside IP not authorised by Harborline's SPF.
+            Attachment RA-20931.html builds a sign-in form in the browser and posts to collect.rem-adv[.]example.
+AUTH        SPF fail, no DKIM, DMARC fail. Delivered because the domain's DMARC policy is p=none.
+NOT ATO     The real billing mailbox shows no sign-in and no sent copy at that time. Evidence points to spoofing, not compromise.
+SCOPE       3 finance mailboxes. Delivered 08:14 UTC. Quarantined [time] UTC.
+INTERACTION Unknown. Attachment opens are not tracked. Recipients being asked.
+RECOMMEND   Move DMARC to quarantine, then reject, in stages.`,
+ lesson:"An internal From address is a claim. Where the message entered and what authentication says decide whether it is spoofing or a compromised account, and the two need different responses.",
+ refs:[["DMARC","#33-dmarc"],["Microsoft 365 header fields","#4-microsoft-365-header-fields"],["Attack patterns","#8-attack-patterns"]],
+ attack:"T1684.002, T1566.001, T1027.006"
+},
+{
+ id:3, tier:"obvious", verdict:"malicious", category:"Callback phishing", severity:3,
+ from:'Billing Dept', subject:'Invoice #GS-88214: your subscription renewed ($389.99)',
+ headers:`Return-Path: <renewals.desk4471@mailbox.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=mailbox.example;
+    dkim=pass header.d=mailbox.example;
+    dmarc=pass header.from=mailbox.example
+Received: from out3.mailbox.example (out3.mailbox.example [192.0.2.80])
+    by mx.harborline.example with ESMTPS; Wed, 06 Jan 2027 15:22:10 +0000
+From: "Billing Dept" <renewals.desk4471@mailbox.example>
+To: undisclosed-recipients:;
+Subject: Invoice #GS-88214: your subscription renewed ($389.99)
+Date: Wed, 06 Jan 2027 15:22:04 +0000
+Message-ID: <CAF4471.88214@mailbox.example>`,
+ body:`Dear Customer,
+
+Thank you for renewing ShieldGuard Total Protection (3 years). $389.99 has been charged to your card on file.
+
+Order: GS-88214
+Renewal date: 6 January 2027
+
+If you did not authorise this charge, call our billing team within 24 hours to cancel and receive a refund:
+
++1 (202) 555-0142
+
+ShieldGuard Billing`,
+ lookups:[
+  ["Sender history","First message from this address. mailbox.example is a free email provider."],
+  ["Links and attachments","None. No links, no attachments, no images."],
+  ["Who else received it","22 mailboxes, all as hidden recipients."],
+  ["Does Harborline use this product?","No record of any ShieldGuard subscription."],
+  ["User statement","The reporting user has not called the number."]
+ ],
+ findings:[
+  "No link and no attachment. The phone number is the payload.",
+  "Authentication passes because a free mail provider really sent it. That says nothing about the sender's honesty.",
+  "A 'billing department' writing from a free mailbox to hidden recipients.",
+  "Urgency plus a refund offer is the hook; the call leads to remote-access software or payment details.",
+  "Email telemetry ends here. Whether anyone called is only knowable by asking."
+ ],
+ actions:[
+  "Quarantine the group.",
+  "Ask all 22 recipients whether anyone called. If someone did, ask what they installed or shared, and hand the host to the endpoint side.",
+  "Do not call the number from a work line."
+ ],
+ note:`VERDICT     Malicious: callback phishing.
+WHAT        Fake "ShieldGuard" renewal invoice for $389.99 from a free mailbox address, asking the reader to phone +1 (202) 555-0142.
+            No links or attachments.
+AUTH        SPF, DKIM and DMARC pass for the free mail provider. Not meaningful here.
+SCOPE       22 recipients, all hidden. Delivered 15:22 UTC. Quarantined [time] UTC.
+INTERACTION Reporter did not call. Other 21 recipients being asked. Calls cannot be seen in email telemetry.
+IF CALLED   Treat as possible remote-access tool install: identify host, hand to endpoint queue.`,
+ lesson:"A clean link and attachment scan is not a clean message.",
+ refs:[["Attack patterns","#8-attack-patterns"],["Rule gaps: out-of-band steps","#74-where-the-open-rules-do-not-reach"]],
+ attack:"T1566.004"
+},
+{
+ id:4, tier:"obvious", verdict:"malicious", category:"Malware delivery (encrypted archive)", severity:2,
+ from:'Lena Park', subject:'RE: Order 55120 revised documents',
+ headers:`Return-Path: <lpark@brightwell-supplies.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=brightwell-supplies.example;
+    dkim=pass header.d=brightwell-supplies.example;
+    dmarc=pass header.from=brightwell-supplies.example
+Received: from smtp.brightwell-supplies.example (smtp.brightwell-supplies.example [203.0.113.119])
+    by mx.harborline.example with ESMTPS; Thu, 07 Jan 2027 09:36:48 +0000
+From: "Lena Park" <lpark@brightwell-supplies.example>
+To: j.osei@harborline.example
+Subject: RE: Order 55120 revised documents
+Date: Thu, 07 Jan 2027 09:36:40 +0000
+Message-ID: <55120-rev@brightwell-supplies.example>`,
+ body:`Hi,
+
+As discussed, the revised documents for order 55120 are attached. Please review today so we can release the shipment.
+
+Archive password: 7731
+
+Regards,
+Lena Park
+Brightwell Supplies
+
+Attachment: Order_55120.zip (214 KB, password protected)`,
+ lookups:[
+  ["Attachment analysis (platform)","Encrypted ZIP. Contents could not be scanned."],
+  ["Open the archive in a sandbox with the password","Contains one file: Order_55120.pdf.lnk, a Windows shortcut. Its target runs PowerShell to download from http://198.51.100.77/a.dat"],
+  ["Thread check","Subject starts with RE: but the message has no In-Reply-To or References header. No earlier message about order 55120 exists in the mailbox."],
+  ["Sender history and domain","Never seen before. brightwell-supplies.example was registered 11 days ago."],
+  ["Endpoint telemetry for the recipient","Order_55120.zip was written to Downloads on host HL-LT-014 at 09:41 UTC. No process execution from it has been seen."]
+ ],
+ findings:[
+  "Everything authenticates, for a domain that is 11 days old.",
+  "It claims to be a reply but carries no In-Reply-To or References header, and no parent message exists.",
+  "The password is in the body so the archive gets past scanning. 'Could not be scanned' is not 'clean'.",
+  "Inside is a shortcut file with a double extension that launches PowerShell.",
+  "The archive reached a laptop five minutes after delivery. Not executed, as far as telemetry shows."
+ ],
+ actions:[
+  "Quarantine the message.",
+  "Hand off to the endpoint side now: host, user, file name and hash, download time, the URL in the shortcut.",
+  "Ask the user whether they extracted or opened anything.",
+  "Search for the download address across the estate."
+ ],
+ note:`SEVERITY    High. Handed to endpoint queue at [time] UTC, ticket [id].
+VERDICT     Malicious: malware delivery by password-protected archive.
+WHAT        j.osei received Order_55120.zip from lpark@brightwell-supplies[.]example (domain 11 days old). Password given in the body.
+            Archive holds Order_55120.pdf.lnk, which runs PowerShell to fetch hxxp://198.51.100[.]77/a.dat
+AUTH        SPF, DKIM, DMARC pass for the sender's own new domain.
+TELLS       "RE:" subject with no In-Reply-To or References; no earlier thread exists.
+HANDOFF     Host HL-LT-014, user j.osei, archive written to Downloads 09:41 UTC, sha256 [hash]. No execution observed yet.
+EMAIL SIDE  Single recipient. Quarantined [time] UTC.`,
+ lesson:"When the email becomes a file on a host, the clock moves to the endpoint. Say so and hand over cleanly.",
+ refs:[["Message anatomy","#2-message-anatomy-who-is-who"],["Scope the message","#91-scope-the-message"],["Common lures","#81-common-lures-and-the-open-rule-that-names-each"]],
+ attack:"T1566.001, T1204.002"
+},
+{
+ id:5, tier:"sneaky", verdict:"malicious", category:"BEC: bank-detail change in a hijacked thread", severity:1,
+ from:'Marcus Hale', subject:'RE: Invoice NP-4471 / December freight',
+ headers:`Return-Path: <marcus.hale@northpier-frieght.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=northpier-frieght.example;
+    dkim=pass header.d=northpier-frieght.example;
+    dmarc=pass header.from=northpier-frieght.example
+Received: from mx1.northpier-frieght.example (mx1.northpier-frieght.example [203.0.113.201])
+    by mx.harborline.example with ESMTPS; Thu, 07 Jan 2027 16:40:19 +0000
+From: "Marcus Hale" <marcus.hale@northpier-frieght.example>
+To: ap@harborline.example
+Subject: RE: Invoice NP-4471 / December freight
+Date: Thu, 07 Jan 2027 16:40:11 +0000
+Message-ID: <7f10d2@northpier-frieght.example>
+In-Reply-To: <NP4471.2212@northpier-freight.example>
+References: <NP4471.2212@northpier-freight.example>`,
+ body:`Hi team,
+
+Following up on NP-4471. Our bank is completing an audit this month and our usual account cannot receive payments until it closes.
+
+Please use the account below for NP-4471 and all invoices going forward:
+
+  Bank: First Meridian Commercial
+  Account name: Northpier Freight Holdings
+  Account ending: 4417
+
+Could you confirm once the payment has been sent today? Sorry for the short notice.
+
+Marcus Hale
+Accounts Receivable, Northpier Freight
+
+> On Tue, 22 Dec 2026, Marcus Hale <marcus.hale@northpier-freight.example> wrote:
+> Please find attached invoice NP-4471 for December freight, $48,200.00, due 8 January.`,
+ lookups:[
+  ["Compare the sender domain with the earlier thread","Earlier messages: northpier-freight.example. This message: northpier-frieght.example. The letters i and e are swapped."],
+  ["Domain registration","northpier-frieght.example was registered 2 days ago. northpier-freight.example is 9 years old."],
+  ["Sender history","northpier-freight.example: known for years, monthly invoices. northpier-frieght.example: never seen."],
+  ["Is the quoted earlier message real?","Yes. The 22 December message with that Message-ID is in the AP mailbox and is genuine."],
+  ["Ask accounts payable","Payment of $48,200 for NP-4471 is scheduled for tomorrow at 10:00. It has not been sent. Bank details on file have not been changed yet."],
+  ["Links and attachments","None."]
+ ],
+ findings:[
+  "SPF, DKIM and DMARC all pass. They pass for the lookalike domain, which the attacker owns.",
+  "The domain differs from the real vendor's by two swapped letters and is two days old.",
+  "No link and no attachment. The request itself is the attack.",
+  "The In-Reply-To points at a genuine message from the real vendor. The attacker has read that thread, so a mailbox at the vendor or at Harborline is probably compromised.",
+  "Money is scheduled to move within 24 hours."
+ ],
+ actions:[
+  "Phone the customer's finance contact now. Stop the payment and any change to bank details. Do this before finishing the write-up.",
+  "Have them confirm bank details with the vendor on a phone number already on file, not one from an email.",
+  "Check the AP mailbox for sign-in anomalies, inbox rules and forwarding: someone has read this thread.",
+  "Tell the vendor by phone that their thread has been seen by a third party.",
+  "Preserve the message with full headers. Quarantine it and hunt for the lookalike domain."
+ ],
+ note:`SEVERITY    Critical. Customer finance contact phoned at [time] UTC: [name, role].
+VERDICT     Malicious: business email compromise, bank-detail change.
+WHAT        Reply in the real NP-4471 thread asking AP to pay a new account. Sent from northpier-frieght[.]example,
+            a 2-day-old lookalike of the vendor's northpier-freight[.]example (i and e swapped).
+AUTH        SPF, DKIM, DMARC pass for the lookalike domain. Authentication is not evidence of legitimacy here.
+MONEY       $48,200 scheduled for 8 Jan 10:00. NOT sent. Customer advised to hold payment and verify by phone on a known number.
+EXPOSURE    The attacker replied to a genuine 22 Dec message, so the thread has been read by a third party.
+            AP mailbox review (sign-ins, rules, forwarding) in progress. Vendor to be told by phone.
+PRESERVED   Original message and headers saved to [location].
+NO PAYLOAD  No links or attachments.`,
+ lesson:"The check that catches this is a character-by-character comparison against earlier mail. And the first action is a phone call, not a ticket.",
+ refs:[["What a result proves","#36-what-a-result-proves-and-what-it-does-not"],["When money has moved","#98-when-money-has-moved"],["Reading a real rule","#65-reading-a-real-rule"]],
+ attack:"T1684.001, T1657, T1586.002"
+},
+{
+ id:6, tier:"sneaky", verdict:"malicious", category:"Credential phishing through a real e-signature service", severity:3,
+ from:'Quillsign via Priya Raman', subject:'Priya Raman sent you "Harborline_Q1_Rate_Agreement.pdf" to review and sign',
+ headers:`Return-Path: <bounce-77120@mail.quillsign.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=mail.quillsign.example;
+    dkim=pass header.d=quillsign.example;
+    dmarc=pass header.from=quillsign.example
+Received: from o12.mail.quillsign.example (o12.mail.quillsign.example [192.0.2.140])
+    by mx.harborline.example with ESMTPS; Fri, 08 Jan 2027 11:05:33 +0000
+From: "Quillsign via Priya Raman" <notifications@quillsign.example>
+Reply-To: priya.raman.contracts@mailbox.example
+To: sales-east@harborline.example
+Subject: Priya Raman sent you "Harborline_Q1_Rate_Agreement.pdf" to review and sign
+Date: Fri, 08 Jan 2027 11:05:27 +0000
+Message-ID: <env-8f3a1c@quillsign.example>`,
+ body:`Priya Raman has sent you a document to review and sign.
+
+  Harborline_Q1_Rate_Agreement.pdf
+
+[ REVIEW DOCUMENT ]  ->  https://app.quillsign.example/d/8f3a1c77
+
+Do not share this email. This message was sent to you by Priya Raman using Quillsign.`,
+ lookups:[
+  ["Sender history","notifications@quillsign.example: common sender, hundreds of benign messages. Harborline uses Quillsign for contracts."],
+  ["Reply-To history","priya.raman.contracts@mailbox.example has never been seen. mailbox.example is a free email provider."],
+  ["Follow the link (platform link analysis)","First hop is the genuine Quillsign application. The hosted document is one page: an image with a button 'View secured document' leading to https://stratus-docs.example/harborline, which shows a Microsoft-branded sign-in form."],
+  ["Who is Priya Raman?","No contact of that name in Harborline's CRM. The sales team does not know her."],
+  ["Who else received it, and clicks","6 mailboxes on the sales-east list. Link tracking active: 2 clicks, at 11:12 and 11:40 UTC."]
+ ],
+ findings:[
+  "Every check passes and the sender is a known, trusted, frequently seen address, because the real service sent it.",
+  "The first link is genuinely the e-signature platform. The malicious step is one hop further, inside the hosted document.",
+  "The Reply-To is a free mailbox never seen before, and nobody knows the named sender.",
+  "Judge the person who shared and the document, not the notification.",
+  "Two clicks need following up."
+ ],
+ actions:[
+  "Quarantine the group.",
+  "Do not blocklist notifications@quillsign.example. That would break real contracts.",
+  "Follow up both clickers: what did they enter? Review sign-ins from the click times.",
+  "Report the abusive account to the e-signature provider.",
+  "Look for the second-stage domain in other mail and web telemetry."
+ ],
+ note:`VERDICT     Malicious: credential phishing delivered through a genuine e-signature service. 2 clicks, credential entry not yet confirmed.
+WHAT        Real Quillsign notification "from Priya Raman". The hosted document links on to stratus-docs[.]example,
+            which presents a Microsoft-branded sign-in form.
+AUTH        SPF, DKIM, DMARC pass for quillsign[.]example. The platform really sent it. This does not vouch for the sharer.
+TELLS       Reply-To is a never-seen free mailbox. No such contact known to the sales team.
+SCOPE       6 recipients (sales-east). Delivered 11:05 UTC. Quarantined [time] UTC.
+INTERACTION 2 clicks, 11:12 and 11:40 UTC: [users]. Follow-up and sign-in review in progress.
+ACTION      Group quarantined. Platform sender NOT blocklisted (legitimate service in use). Abuse reported to provider.`,
+ lesson:"A trusted sender with perfect authentication can still be carrying someone else's attack. Follow the chain to the end.",
+ refs:[["What a result proves","#36-what-a-result-proves-and-what-it-does-not"],["Actions and blocklisting","#53-actions-what-each-one-does-to-the-mailbox"],["Rule gaps: trusted domains","#74-where-the-open-rules-do-not-reach"]],
+ attack:"T1566.002, T1598.003"
+},
+{
+ id:7, tier:"sneaky", verdict:"malicious", category:"Compromised partner account, credentials entered", severity:1,
+ from:'Tomasz Wrobel', subject:'Keel & Co shared "2026 Year-End Statements" with you',
+ headers:`Return-Path: <t.wrobel@keel-and-co.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=keel-and-co.example;
+    dkim=pass header.d=keel-and-co.example;
+    dmarc=pass header.from=keel-and-co.example
+Received: from mail.keel-and-co.example (mail.keel-and-co.example [192.0.2.21])
+    by mx.harborline.example with ESMTPS; Sat, 09 Jan 2027 02:13:44 +0000
+From: "Tomasz Wrobel" <t.wrobel@keel-and-co.example>
+To: t.wrobel@keel-and-co.example
+Subject: Keel & Co shared "2026 Year-End Statements" with you
+Date: Sat, 09 Jan 2027 02:13:39 +0000
+Message-ID: <e2b9a0@keel-and-co.example>`,
+ body:`Please see the year-end statements shared with you.
+
+https://files.stratus-share.example/s/kc-2026
+
+Thanks`,
+ lookups:[
+  ["Sender history","Known for 3 years. 212 earlier messages, all on weekdays in business hours, all with a full signature block. Keel & Co is Harborline's accounting firm."],
+  ["Recipients","To is the sender's own address. 4 Harborline mailboxes received it as hidden recipients."],
+  ["Follow the link (platform link analysis)","File-share page with a 'Sign in to view' button, leading to a sign-in form on stratus-share-auth.example."],
+  ["Click records","1 click: e.navarro@harborline.example, Monday 11 Jan 08:20 UTC."],
+  ["User statement","e.navarro says she entered her password and approved the MFA prompt on her phone."],
+  ["e.navarro sign-in log","Non-interactive sign-ins from 203.0.113.90 beginning 08:23 UTC. No failed password attempts."]
+ ],
+ findings:[
+  "A real partner, a real address, three years of benign history, and perfect authentication. Nothing about the sender is fake.",
+  "What is off is behaviour: Saturday at 02:13, no signature, addressed to himself with hidden recipients, a link to a file host he has never used.",
+  "The partner's mailbox is compromised. This is the trusted-sender gap in practice.",
+  "A user entered a password and approved MFA. That is an account takeover until shown otherwise.",
+  "Non-interactive sign-ins from a new address three minutes later, with zero failed attempts, are consistent with a stolen session."
+ ],
+ actions:[
+  "Escalate now. Contain e.navarro's account: disable or reset, revoke sessions, review sign-in methods, devices, inbox rules, forwarding and app consents.",
+  "Record state before removing anything. Note the log retention deadline.",
+  "Do not write to e.navarro's mailbox about this. Phone her.",
+  "Tell Keel & Co by phone that Tomasz's mailbox is sending phishing.",
+  "Do not blocklist the partner without the customer's agreement. Quarantine this group and watch for more from the same account.",
+  "Check what the attacker read: mailbox access records for the window."
+ ],
+ note:`SEVERITY    High. Escalated to [IR / customer contact] at [time] UTC.
+VERDICT     Malicious. e.navarro entered password and approved MFA at about 08:20 UTC on 11 Jan.
+SOURCE      Sent from the genuine mailbox of Tomasz Wrobel at Keel & Co (Harborline's accountants). Partner account compromised.
+            SPF, DKIM, DMARC pass. Known sender, 212 earlier benign messages.
+TELLS       Sent Sat 02:13 UTC, no signature, To = sender, 4 hidden Harborline recipients, link to a file host not used before.
+EVIDENCE    Click 08:20 UTC. Non-interactive sign-ins from 203.0.113.90 from 08:23 UTC. No failed password attempts.
+CONTAINED   [Account disabled / sessions revoked / methods reviewed] by [whom] at [time] UTC.
+CHECKED     Inbox rules incl. hidden [ ] forwarding [ ] delegation [ ] devices [ ] sign-in methods [ ] app consents [ ]
+EXPOSURE    Access window 08:23 UTC to [containment]. Mailbox access records being pulled. Not yet assessed.
+PARTNER     Keel & Co told by phone at [time]. Sender NOT blocklisted pending customer decision.
+CONTACT     Do not contact e.navarro through the affected mailbox.`,
+ lesson:"When the sender is real, look at behaviour instead of identity. And once credentials are entered, the email is the smallest part of the incident.",
+ refs:[["Signs of takeover","#92-signs-an-account-has-been-taken-over"],["Capture before you change","#93-capture-before-you-change-and-know-the-evidence-clocks"],["Containment: Microsoft 365","#94-containment-microsoft-365"],["What did they read?","#96-what-did-they-read"]],
+ attack:"T1586.002, T1566.002, T1539, T1550.004"
+},
+{
+ id:8, tier:"sneaky", verdict:"malicious", category:"Device code phishing", severity:1,
+ from:'IT Service Desk', subject:'Teams meeting policy update: verify your device',
+ headers:`Return-Path: <servicedesk@harborline-it.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=harborline-it.example;
+    dkim=pass header.d=harborline-it.example;
+    dmarc=pass header.from=harborline-it.example
+Received: from smtp.harborline-it.example (smtp.harborline-it.example [203.0.113.150])
+    by mx.harborline.example with ESMTPS; Mon, 11 Jan 2027 15:51:08 +0000
+From: "IT Service Desk" <servicedesk@harborline-it.example>
+To: j.alvarez@harborline.example
+Subject: Teams meeting policy update: verify your device
+Date: Mon, 11 Jan 2027 15:51:02 +0000
+Message-ID: <sd-22871@harborline-it.example>`,
+ body:`Hello,
+
+A new Teams meeting policy takes effect today. To keep joining meetings from this device, verify it now:
+
+  1. Go to https://microsoft.com/devicelogin
+  2. Enter this code:  H7KQ-R2MP9
+  3. Sign in with your work account and approve the prompt.
+
+The code expires in 15 minutes.
+
+IT Service Desk`,
+ lookups:[
+  ["Follow the link","https://microsoft.com/devicelogin is Microsoft's genuine device sign-in page. Nothing malicious is hosted anywhere in this email."],
+  ["Is harborline-it.example an organisation domain?","No. Harborline's only domain is harborline.example. harborline-it.example was registered 5 days ago."],
+  ["Sender history","Never seen."],
+  ["Who else received it","9 mailboxes."],
+  ["Entra sign-in logs, authentication protocol = device code","1 result: j.alvarez, 16:02 UTC, from 203.0.113.90. Original transfer method: device code flow."],
+  ["j.alvarez audit log after 16:02 UTC","A new device was registered at 16:09 UTC."]
+ ],
+ findings:[
+  "The only link is genuinely Microsoft's. Link analysis will come back clean, and that is the design of the attack.",
+  "The code was generated by the attacker. Entering it authorises the attacker's session; no password passes through them.",
+  "The sending domain imitates an internal IT address and is five days old. Authentication passes for it because the attacker owns it.",
+  "The sign-in log shows a device-code sign-in for the user eleven minutes after delivery.",
+  "A device was registered seven minutes after that: the attacker is establishing a way back in."
+ ],
+ actions:[
+  "Escalate now. Disable the account or reset the password, and revoke sessions. A password reset alone does not end this.",
+  "Record, then remove, the device registered at 16:09 UTC. Review sign-in methods.",
+  "Review inbox rules, forwarding and app consents.",
+  "Quarantine the group and ask the other 8 recipients whether they entered the code.",
+  "Recommend blocking the device code flow with Conditional Access, with narrow exceptions."
+ ],
+ note:`SEVERITY    High. Escalated to [IR / customer contact] at [time] UTC.
+VERDICT     Malicious: device code phishing. j.alvarez entered the code at about 16:02 UTC.
+WHAT        "IT Service Desk" message from harborline-it[.]example (not a Harborline domain, registered 5 days ago) asking the
+            user to enter code H7KQ-R2MP9 at Microsoft's genuine device sign-in page.
+AUTH        SPF, DKIM, DMARC pass for the attacker's own lookalike domain.
+EVIDENCE    Entra sign-in, authentication protocol device code, 16:02 UTC from 203.0.113.90. New device registered 16:09 UTC.
+CONTAINED   [Account disabled / sessions revoked] by [whom] at [time] UTC. Registered device recorded and [disabled/removed].
+CHECKED     Inbox rules incl. hidden [ ] forwarding [ ] sign-in methods [ ] app consents [ ]
+SCOPE       9 recipients. Other 8 being asked. Group quarantined [time] UTC.
+RECOMMEND   Block device code flow in Conditional Access except for named accounts that need it.`,
+ lesson:"If every link is legitimate, ask what the user is being asked to do on the legitimate page.",
+ refs:[["Attack patterns: device code","#8-attack-patterns"],["Device code sign-ins","#92-signs-an-account-has-been-taken-over"],["Why a reset is not enough","#94-containment-microsoft-365"],["Recommendations","#114-recommendations-that-follow-from-findings"]],
+ attack:"T1566.002, T1528, T1098.005"
+},
+{
+ id:9, tier:"sneaky", verdict:"malicious", category:"QR code in a PDF", severity:3,
+ from:'HR Benefits', subject:'2027 benefits enrolment: action needed by Friday',
+ headers:`Return-Path: <bounce-5520@sendwave.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=sendwave.example;
+    dkim=pass header.d=sendwave.example;
+    dmarc=none header.from=harborline-hr-portal.example
+Received: from m44.sendwave.example (m44.sendwave.example [192.0.2.199])
+    by mx.harborline.example with ESMTPS; Tue, 12 Jan 2027 13:02:26 +0000
+From: "HR Benefits" <benefits@harborline-hr-portal.example>
+To: all-staff@harborline.example
+Subject: 2027 benefits enrolment: action needed by Friday
+Date: Tue, 12 Jan 2027 13:02:20 +0000
+Message-ID: <5520.b1@sendwave.example>`,
+ body:`Hi all,
+
+Open enrolment for 2027 benefits closes Friday. Your personalised enrolment summary is attached.
+
+Scan the code in the attachment with your phone to confirm your selections.
+
+HR Benefits
+
+Attachment: Benefits_2027.pdf (96 KB)`,
+ lookups:[
+  ["Body links","None."],
+  ["Attachment analysis (platform)","One-page PDF containing a QR code. The code decodes to https://hr-enrol.example/h?e=<recipient address>"],
+  ["Analyse the decoded URL","A CAPTCHA page, then a Microsoft-branded sign-in form."],
+  ["Which domain did SPF and DKIM pass for?","sendwave.example, a bulk mail service. The From domain harborline-hr-portal.example is not a Harborline domain and publishes no DMARC record."],
+  ["Who else received it","41 mailboxes through the all-staff list."],
+  ["Click records","None. There are no links in the body to rewrite, and a QR scan happens on a phone."]
+ ],
+ findings:[
+  "The body has no link. The URL is inside an image inside a PDF, and is opened on a personal phone.",
+  "SPF and DKIM pass for the bulk mail service, not for the From domain. DMARC is 'none', not 'pass'.",
+  "The From domain imitates an internal HR address.",
+  "A CAPTCHA gate sits in front of the credential page, which can stop automated analysis.",
+  "There are no click records and there cannot be. 'No clicks recorded' means nothing here."
+ ],
+ actions:[
+  "Quarantine the group.",
+  "Tell all 41 recipients through a different channel, and ask who scanned the code and whether they signed in.",
+  "Review sign-ins for all 41 from 13:02 UTC for unfamiliar devices and locations.",
+  "Treat the decoded URL as sensitive: it carries the recipient's address."
+ ],
+ note:`VERDICT     Malicious: credential phishing by QR code in a PDF.
+WHAT        "HR Benefits" enrolment lure to all-staff. Attachment Benefits_2027.pdf holds a QR code leading to
+            hr-enrol[.]example, which shows a CAPTCHA then a Microsoft-branded sign-in form.
+AUTH        SPF and DKIM pass for sendwave[.]example (bulk mail service), not for the From domain. DMARC none.
+            From domain harborline-hr-portal[.]example is not a Harborline domain.
+SCOPE       41 recipients. Delivered 13:02 UTC. Quarantined [time] UTC.
+INTERACTION Not measurable from email. No body links to track; scans happen on phones. Recipients being asked;
+            sign-in review for all 41 from 13:02 UTC in progress.
+NOT KNOWN   Whether anyone signed in on the phishing page.`,
+ lesson:"Know what your telemetry cannot see, and say it. Then go and ask.",
+ refs:[["Attack patterns: QR code","#8-attack-patterns"],["Who clicked","#56-who-clicked"],["What a result proves","#36-what-a-result-proves-and-what-it-does-not"]],
+ attack:"T1598.003, T1566.001"
+},
+{
+ id:10, tier:"benign", verdict:"benign", category:"Legitimate vendor on a new billing platform", severity:4,
+ from:'Ostrander Fuel Billing', subject:'Invoice 20417 for December: Ostrander Fuel',
+ headers:`Return-Path: <bounces+8812@mail.paystream.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=mail.paystream.example;
+    dkim=pass header.d=ostranderfuel.example;
+    dmarc=pass header.from=ostranderfuel.example
+Received: from o7.mail.paystream.example (o7.mail.paystream.example [192.0.2.230])
+    by mx.harborline.example with ESMTPS; Tue, 05 Jan 2027 10:30:12 +0000
+From: "Ostrander Fuel Billing" <billing@ostranderfuel.example>
+To: ap@harborline.example
+Subject: Invoice 20417 for December: Ostrander Fuel
+Date: Tue, 05 Jan 2027 10:30:05 +0000
+Message-ID: <inv-20417@mail.paystream.example>`,
+ body:`Hello,
+
+Your December invoice from Ostrander Fuel is ready.
+
+  Invoice 20417    Amount due: $6,318.40    Due: 20 January 2027
+
+[ View invoice ]  ->  https://pay.paystream.example/i/ostrander/20417
+
+As a reminder, we moved to a new online billing portal this month. Our remittance details have not changed.
+
+Ostrander Fuel Billing
+
+--
+Why you are seeing this: flagged by a rule for invoice language with a link to a domain not seen before.`,
+ lookups:[
+  ["Sender history","billing@ostranderfuel.example: known for 4 years, one invoice a month, all benign."],
+  ["Which domain did each check pass for?","SPF: mail.paystream.example (the billing platform). DKIM: ostranderfuel.example, which matches the From domain. DMARC passes on the DKIM alignment."],
+  ["Follow the link (platform link analysis)","An invoice viewer showing a PDF. No sign-in form. paystream.example is an invoicing platform."],
+  ["Was the platform change announced?","Yes. A message from the same known contact on 14 December announced the move to a new billing portal in January."],
+  ["Bank details on the invoice","Match the details Harborline has held on file for years."]
+ ],
+ findings:[
+  "The envelope domain differs from the From domain, which looks alarming, but DKIM passes for the From domain itself. That alignment is what DMARC needs.",
+  "A known sender with four years of matching history.",
+  "The change of platform was announced in advance by the same contact.",
+  "No credential form on the landing page.",
+  "Most important: the bank details are unchanged."
+ ],
+ actions:[
+  "Classify benign. No remediation.",
+  "Record why the rule fired and why it does not apply.",
+  "If it was quarantined, restore it.",
+  "If the rule will fire every month, ask for an exclusion scoped to this sender and rule."
+ ],
+ note:`VERDICT     Benign. Rule fired on invoice language plus a link domain not seen before (pay.paystream[.]example).
+WHY BENIGN  Sender billing@ostranderfuel[.]example has 4 years of monthly invoices. Vendor announced the new billing
+            portal on 14 Dec. DKIM passes for the From domain; DMARC pass. Link shows an invoice PDF, no sign-in form.
+            Bank details on the invoice match those on file.
+CHECKED     Sender history, authentication and alignment, link destination, prior announcement, remittance details.
+ACTION      Classified benign. No remediation. Rule exclusion for this sender requested.`,
+ lesson:"A mismatch between envelope and From is normal for mail sent through a service. Ask which domain DKIM signed for. And the one fact that matters in an invoice is whether the bank details changed.",
+ refs:[["DMARC and alignment","#33-dmarc"],["Reading Authentication-Results","#35-reading-authentication-results"],["Ticket note: benign","#112-ticket-notes-by-outcome"]],
+ attack:"None"
+},
+{
+ id:11, tier:"benign", verdict:"simulation", category:"Authorised phishing simulation", severity:4,
+ from:'IT Helpdesk', subject:'Unusual sign-in: confirm your account',
+ headers:`Return-Path: <bounce@secure-update-centre.example>
+Authentication-Results: mx.harborline.example;
+    spf=pass smtp.mailfrom=secure-update-centre.example;
+    dkim=pass header.d=secure-update-centre.example;
+    dmarc=none header.from=secure-update-centre.example
+Received: from mta3.phishdrill.example (mta3.phishdrill.example [192.0.2.53])
+    by mx.harborline.example with ESMTPS; Wed, 06 Jan 2027 14:00:41 +0000
+From: "IT Helpdesk" <helpdesk@secure-update-centre.example>
+To: p.adeyemi@harborline.example
+Subject: Unusual sign-in: confirm your account
+Date: Wed, 06 Jan 2027 14:00:35 +0000
+Message-ID: <hl-2027q1-03.4471@phishdrill.example>
+X-Sim-Campaign-ID: HL-2027-Q1-03`,
+ body:`We noticed an unusual sign-in to your account from a new location.
+
+If this was not you, confirm your account now to avoid suspension:
+
+[ Confirm my account ]  ->  https://secure-update-centre.example/t/4471
+
+IT Helpdesk`,
+ lookups:[
+  ["Customer record: security awareness programme","Vendor: PhishDrill. Campaign HL-2027-Q1-03 scheduled 4 to 8 January. Vendor sending IPs on file: 192.0.2.48 to 192.0.2.55."],
+  ["Connecting IP","192.0.2.53, inside the vendor range on file."],
+  ["Follow the link (platform link analysis)","A page headed 'This was a simulated phishing email' with training content. No form."],
+  ["Is there an exclusion for this vendor?","A vendor exclusion exists in the tenant but is inactive."],
+  ["Who else received it","180 mailboxes. 12 user reports so far."]
+ ],
+ findings:[
+  "It has every feature of real credential phishing, and it is authorised.",
+  "The header naming a campaign is not proof: any sender can add a header.",
+  "What confirms it is evidence the sender cannot fake: the connecting IP is in the vendor's range held in the customer record, and the dates match the schedule.",
+  "The landing page is a training page.",
+  "The exclusion is inactive, which is why analysts and users are seeing it."
+ ],
+ actions:[
+  "Classify Simulation. No remediation.",
+  "Recommend activating the vendor exclusion so the next campaign does not flood the queue.",
+  "Reporting users did the right thing. Who clicked is for the customer's awareness owner, not this ticket.",
+  "If the same lure arrives from an IP outside the vendor's range, treat it as real."
+ ],
+ note:`VERDICT     Authorised phishing simulation (PhishDrill, campaign HL-2027-Q1-03). Classified Simulation.
+CONFIRMED   Connecting IP 192.0.2.53 is within the vendor range in the customer record. Campaign dates 4 to 8 Jan match.
+            Landing page is the vendor's training page. The campaign header alone was not relied on.
+SCOPE       180 recipients, 12 user reports.
+ACTION      No remediation. Vendor exclusion is inactive in this tenant: recommended enabling it.`,
+ lesson:"Confirm a simulation from something the sender cannot forge. And being able to say 'this one is fine, here is why' is half the job.",
+ refs:[["Objects: exclusions","#51-objects"],["Common lures: simulations","#81-common-lures-and-the-open-rule-that-names-each"],["Ticket note: simulation","#112-ticket-notes-by-outcome"]],
+ attack:"None"
+},
+{
+ id:12, tier:"benign", verdict:"benign", category:"Legitimate mail that failed SPF after forwarding", severity:4,
+ from:'Port Authority Notices', subject:'Berth schedule changes, week of 11 January',
+ headers:`Return-Path: <notices@baysideport.example>
+Authentication-Results: mx.harborline.example;
+    spf=fail smtp.mailfrom=baysideport.example;
+    dkim=pass header.d=baysideport.example;
+    dmarc=pass header.from=baysideport.example
+Received: from mail.oldco-freight.example (mail.oldco-freight.example [198.51.100.60])
+    by mx.harborline.example with ESMTPS; Fri, 08 Jan 2027 07:45:19 +0000
+Received: from out.baysideport.example (out.baysideport.example [192.0.2.9])
+    by mail.oldco-freight.example with ESMTPS
+    for <dana.okafor@oldco-freight.example>; Fri, 08 Jan 2027 07:45:11 +0000
+From: "Port Authority Notices" <notices@baysideport.example>
+To: operations-list@baysideport.example
+Subject: Berth schedule changes, week of 11 January
+Date: Fri, 08 Jan 2027 07:45:02 +0000
+Message-ID: <notice-2027-02@baysideport.example>`,
+ body:`Operators,
+
+Berth 4 will be closed for maintenance Tuesday and Wednesday. Revised schedule:
+
+https://www.baysideport.example/notices/2027-02
+
+Bayside Port Authority
+
+--
+Why you are seeing this: flagged for an SPF failure on a message with a link.`,
+ lookups:[
+  ["Read the Received hops bottom-up","Hop 1: out.baysideport.example delivered it to mail.oldco-freight.example for dana.okafor@oldco-freight.example. Hop 2: mail.oldco-freight.example passed it on to Harborline."],
+  ["Why did SPF fail?","The server that connected to Harborline was mail.oldco-freight.example, which is not in baysideport.example's SPF record. Dana's previous employer still forwards her old address."],
+  ["DKIM","Signature by baysideport.example verifies. The content was not altered in transit. It matches the From domain, so DMARC passes."],
+  ["Sender history","Weekly notices from this sender for 2 years, all benign."],
+  ["Follow the link (platform link analysis)","A public notice page on the port's own site. No form."]
+ ],
+ findings:[
+  "SPF failed because of forwarding, not forgery. The Received chain shows the forwarder.",
+  "DKIM survived the forward and is aligned with the From domain, so DMARC passes.",
+  "A known sender, a routine notice, and a link to the sender's own public site.",
+  "An SPF failure alone is not a verdict. Read which check failed, for which domain, and why."
+ ],
+ actions:[
+  "Classify benign. No remediation.",
+  "Note the forwarding from the user's former employer. It is worth a line to the customer: mail for a current employee is passing through a third party's server."
+ ],
+ note:`VERDICT     Benign. Flagged for SPF failure on a message with a link.
+WHY BENIGN  SPF failed because the message was auto-forwarded by mail.oldco-freight[.]example (recipient's former employer),
+            which is not in the sender's SPF record. DKIM passes for baysideport[.]example and is aligned; DMARC pass.
+            Known weekly sender for 2 years. Link is a public notice page on the sender's own site.
+CHECKED     Received hops, SPF/DKIM/DMARC domains, sender history, link destination.
+ACTION      Classified benign. No remediation.
+NOTE        Advise customer that dana.okafor's old address still forwards business mail through a third party.`,
+ lesson:"Read the hops before you read the verdict line. A failure you can explain is not a finding; a pass you cannot explain might be.",
+ refs:[["Reading Received lines","#21-reading-received-lines"],["SPF","#31-spf"],["What a result proves","#36-what-a-result-proves-and-what-it-does-not"]],
+ attack:"None"
+}
+];
+
+(function(){
+const $=s=>document.querySelector(s);
+const KEY='email-lab-v1';
+let S={order:CASES.map(c=>c.id),res:{}};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.order&&j.order.length===CASES.length)S=j}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const byId=id=>CASES.find(c=>c.id===id);
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const VERD=[['','Choose…'],['malicious','Malicious'],['spam','Spam'],['graymail','Graymail'],['benign','Benign'],['simulation','Simulation']];
+const SEV=[['','Choose…'],['1','1: money moving, confirmed takeover, code ran, or privileged account'],['2','2: credentials entered unconfirmed, or malicious file on a host'],['3','3: malicious and delivered, click only or no interaction'],['4','4: spam, graymail, benign, simulation']];
+let cur=null,tmr=null,t0=0,elapsed=0,LIMIT=20*60;
+
+// theme
+const root=document.documentElement;let th=null;try{th=localStorage.getItem('email-ref-theme')}catch(e){}
+if(th)root.dataset.theme=th;
+$('#theme').onclick=()=>{const c=root.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');const n=c==='light'?'dark':'light';root.dataset.theme=n;try{localStorage.setItem('email-ref-theme',n)}catch(e){}};
+$('#bid').textContent=BUILD_ID;$('#bst').textContent=STAMP_UTC;
+
+function fmt(s){const m=Math.floor(Math.abs(s)/60),x=Math.abs(s)%60;return (s<0?'+':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+function tick(){elapsed=Math.floor((Date.now()-t0)/1000);const left=LIMIT-elapsed;const c=$('#clock');c.textContent=fmt(left);c.className=left<0?'over':(left<300?'low':'')}
+function stop(){if(tmr){clearInterval(tmr);tmr=null}}
+
+function home(){
+  stop();cur=null;$('#clock').textContent='20:00';$('#clock').className='';
+  const done=S.order.filter(id=>S.res[id]);
+  let pts=0,max=0,right=0;done.forEach(id=>{const r=S.res[id];pts+=r.pts;max+=r.max;if(r.vOK)right++});
+  let h='<h1>Email investigation lab</h1><p class="mute">Twelve synthetic messages. Each arrives with no context. You have 20 minutes: read it, read the headers, run the lookups you think you need, then commit to a verdict, a severity and a ticket note before you see the model answer.</p>';
+  h+='<div class="card"><b>How to use it</b><ul style="margin:6px 0 0 18px;padding:0"><li>Work it as you would on shift: <a href="index.html#11-investigating-an-email-cold">the timed method</a> is in the reference.</li><li>Lookups stand in for your tools. Each one you open is recorded, so you can see afterwards which evidence you went for and which you skipped.</li><li>Say your reasoning out loud. That is what a shift lead will be listening to.</li><li>Four are plain, five are built so the easy checks pass, three are legitimate mail that looks bad. The order below does not tell you which.</li></ul></div>';
+  h+='<div class="card"><b>The organisation</b><br><span class="sm">'+esc(ORG)+'</span></div>';
+  if(done.length){h+='<div class="card"><b>Progress:</b> '+done.length+' of '+CASES.length+' done · verdict correct on '+right+' · '+pts+' of '+max+' points'+(done.length===CASES.length?' · <span class="ok">set complete</span>':'')+'</div>'}
+  h+='<h2>Messages</h2><div class="grid">';
+  S.order.forEach((id,i)=>{const r=S.res[id];const c=byId(id);
+    h+='<button class="tile '+(r?(r.vOK?'done':'miss'):'')+'" data-id="'+id+'"><b>Message '+(i+1)+'</b><span class="st">'+(r?('Done in '+fmt(r.secs)+' · '+r.pts+'/'+r.max+' · '+esc(c.category)):'Not attempted')+'</span></button>'});
+  h+='</div><p style="margin-top:14px"><button class="btn" id="shuf">Shuffle order</button> <button class="btn" id="reset">Reset all progress</button></p>';
+  $('#app').innerHTML=h;
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>open(+b.dataset.id));
+  $('#shuf').onclick=()=>{for(let i=S.order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.order[i],S.order[j]]=[S.order[j],S.order[i]]}save();home()};
+  $('#reset').onclick=()=>{S.res={};save();home()};
+  scrollTo(0,0);
+}
+
+function open(id){
+  const c=byId(id),n=S.order.indexOf(id)+1,prev=S.res[id];cur={id:id,used:[]};
+  let h='<p><button class="btn" id="back">← All messages</button></p><h1>Message '+n+'</h1>';
+  h+='<p class="mute sm">Synthetic training data. No context is given beyond the message itself'+(/Why you are seeing this/.test(c.body+c.headers)?' and the rule note at the end':'')+'.</p>';
+  h+='<div class="tabs"><button class="tab on" data-t="inbox">As the recipient sees it</button><button class="tab" data-t="raw">Headers</button><button class="tab" data-t="look">Lookups</button></div>';
+  h+='<div id="t-inbox" class="inbox"><div class="f">'+esc(c.from)+'</div><div class="s">'+esc(c.subject)+'</div><div class="b">'+esc(c.body)+'</div></div>';
+  h+='<pre id="t-raw" class="raw hid">'+esc(c.headers)+'</pre>';
+  h+='<div id="t-look" class="hid" style="padding-top:8px"><p class="mute sm">Open only what you would actually check. Results are invented for this exercise.</p>'+c.lookups.map((l,i)=>'<button class="lk" data-i="'+i+'">'+esc(l[0])+'</button>').join('')+'</div>';
+  h+='<h2>Your call</h2><div class="card"><div class="row"><div><label for="v">Verdict</label><select id="v">'+VERD.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div><div><label for="sv">Severity</label><select id="sv">'+SEV.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></div></div>';
+  h+='<label for="nt">Ticket note: what it is, why, scope, what you did, what is still unknown</label><textarea id="nt" placeholder="VERDICT&#10;WHAT&#10;AUTH&#10;SCOPE&#10;INTERACTION&#10;ACTION&#10;OPEN"></textarea>';
+  h+='<p style="margin:12px 0 0"><button class="btn pri" id="go">Commit and show the model answer</button> <span class="mute sm" id="need"></span></p></div><div id="ans"></div>';
+  $('#app').innerHTML=h;
+  $('#back').onclick=home;
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));['inbox','raw','look'].forEach(k=>$('#t-'+k).classList.toggle('hid',k!==t.dataset.t))});
+  document.querySelectorAll('.lk').forEach(b=>b.onclick=()=>{if(b.classList.contains('used'))return;const i=+b.dataset.i;b.classList.add('used');cur.used.push(i);const s=document.createElement('span');s.className='r';s.textContent=c.lookups[i][1];b.appendChild(s)});
+  $('#go').onclick=()=>commit(c);
+  if(prev){$('#v').value=prev.v;$('#sv').value=prev.sv;$('#nt').value=prev.note||''}
+  stop();t0=Date.now();elapsed=0;tick();tmr=setInterval(tick,1000);scrollTo(0,0);
+}
+
+function commit(c){
+  const v=$('#v').value,sv=$('#sv').value;
+  if(!v||!sv){$('#need').textContent='Choose a verdict and a severity first.';return}
+  stop();const secs=elapsed;$('#go').disabled=true;$('#v').disabled=true;$('#sv').disabled=true;
+  document.querySelectorAll('.lk').forEach(b=>{if(!b.classList.contains('used')){const i=+b.dataset.i;b.classList.add('used');b.style.opacity=.75;const s=document.createElement('span');s.className='r';s.textContent='(not opened) '+c.lookups[i][1];b.appendChild(s)}});
+  const vOK=v===c.verdict,sOK=+sv===c.severity;
+  const vname=x=>VERD.find(o=>o[0]===x)[1];
+  let h='<h2>Model answer</h2><div class="card"><span class="tag '+c.tier+'">'+(c.tier==='benign'?'legitimate, looks bad':c.tier)+'</span><b>'+esc(c.category)+'</b>';
+  h+='<p>Verdict: <b>'+vname(c.verdict)+'</b>. You said '+vname(v)+'. <span class="'+(vOK?'ok':'no')+'">'+(vOK?'Correct':'Not this one')+'</span><br>Severity: <b>'+c.severity+'</b>. You said '+sv+'. <span class="'+(sOK?'ok':'no')+'">'+(sOK?'Correct':'Different')+'</span><br>Time: <b>'+fmt(secs)+'</b>'+(secs>LIMIT?' <span class="no">over 20 minutes</span>':'')+' · Lookups you opened: <b>'+cur.used.length+' of '+c.lookups.length+'</b></p>';
+  h+='<p><b>The point of this one:</b> '+esc(c.lesson)+'</p></div>';
+  h+='<div class="card"><b>Key findings.</b> Tick each one your note or your spoken reasoning covered. Be strict with yourself.'+c.findings.map((f,i)=>'<label class="chk" style="color:var(--ink);font-size:14.5px"><input type="checkbox" class="fc" data-i="'+i+'"><span>'+esc(f)+'</span></label>').join('')+'</div>';
+  h+='<div class="card"><b>What to do</b><ul style="margin:6px 0 0 18px;padding:0">'+c.actions.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>';
+  h+='<h3>Model ticket note</h3><pre>'+esc(c.note)+'</pre><p><button class="btn" id="cp">Copy note</button></p>';
+  h+='<div class="card sm"><b>In the reference:</b> '+c.refs.map(r=>'<a href="index.html'+r[1]+'">'+esc(r[0])+'</a>').join(' · ')+'<br><b>ATT&amp;CK:</b> '+esc(c.attack)+'</div>';
+  h+='<p><button class="btn pri" id="fin">Save score and return</button> <span class="mute sm" id="sc"></span></p>';
+  $('#ans').innerHTML=h;
+  const max=3+1+c.findings.length;
+  const calc=()=>{const f=document.querySelectorAll('.fc:checked').length;const p=(vOK?3:0)+(sOK?1:0)+f;$('#sc').textContent=p+' of '+max+' points (verdict 3, severity 1, one per finding)';return {p:p,f:f}};
+  document.querySelectorAll('.fc').forEach(x=>x.onchange=calc);calc();
+  $('#cp').onclick=()=>{const t=c.note;const ok=()=>{$('#cp').textContent='Copied';setTimeout(()=>$('#cp').textContent='Copy note',1200)};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{});else{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}ta.remove()}};
+  $('#fin').onclick=()=>{const r=calc();S.res[c.id]={v:v,sv:sv,vOK:vOK,sOK:sOK,pts:r.p,max:max,secs:secs,used:cur.used.slice(),note:$('#nt').value};save();home()};
+  $('#ans').scrollIntoView({behavior:'smooth'});
+}
+home();
+})();
+</script></body></html>
