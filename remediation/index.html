@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261231-0312Z · ATT&amp;CK v20.2 · 2026-12-31T03:12:27Z
+   BUILD HUNT-20261231-0319Z · ATT&amp;CK v20.2 · 2026-12-31T03:19:57Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -711,7 +711,7 @@ extensions silently, stops the user removing them, and uninstalls an extension w
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Check the browser's extensions page and its policy page for each profile, note the extension ID,
 and search the fleet for the same ID. Remove it through the browser or the policy that installed it, not by
 deleting profile folders. The registry location of the Chrome policy is not given on the page I read, so it is
-left out here; it is in the <a href="#10-upgrade-queue">upgrade queue</a>.</p>
+left out here; it is in the <a href="#11-upgrade-queue">upgrade queue</a>.</p>
 <h3 id="410-security-tools-switched-off-or-told-to-look-away--t1685">4.10 Security tools switched off or told to look away — T1685</h3>
 <p>ATT&amp;CK's <em>Disable or Modify Tools</em> covers stopping security services, killing their processes, and changing
 their configuration and registry keys (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1685</a>). Microsoft calls every antivirus exclusion a gap in
@@ -1006,7 +1006,100 @@ No. That covers what the agent tied to that detection. I still enumerate persist
 credentials and sessions, and search the fleet.</p>
 <hr />
 </section>
-<section class="sec" data-sec="9-attck-map"><h2 id="9-attck-map">9. ATT&amp;CK map</h2>
+<section class="sec" data-sec="9-watch-and-do-both-sides-of-the-same-attack"><h2 id="9-watch-and-do-both-sides-of-the-same-attack">9. Watch and do: both sides of the same attack</h2>
+<p>Descriptions below come from each host's own page; <strong>I could not watch the videos</strong>, so lengths and contents are
+as the pages state them. Nothing here is required reading for the rest of the page.</p>
+<h3 id="91-clickfix-attacker-and-defender">9.1 ClickFix, attacker and defender</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Format, length, cost</th>
+<th>Attacker side</th>
+<th>Defender side</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.huntress.com/blog/dont-sweat-clickfix-techniques" target="_blank" rel="noopener noreferrer">Huntress, "Don't Sweat the ClickFix Techniques"</a> (29 Sep 2025)</td>
+<td>Article with an embedded Tradecraft Tuesday video; free</td>
+<td>Lure code for the Run-box, File Explorer and terminal versions, and a harmless proof of concept for a fake-download version</td>
+<td>Host artifacts for each version, and where they all have to pass: a script interpreter, a browser or Explorer parent, an outbound fetch</td>
+</tr>
+<tr>
+<td><a href="https://www.huntress.com/blog/tradecraft-tuesday-clickfix-lures-and-infrastructure" target="_blank" rel="noopener noreferrer">Huntress Tradecraft Tuesday, "A Buffet of ClickFix and All the Fixins"</a> (23 Nov 2026)</td>
+<td>Video on <a href="https://www.youtube.com/watch?v=c1s5sU3pCbI" target="_blank" rel="noopener noreferrer">YouTube</a> with a written summary; free</td>
+<td>Lures, rented kits, how the fake pages are hosted, the <code>finger</code> chain, the range of payloads</td>
+<td>Behaviour sequences to watch for, user training, application control</td>
+</tr>
+<tr>
+<td><a href="https://www.huntress.com/resources/clickfix-explained-in-5-minutes" target="_blank" rel="noopener noreferrer">Huntress, "ClickFix Explained in 5 Minutes"</a> (9 Nov 2026)</td>
+<td>Video, about 5 minutes; free</td>
+<td>What the victim sees and does</td>
+<td>Simple protective steps</td>
+</tr>
+<tr>
+<td>John Hammond, "Fake CAPTCHA Runs Malware" (<a href="https://classcentral.com/course/youtube-fake-captcha-runs-malware-312280" target="_blank" rel="noopener noreferrer">listing</a>)</td>
+<td>YouTube, 23 minutes; free</td>
+<td>How the fake CAPTCHA page delivers the command</td>
+<td>Analysis of the chain through to Lumma Stealer</td>
+</tr>
+<tr>
+<td>Eric Parker on ClickFix (<a href="https://www.youtube.com/watch?v=lu7wgCakVlw" target="_blank" rel="noopener noreferrer">YouTube</a>; <a href="https://any.run/cybersecurity-blog/?p=16704" target="_blank" rel="noopener noreferrer">ANY.RUN's recap</a>, 12 Nov 2025)</td>
+<td>YouTube; free</td>
+<td>Run box, address bar and terminal versions across operating systems</td>
+<td>Detonating samples in a sandbox and reading the process chain</td>
+</tr>
+<tr>
+<td><a href="https://cyberscoop.com/radio/how-the-technique-has-splintered-into-variants-like-filefix-and-consent-fix/" target="_blank" rel="noopener noreferrer">CyberScoop Safe Mode with John Hammond</a> (17 Sep 2026)</td>
+<td>Podcast with video; free</td>
+<td>How the technique has split into variants</td>
+<td>An incident where one pasted command led to 11 compromised devices</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> If you watch only one, read and watch the first: it is the only one here that sets the attacker's
+page beside the artifacts it leaves, variant by variant.</p>
+<h3 id="92-persistence-and-clean-up">9.2 Persistence and clean-up</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Format, length, cost</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mark Russinovich, "Malware Hunting with the Sysinternals Tools" (<a href="https://learn.microsoft.com/en-us/shows/teched-2012/sia302" target="_blank" rel="noopener noreferrer">TechEd 2012</a>; <a href="https://learn.microsoft.com/en-us/events/ignite-2015/brk3319" target="_blank" rel="noopener noreferrer">Ignite 2015</a>; <a href="https://learn.microsoft.com/en-us/sysinternals/resources/webcasts" target="_blank" rel="noopener noreferrer">all recordings</a>)</td>
+<td>Conference talks on Microsoft Learn; free</td>
+<td>Process Explorer, Process Monitor, Autoruns and Sysmon used to analyse and remove malware. Old, but it is the same job as sections 3 and 4</td>
+</tr>
+<tr>
+<td><a href="https://wazuh.com/blog/detecting-windows-persistence-techniques-with-wazuh/" target="_blank" rel="noopener noreferrer">Wazuh, "Detecting Windows persistence techniques"</a></td>
+<td>Article with lab steps; free</td>
+<td>Do-it-yourself both sides: commands that simulate a scheduled task, a service change and other techniques on a Windows 11 machine with Sysmon, then the detection each produces</td>
+</tr>
+<tr>
+<td><a href="https://www.elastic.co/security-labs/blog/hunting-for-persistence-using-elastic-security-part-2" target="_blank" rel="noopener noreferrer">Elastic, "Hunting for persistence", part 2</a></td>
+<td>Article; free</td>
+<td>Scheduled tasks and BITS jobs from the attacker's command line to the detection logic</td>
+</tr>
+<tr>
+<td><a href="https://sans.org/webcasts/emulating-detecting-responding-lolbas-attacks-sec699-update-preview" target="_blank" rel="noopener noreferrer">SANS webcast, emulating, detecting and responding to LOLBAS attacks</a> (20 Sep 2022)</td>
+<td>Webcast, 1 hour; needs a SANS account; the page does not say whether the recording is still available</td>
+<td>Living-off-the-land tools emulated, detected and responded to, with demos</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The best "both sides" exercise is your own: on a throwaway Windows VM, create a Run value, a
+scheduled task and a service with harmless payloads, then find and remove each with the section 4 commands. That
+also clears item 1 of the upgrade queue.</p>
+<p>Red Canary's Atomic Red Team and persistence webinars are often recommended for this, but their pages now
+redirect to a general listing on another site and could not be checked, so they are not linked here.</p>
+<hr />
+</section>
+<section class="sec" data-sec="10-attck-map"><h2 id="10-attck-map">10. ATT&amp;CK map</h2>
 <p>IDs and names checked against Enterprise ATT&amp;CK v20.2.</p>
 <div class="tw"><table>
 <thead>
@@ -1163,7 +1256,7 @@ credentials and sessions, and search the fleet.</p>
 The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">persistence reference</a> was checked against v20.1.</p>
 <hr />
 </section>
-<section class="sec" data-sec="10-upgrade-queue"><h2 id="10-upgrade-queue">10. Upgrade queue</h2>
+<section class="sec" data-sec="11-upgrade-queue"><h2 id="11-upgrade-queue">11. Upgrade queue</h2>
 <ol>
 <li>Run every command on a Windows 11 and a Windows Server test machine and record real output beside each one.</li>
 <li>Confirm on a test machine: <code>Get-MpPreference</code> exclusion property names; whether querying <code>__EventConsumer</code>
@@ -1217,6 +1310,7 @@ only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noope
 <p><strong>ClickFix variants (search-result extracts only, not the full pages):</strong> <a href="https://intel471.com/blog/threat-hunting-case-study-filefix" target="_blank" rel="noopener noreferrer">Intel 471</a>,
 <a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>, <a href="https://www.kaspersky.com/blog/filefix-attack-windows-file-explorer/54752/" target="_blank" rel="noopener noreferrer">Kaspersky</a>, <a href="https://thehackernews.com/2026/03/investigating-new-click-fix-variant.html" target="_blank" rel="noopener noreferrer">The Hacker News for Atos</a>, <a href="https://www.levelblue.com/blogs/spiderlabs-blog/clickfix-is-now-hiring-from-job-platform-impersonation-to-python-based-rat-delivery" target="_blank" rel="noopener noreferrer">LevelBlue</a>,
 <a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>.</p>
+<p><strong>Videos and labs (section 9):</strong> host pages or search-result extracts read; the videos themselves were not watched.</p>
 <p><strong>Not read or not available:</strong> Microsoft's <code>sc qc</code> page (did not load); CrowdStrike and SentinelOne customer
 documentation (login required); the full text of NIST SP 800-61r3.</p>
 <p><strong>This repo:</strong> <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">PERSISTENCE.md</a> for event IDs, the lab findings and the response order.</p></section>
@@ -1225,8 +1319,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261231-0312Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-31T03:12:27Z";
+const BUILD_ID="HUNT-20261231-0319Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-31T03:19:57Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

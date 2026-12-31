@@ -4,7 +4,7 @@
 what is running, where persistence hides, the cmd and PowerShell commands to find and remove each kind, clean-up
 by infection type, what the EDR shells can do, verification, a ticket-note template and interview drills.
 
-**Build:** `HUNT-20261231-0312Z` · stamped `2026-12-31T03:12:27Z`
+**Build:** `HUNT-20261231-0319Z` · stamped `2026-12-31T03:19:57Z`
 
 ## What it covers
 
@@ -19,7 +19,8 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
 6. CrowdStrike Real Time Response and SentinelOne, as far as their public pages describe them
 7. Verification and a remediation note template
 8. Interview drills with model answers
-9. ATT&CK map, upgrade queue and sources
+9. Videos and labs that show the attacker and defender sides
+10. ATT&CK map, upgrade queue and sources
 
 ## How it was checked
 
