@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows remediation reference: live response, persistence removal and clean-up by infection type</title>
+<meta name="description" content="A source-cited desk reference for Windows live response: what is running, where persistence hides, the commands to find and remove it, and clean-up by infection type.">
+<!-- ============================================================
+   WINDOWS REMEDIATION REFERENCE — live response and clean-up for MDR analysts
+   Every host, user, path and IP in examples is SYNTHETIC (RFC 5737
+   addresses). No real IOCs. Every command links to its Microsoft reference page.
+   ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
+   Single file, fully offline, no network calls, no telemetry.
+   BUILD HUNT-20261231-0253Z · ATT&amp;CK v20.2 · 2026-12-31T02:53:11Z
+   ============================================================ -->
+<style>
+:root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
+:root[data-theme="light"]{--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--evid:#0f1720;--evidink:#cfe8dd;--mark:#ffe58a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--mark:#ffe58a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .ttl{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+header.top input{flex:1 1 140px;min-width:90px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+header.top input:focus{outline:2px solid var(--accent);outline-offset:0}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 11px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+#hits{color:var(--mute);font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto}
+nav#toc{position:sticky;top:53px;align-self:start;height:calc(100vh - 53px);overflow:auto;padding:12px 10px 40px 14px;border-right:1px solid var(--line);font-size:13px}
+nav#toc a{display:block;padding:4px 8px;border-radius:5px;color:var(--ink)}
+nav#toc a.l3{padding-left:20px;color:var(--mute);font-size:12.5px}
+nav#toc a:hover,nav#toc a.on{background:var(--panel2);text-decoration:none;color:var(--accent)}
+main{padding:16px 22px 80px;min-width:0}
+main h1{font-size:22px;line-height:1.25;margin:4px 0 10px}
+main h2{font-size:19px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+main h3{font-size:16px;margin:24px 0 8px}
+main p,main li{max-width:92ch}
+main li{margin:3px 0}
+hr{display:none}
+code{font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+pre{position:relative;margin:10px 0;padding:12px 12px;background:var(--evid);color:var(--evidink);border-radius:8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+pre code{background:none;border:0;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
+.cp{position:sticky;left:calc(100% - 58px);float:right;margin:-6px -4px 0 8px;background:#1b2731;color:#cfe8dd;border:1px solid #33454f;border-radius:5px;padding:3px 8px;font:11px system-ui;cursor:pointer}
+.tw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:var(--panel2);position:sticky;top:0;font-weight:650}
+tr:last-child td{border-bottom:0}
+.bdg{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;vertical-align:1px}
+.bdg.prac{background:rgba(231,184,79,.18);color:var(--warn);border:1px solid var(--warn)}
+.bdg.ana{background:rgba(79,179,217,.15);color:var(--accent);border:1px solid var(--accent)}
+.stamp{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+.stamp code{font-size:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;margin:12px 0;font-size:13.5px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.hid{display:none!important}
+#toTop{position:fixed;right:14px;bottom:14px;z-index:20}
+#scrim{display:none}
+footer{color:var(--mute);font-size:12px;padding:20px 22px 40px;border-top:1px solid var(--line);max-width:1400px;margin:0 auto}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  nav#toc{position:fixed;top:53px;left:0;bottom:0;width:min(86vw,330px);height:auto;background:var(--panel);z-index:25;transform:translateX(-102%);transition:transform .18s;border-right:1px solid var(--line);font-size:14.5px}
+  nav#toc a{padding:8px 10px}
+  body.nav nav#toc{transform:none}
+  body.nav #scrim{display:block;position:fixed;inset:53px 0 0 0;background:rgba(0,0,0,.45);z-index:24}
+  main{padding:12px 14px 80px}
+  header.top .ttl{display:none}
+}
+@media (min-width:981px){#menu{display:none}}
+@media (max-width:700px){
+  body{font-size:15.5px}
+  .tw{border:0;overflow:visible}
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;background:var(--panel);overflow:hidden}
+  td{border-bottom:1px solid var(--line);padding:7px 10px}
+  td:last-child{border-bottom:0}
+  td::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  td:first-child{background:var(--panel2);font-weight:600}
+  td:empty{display:none}
+  pre{font-size:12px}
+}
+@media print{
+  header.top,nav#toc,#toTop,.cp{display:none!important}
+  .layout{display:block}body{background:#fff;color:#000;font-size:11pt}
+  pre{background:#f3f3f3;color:#000;white-space:pre-wrap}a{color:#000}
+  .sec{break-inside:auto}h2,h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" id="menu" type="button" aria-label="Contents">☰</button>
+  <div class="ttl">Windows remediation reference</div>
+  <input id="q" type="search" placeholder="Search: Run key, schtasks, WMI, T1547, infostealer…" aria-label="Search this page" autocomplete="off">
+  <span id="hits" aria-live="polite"></span>
+  <button class="btn" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
+</header>
+<div id="scrim"></div>
+<div class="layout">
+<nav id="toc" aria-label="Contents"></nav>
+<main>
+<h1>Windows remediation reference: live response, persistence removal and clean-up by infection type</h1>
+<p class="stamp">Build <code id="bid"></code> · stamped <code id="bst"></code> UTC · <a href="../">all trainers</a></p>
+
+<p>A desk reference for an MDR analyst who has a shell on a Windows host and has to answer three questions: what is
+running, what will bring it back, and how do I remove it without destroying evidence or breaking the machine. It
+pairs with the repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">persistence reference</a> (where each mechanism lives and which event shows
+it) and the <a href="../email/">email reference</a> (what to do about the account when the infection started with a message).</p>
+<p><strong>How to read this page</strong></p>
+<ul>
+<li>Every command's syntax was taken from Microsoft's own command and cmdlet reference pages, linked beside each
+  one. Technique descriptions and registry paths come from MITRE's Enterprise ATT&amp;CK data, version 20.2, read
+  from MITRE's published data file. The full source list, with what was and was not read, is at the
+  <a href="#sources">bottom</a>.</li>
+<li><strong>Nothing on this page was run on a Windows machine while writing it.</strong> The pages were read through a fetch
+  tool that returns a summary of each page, not the raw page. Before you rely on a switch, run the command's own
+  help (<code>reg query /?</code>, <code>Get-Help Unregister-ScheduledTask -Full</code>) on a test machine.</li>
+<li>Lines marked <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> are working practice or analyst inference, not a fact from a source. Follow your
+  team's playbook where it differs.</li>
+<li>Host names, user names, file paths, task names and IPs in examples are synthetic (<code>WS-FIN-07</code>, <code>j.rivera</code>,
+  RFC 5737 addresses). There are no real indicators on this page.</li>
+<li>Removal commands change a customer's machine. Whether you may run them, and whose approval you need first, is
+  set by your team's playbook and the customer's agreement, not by this page.</li>
+</ul>
+<hr />
+<section class="sec" data-sec="1-the-answer-in-one-minute"><h2 id="1-the-answer-in-one-minute">1. The answer in one minute</h2>
+<p>When a shift lead asks "how would you clean this up?", the order matters more than any single command.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Contain</td>
+<td>Isolate the host from the network through the EDR; contain the accounts used</td>
+<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA's ransomware checklist</a> puts isolating affected systems first, and says to power a device down only if it cannot be disconnected, because that can lose evidence held in memory</td>
+</tr>
+<tr>
+<td>2. Capture</td>
+<td>Record processes, command lines, network connections, and export every persistence entry before touching it</td>
+<td>Killing a process destroys what is in its memory; deleting a key destroys the proof of what it ran. The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a> puts evidence before changes</td>
+</tr>
+<tr>
+<td>3. Scope</td>
+<td>Search other hosts for the same file hash, task name, service name and remote address</td>
+<td>Cleaning one machine while the same entry sits on five others is not a fix (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a>, step 3)</td>
+</tr>
+<tr>
+<td>4. Kill</td>
+<td>Stop the malicious processes, parent first with its children</td>
+<td>A running payload can rewrite the persistence you remove</td>
+</tr>
+<tr>
+<td>5. Remove</td>
+<td>Delete every persistence entry <strong>and</strong> the files or registry values that hold the payload, in one sitting</td>
+<td>Attackers often set more than one entry, and the trigger and the code are often stored apart (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#two-things-the-lab-data-shows" target="_blank" rel="noopener noreferrer">what the lab data shows</a>)</td>
+</tr>
+<tr>
+<td>6. Verify</td>
+<td>Re-run the same queries, reboot, wait, query again, then watch the host</td>
+<td>Some triggers wait: the lab's WMI filter fires only minutes after boot</td>
+</tr>
+<tr>
+<td>7. Credentials</td>
+<td>Treat every credential and session the user had on that host as exposed; reset and revoke from a clean device</td>
+<td>A clean host does not un-steal a password or a session cookie. See <a href="../email/#94-containment-microsoft-365">email reference, section 9.4</a></td>
+</tr>
+<tr>
+<td>8. Close</td>
+<td>Find how it got in, block the indicators, write the note</td>
+<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> has organisations reset passwords and fix the gaps only after the environment is clean</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Say the order out loud in an interview: <em>contain, capture, scope, kill, remove, verify, credentials,
+close</em>. Then go deep on whichever step they ask about. The most common wrong answer is jumping straight to
+<code>taskkill</code> and <code>reg delete</code>.</p>
+<h3 id="11-clean-or-reimage">1.1 Clean or reimage</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Manual clean-up is a judgement about how sure you are that you found everything. The table is a
+starting point, not a rule; your playbook and the customer decide.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Lean towards</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User-level commodity malware, caught quickly, every entry found and explained, EDR telemetry covers the whole period</td>
+<td>Clean in place</td>
+<td>The blast radius is one user profile and you can show what happened</td>
+</tr>
+<tr>
+<td>Payload ran as SYSTEM or with administrator rights</td>
+<td>Reimage</td>
+<td>The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a> recommends reimaging for a SYSTEM-level implant, with manual clean-up only if the customer declines</td>
+</tr>
+<tr>
+<td>Security tools were tampered with, or there is a gap in telemetry</td>
+<td>Reimage</td>
+<td>You cannot prove a negative from logs the attacker could switch off (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1685 Disable or Modify Tools</a>)</td>
+</tr>
+<tr>
+<td>A driver was loaded, or a rootkit is suspected</td>
+<td>Reimage</td>
+<td>ATT&amp;CK notes drivers can be used as rootkits to hide activity (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1543.003</a>)</td>
+</tr>
+<tr>
+<td>Signs of a person at the keyboard: discovery commands, credential dumping, lateral movement</td>
+<td>Escalate; do not clean yet</td>
+<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> lists these as what to hunt for before ransomware; removing one foothold alerts the operator and leaves the others</td>
+</tr>
+<tr>
+<td>Ransomware has run</td>
+<td>Escalate; rebuild</td>
+<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> has organisations rebuild from known-good images and restore from offline backups</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-before-you-type-anything">1.2 Before you type anything</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></p>
+<ul>
+<li>Know which account your shell runs as: <code>whoami /all</code> shows the user, SID, groups and privileges
+  (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami" target="_blank" rel="noopener noreferrer">whoami</a>). <code>HKCU</code> means <em>that</em> account's registry hive. If your remote shell runs as a system
+  account, <code>HKCU\...\Run</code> is not the victim's Run key. Query the user's hive by SID under <code>HKU</code> instead
+  (<a href="#22-the-registry-in-three-rules">section 2.2</a>).</li>
+<li>Do not sign in to a compromised host with a privileged domain account. Use the EDR's shell.</li>
+<li>Keep a running log: time, command, result. Your ticket note is built from it.</li>
+<li>Save output off the host or into a case folder (examples below use <code>C:\IR\</code>) so the evidence survives the
+  clean-up.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="2-shell-basics-you-will-be-asked-about"><h2 id="2-shell-basics-you-will-be-asked-about">2. Shell basics you will be asked about</h2>
+<h3 id="21-three-shells">2.1 Three shells</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Shell</th>
+<th>What it is good at</th>
+<th>Watch for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cmd.exe</code></td>
+<td><code>reg</code>, <code>schtasks</code>, <code>sc</code>, <code>tasklist</code>, <code>taskkill</code>, <code>netstat</code>, <code>net</code>. Present on every Windows host</td>
+<td>Output is text; long values get truncated in table views</td>
+</tr>
+<tr>
+<td>PowerShell</td>
+<td>Objects you can filter: <code>Get-CimInstance</code>, <code>Get-ScheduledTask</code>, <code>Get-NetTCPConnection</code>, <code>Get-FileHash</code></td>
+<td>In PowerShell, <code>sc</code> is not the service tool; type <code>sc.exe</code> in full, as Microsoft's examples do (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-query" target="_blank" rel="noopener noreferrer">sc query</a>) <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></td>
+</tr>
+<tr>
+<td>EDR remote shell</td>
+<td>Runs on the host without a remote-desktop logon, and is logged</td>
+<td>Each product has its own command set and permission tiers (<a href="#6-doing-it-through-the-edr">section 6</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-the-registry-in-three-rules">2.2 The registry in three rules</h3>
+<ol>
+<li><strong>Root keys.</strong> <code>reg</code> accepts <code>HKLM</code>, <code>HKCU</code>, <code>HKCR</code>, <code>HKU</code> and <code>HKCC</code> on the local computer
+   (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-query" target="_blank" rel="noopener noreferrer">reg query</a>). Per-user settings for every loaded profile sit under <code>HKU\&lt;SID&gt;</code>.</li>
+<li><strong>Two views.</strong> On 64-bit Windows, <code>reg query</code> takes <code>/reg:32</code> and <code>/reg:64</code> to read the 32-bit or 64-bit view
+   (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-query" target="_blank" rel="noopener noreferrer">reg query</a>). ATT&amp;CK writes the 32-bit locations as <code>Wow6432Node</code> paths
+   (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1547.004</a>, <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.010</a>). Check both.</li>
+<li><strong>Export before you delete.</strong> <code>reg export &lt;key&gt; &lt;file.reg&gt;</code> writes a key and its values to a <code>.reg</code> file on
+   the local computer; <code>reg save &lt;key&gt; &lt;file&gt;</code> saves a copy of a key to a hive file, and Microsoft's page tells
+   you to save the parent key before editing so you can restore it (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-export" target="_blank" rel="noopener noreferrer">reg export</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-save" target="_blank" rel="noopener noreferrer">reg save</a>).</li>
+</ol>
+<pre><code class="language-bat">:: Which user hives are loaded?
+reg query HKU
+
+:: Read one user's Run key by SID (synthetic SID)
+reg query &quot;HKU\S-1-5-21-1111111111-2222222222-3333333333-1104\Software\Microsoft\Windows\CurrentVersion\Run&quot;
+
+:: Search a subtree for a string in value data (here: anything launching pythonw)
+reg query HKCU\Software /s /f pythonw /d
+</code></pre>
+<p><code>/s</code> searches subkeys, <code>/f</code> gives the pattern, <code>/d</code> restricts the match to data, <code>/k</code> to key names
+(<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-query" target="_blank" rel="noopener noreferrer">reg query</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> A user who is not logged on has no hive under <code>HKU</code>. <code>reg load</code> mounts a hive file under a key so
+you can query it; Microsoft's page describes it for files created with <code>reg save</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-load" target="_blank" rel="noopener noreferrer">reg load</a>).
+Loading a profile's <code>NTUSER.DAT</code> this way is common practice but is not what that page documents; test it before
+you depend on it, and unload the hive when you finish.</p>
+<h3 id="23-command-quick-reference">2.3 Command quick reference</h3>
+<p>Each command links to the Microsoft page its syntax came from.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>cmd</th>
+<th>PowerShell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who am I</td>
+<td><code>whoami /all</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>List processes</td>
+<td><code>tasklist /v</code>, <code>tasklist /svc</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-CimInstance -ClassName Win32_Process</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Which process loaded a DLL</td>
+<td><code>tasklist /m &lt;module&gt;</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Network connections with PIDs</td>
+<td><code>netstat -ano</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-NetTCPConnection</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Kill a process</td>
+<td><code>taskkill /pid &lt;PID&gt; /t /f</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/taskkill" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Stop-Process -Id &lt;PID&gt; -Force</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-process" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Hash a file</td>
+<td></td>
+<td><code>Get-FileHash &lt;path&gt;</code> (SHA256 by default) (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Check a signature</td>
+<td></td>
+<td><code>Get-AuthenticodeSignature -FilePath &lt;path&gt;</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Read a registry key</td>
+<td><code>reg query &lt;key&gt;</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-query" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-ItemProperty -Path &lt;key&gt;</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-itemproperty" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Back up a key</td>
+<td><code>reg export &lt;key&gt; &lt;file.reg&gt;</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-export" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Delete a value</td>
+<td><code>reg delete &lt;key&gt; /v &lt;name&gt; /f</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-delete" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Remove-ItemProperty -Path &lt;key&gt; -Name &lt;name&gt;</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/remove-itemproperty" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Set a value back</td>
+<td><code>reg add &lt;key&gt; /v &lt;name&gt; /t &lt;type&gt; /d &lt;data&gt; /f</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-add" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td></td>
+</tr>
+<tr>
+<td>List tasks</td>
+<td><code>schtasks /query /fo LIST /v</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-ScheduledTask</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Read one task</td>
+<td><code>schtasks /query /tn &lt;task&gt; /xml</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Export-ScheduledTask</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/export-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Disable / delete a task</td>
+<td><code>schtasks /delete /tn &lt;task&gt; /f</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-delete" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Disable-ScheduledTask</code>, <code>Unregister-ScheduledTask</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/disable-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/unregister-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>List services</td>
+<td><code>sc.exe query state= all</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-query" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-CimInstance -ClassName Win32_Service</code> (<a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Stop / disable / delete a service</td>
+<td><code>sc.exe config &lt;svc&gt; start= disabled</code>, <code>sc.exe delete &lt;svc&gt;</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-config" target="_blank" rel="noopener noreferrer">ref</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-delete" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Stop-Service -Name &lt;svc&gt;</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-service" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>WMI subscriptions</td>
+<td></td>
+<td><code>Get-CimInstance -Namespace root/subscription ...</code>, <code>Remove-CimInstance</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance" target="_blank" rel="noopener noreferrer">ref</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/remove-ciminstance" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>BITS jobs</td>
+<td><code>bitsadmin /list /allusers /verbose</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bitsadmin-list" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-BitsTransfer -AllUsers</code>, <code>Remove-BitsTransfer</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/get-bitstransfer" target="_blank" rel="noopener noreferrer">ref</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/remove-bitstransfer" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Local accounts</td>
+<td><code>net user</code>, <code>net user &lt;name&gt;</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/net-user" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td><code>Get-LocalGroupMember -Group "Administrators"</code>, <code>Disable-LocalUser</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/get-localgroupmember" target="_blank" rel="noopener noreferrer">ref</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/disable-localuser" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+</tr>
+<tr>
+<td>Everything that auto-starts</td>
+<td><code>autorunsc</code> (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">ref</a>)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+</section>
+<section class="sec" data-sec="3-look-first-what-is-running"><h2 id="3-look-first-what-is-running">3. Look first: what is running</h2>
+<h3 id="31-processes-parents-and-command-lines">3.1 Processes, parents and command lines</h3>
+<pre><code class="language-powershell">Get-CimInstance -ClassName Win32_Process |
+  Select-Object ProcessId, ParentProcessId, Name, CreationDate, ExecutablePath, CommandLine
+</code></pre>
+<p><code>Win32_Process</code> carries the command line that started the process, the path to its executable, its parent's ID
+and its start time (<a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-process" target="_blank" rel="noopener noreferrer">Win32_Process</a>). Microsoft warns that a parent ID can point at a process that
+has exited and whose ID has been reused, so compare start times before you trust a parent–child link.</p>
+<pre><code class="language-powershell"># Who owns process 4321?
+Get-CimInstance -ClassName Win32_Process -Filter &quot;ProcessId = 4321&quot; | Invoke-CimMethod -MethodName GetOwner
+</code></pre>
+<p><code>-Filter</code> takes a WQL condition without the word <code>WHERE</code>; piping to <code>Invoke-CimMethod -MethodName GetOwner</code> is the
+pattern in Microsoft's own examples (<a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance" target="_blank" rel="noopener noreferrer">Get-CimInstance</a>).</p>
+<pre><code class="language-bat">tasklist /v /fo csv &gt; C:\IR\tasklist.csv
+tasklist /svc
+tasklist /m version.dll
+</code></pre>
+<p><code>/svc</code> lists the services hosted in each process; <code>/m</code> lists processes that have a matching DLL loaded
+(<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">tasklist</a>).</p>
+<h3 id="32-network">3.2 Network</h3>
+<pre><code class="language-bat">netstat -ano
+</code></pre>
+<p><code>-a</code> shows connections and listening ports, <code>-n</code> keeps addresses numeric, <code>-o</code> adds the owning process ID.
+<code>-b</code> names the executable but is slow and fails without sufficient permissions (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat" target="_blank" rel="noopener noreferrer">netstat</a>).</p>
+<pre><code class="language-powershell">Get-NetTCPConnection -State Established
+Get-NetTCPConnection -OwningProcess 4321
+</code></pre>
+<p>(<a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" target="_blank" rel="noopener noreferrer">Get-NetTCPConnection</a>)</p>
+<h3 id="33-is-this-file-what-it-says-it-is">3.3 Is this file what it says it is</h3>
+<pre><code class="language-powershell">Get-FileHash &quot;C:\Users\j.rivera\AppData\Roaming\upd\run.exe&quot;
+Get-AuthenticodeSignature -FilePath &quot;C:\Users\j.rivera\AppData\Roaming\upd\run.exe&quot;
+</code></pre>
+<p><code>Get-FileHash</code> uses SHA256 unless told otherwise (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash" target="_blank" rel="noopener noreferrer">ref</a>). <code>Get-AuthenticodeSignature</code> returns the
+signature details, with blank fields for an unsigned file (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature" target="_blank" rel="noopener noreferrer">ref</a>). Look the hash up; do not upload a
+customer's file to a public service without permission (see the <a href="../email/#10-safe-handling-and-lookups">email reference's lookup rules</a>).</p>
+<h3 id="34-what-tends-to-be-wrong">3.4 What tends to be wrong</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> None of these proves anything alone. Two or three together are a finding.</p>
+<ul>
+<li><strong>A Windows tool doing something it has no business doing.</strong> Microsoft's ClickFix and Lumma reporting names
+  <code>powershell.exe</code>, <code>mshta.exe</code>, <code>rundll32.exe</code>, <code>wscript.exe</code>, <code>msbuild.exe</code>, <code>regasm.exe</code>, <code>regsvcs.exe</code>, <code>curl</code>
+  and <code>wget</code> in these chains, and describes payloads loaded in memory without a file of their own
+  (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>; <a href="https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/" target="_blank" rel="noopener noreferrer">Microsoft, Lumma</a>).</li>
+<li><strong>A renamed system tool.</strong> In Microsoft's CrashFix write-up the chain copied <code>finger.exe</code> to a temp folder under
+  another name before using it to fetch commands (<a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/" target="_blank" rel="noopener noreferrer">Microsoft, CrashFix</a>).</li>
+<li><strong>An interpreter with no window.</strong> The same report describes a Python remote-access tool run with <code>pythonw.exe</code>
+  so that no console appears.</li>
+<li><strong>A trusted process as a host.</strong> Lumma's loader may hollow out <code>msbuild.exe</code>, <code>regasm.exe</code>, <code>regsvcs.exe</code> or
+  <code>explorer.exe</code> and run inside it (<a href="https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/" target="_blank" rel="noopener noreferrer">Microsoft, Lumma</a>). The file on disk is genuine and signed; the
+  command line, parent and network activity are what look wrong.</li>
+<li><strong>Programs running from a user's profile</strong> (<code>AppData</code>, <code>Temp</code>, <code>Downloads</code>) that then show up in a Run key,
+  task or service.</li>
+<li><strong><code>explorer.exe</code> as the parent of a script host</strong>, with a command that hides its window or decodes text. That
+  is the shape of a command pasted into the Run box (<a href="#51-paste-and-run-clickfix-and-a-loader">section 5.1</a>).</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="4-persistence-find-it-read-it-remove-it"><h2 id="4-persistence-find-it-read-it-remove-it">4. Persistence: find it, read it, remove it</h2>
+<p>Work through every mechanism even after you find one. For each: <strong>find</strong> the entry, <strong>read</strong> what it runs,
+<strong>export</strong> it, <strong>remove</strong> it, then remove what it pointed at. ATT&amp;CK IDs are from v20.2.</p>
+<h3 id="41-run-keys-and-the-startup-folder--t1547001">4.1 Run keys and the Startup folder — T1547.001</h3>
+<p>ATT&amp;CK lists the default Run keys as <code>Run</code> and <code>RunOnce</code> under both
+<code>HKCU\Software\Microsoft\Windows\CurrentVersion</code> and <code>HKLM\Software\Microsoft\Windows\CurrentVersion</code>, and notes
+that the programs run in the context of the user who logs in (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1547.001</a>).</p>
+<pre><code class="language-bat">:: Find
+reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+reg query HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce
+reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Run
+reg query HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce
+reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Run /reg:32
+
+:: Also listed by ATT&amp;CK under the same technique
+reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run
+reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run
+reg query &quot;HKCU\Software\Microsoft\Windows NT\CurrentVersion\Windows&quot; /v load
+reg query &quot;HKLM\System\CurrentControlSet\Control\Session Manager&quot; /v BootExecute
+
+:: Export, then remove one value
+reg export HKCU\Software\Microsoft\Windows\CurrentVersion\Run C:\IR\hkcu-run.reg
+reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Updater /f
+</code></pre>
+<ul>
+<li><code>reg delete &lt;key&gt; /v &lt;name&gt;</code> deletes one value. <strong>Leave out <code>/v</code> and it deletes the whole key with everything
+  under it</strong> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-delete" target="_blank" rel="noopener noreferrer">reg delete</a>). Always name the value.</li>
+<li>ATT&amp;CK gives the default <code>BootExecute</code> data as <code>autocheck autochk *</code>; anything added to it runs at boot
+  (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1547.001</a>). Restore the default rather than deleting the value <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</li>
+<li>The Microsoft page for <code>reg delete</code> does not list <code>/reg:32</code>. To remove a value from the 32-bit view, name the
+  <code>Wow6432Node</code> path explicitly <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</li>
+</ul>
+<p>Startup folders, per ATT&amp;CK: <code>C:\Users\&lt;user&gt;\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup</code> for
+one user and <code>C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp</code> for everyone (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1547.001</a>).</p>
+<pre><code class="language-bat">dir /a &quot;C:\Users\j.rivera\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup&quot;
+dir /a &quot;C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp&quot;
+</code></pre>
+<p><code>dir /a</code> includes hidden files (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1564.001</a>). A shortcut here can point at anything, and attackers also
+edit existing shortcuts so a familiar icon launches their program (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1547.009</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Hash the
+file, copy it to the case folder, then delete it.</p>
+<h3 id="42-scheduled-tasks--t1053005">4.2 Scheduled tasks — T1053.005</h3>
+<pre><code class="language-bat">:: Find: every task, full detail
+schtasks /query /fo LIST /v &gt; C:\IR\tasks.txt
+
+:: Read one task's definition (actions, triggers, account) as XML
+schtasks /query /tn &quot;\SoftwareUpdateCheck&quot; /xml &gt; C:\IR\task-SoftwareUpdateCheck.xml
+
+:: Remove
+schtasks /delete /tn &quot;\SoftwareUpdateCheck&quot; /f
+</code></pre>
+<pre><code class="language-powershell">Get-ScheduledTask
+Export-ScheduledTask -TaskName &quot;SoftwareUpdateCheck&quot; -TaskPath &quot;\&quot;
+Disable-ScheduledTask -TaskName &quot;SoftwareUpdateCheck&quot;
+Unregister-ScheduledTask -TaskName &quot;SoftwareUpdateCheck&quot; -Confirm:$false
+</code></pre>
+<ul>
+<li><code>/tn</code> takes the task's path and name and does not accept wildcards; <code>/xml</code> prints the task definition
+  (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query" target="_blank" rel="noopener noreferrer">schtasks query</a>).</li>
+<li><strong><code>schtasks /delete /tn *</code> deletes every task on the computer</strong>, not only the current user's
+  (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-delete" target="_blank" rel="noopener noreferrer">schtasks delete</a>). Never use the wildcard.</li>
+<li><code>Unregister-ScheduledTask</code> asks for confirmation unless you pass <code>-Confirm:$false</code> (<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/unregister-scheduledtask" target="_blank" rel="noopener noreferrer">ref</a>).</li>
+<li><strong>Hidden tasks.</strong> ATT&amp;CK describes attackers hiding a task from <code>schtasks /query</code> and the Task Scheduler by
+  deleting its security descriptor value in the registry (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1053.005</a>). An empty-looking task list is
+  not proof. Cross-check with Autoruns (<a href="#411-one-sweep-autoruns">4.11</a>) and with the EDR's task-creation
+  events (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Read the action before deleting. If it runs a script interpreter, the script or the registry
+  value it reads is the payload, and it has to go too.</li>
+</ul>
+<h3 id="43-services--t1543003">4.3 Services — T1543.003</h3>
+<p>Service settings live under <code>HKLM\SYSTEM\CurrentControlSet\Services\&lt;name&gt;</code>; <code>ImagePath</code> is the binary and
+<code>Start</code> is when it loads (<code>0x2</code> automatic, <code>0x3</code> on demand, <code>0x4</code> disabled) (<a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/install/hklm-system-currentcontrolset-services-registry-tree" target="_blank" rel="noopener noreferrer">Microsoft</a>). ATT&amp;CK
+notes a service is created with administrator rights but runs as SYSTEM (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1543.003</a>).</p>
+<pre><code class="language-powershell"># Find: name, state, start mode, account, PID and binary path for every service
+Get-CimInstance -ClassName Win32_Service |
+  Select-Object Name, DisplayName, State, StartMode, StartName, ProcessId, PathName
+</code></pre>
+<pre><code class="language-bat">sc.exe query state= all
+reg query HKLM\SYSTEM\CurrentControlSet\Services\UpdSvc
+
+:: Export, stop, disable, delete
+reg export HKLM\SYSTEM\CurrentControlSet\Services\UpdSvc C:\IR\svc-UpdSvc.reg
+sc.exe config UpdSvc start= disabled
+sc.exe delete UpdSvc
+</code></pre>
+<pre><code class="language-powershell">Stop-Service -Name &quot;UpdSvc&quot; -Force
+</code></pre>
+<ul>
+<li><code>sc</code> options include the equals sign and <strong>need a space after it</strong> (<code>start= disabled</code>); without the space the
+  command fails (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-query" target="_blank" rel="noopener noreferrer">sc query</a>).</li>
+<li><code>sc delete</code> removes the service's registry key. If the service is still running, or something holds a handle
+  to it, it is only <em>marked</em> for deletion (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-delete" target="_blank" rel="noopener noreferrer">sc delete</a>). Stop it first, then confirm the key is
+  gone after a reboot.</li>
+<li>Property names in the <code>Select-Object</code> line are from Microsoft's class page (<a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service" target="_blank" rel="noopener noreferrer">Win32_Service</a>).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> A service means the attacker had administrator rights. Re-read <a href="#11-clean-or-reimage">1.1</a>.</li>
+</ul>
+<h3 id="44-wmi-event-subscriptions--t1546003">4.4 WMI event subscriptions — T1546.003</h3>
+<p>A permanent subscription has a filter (an <code>__EventFilter</code> instance holding the event query), a consumer, and a
+<code>__FilterToConsumerBinding</code> that links them (<a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/receiving-events-at-all-times" target="_blank" rel="noopener noreferrer">Microsoft</a>). <code>CommandLineEventConsumer</code>, in
+<code>Root\subscription</code>, starts a process when the event arrives (<a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/commandlineeventconsumer" target="_blank" rel="noopener noreferrer">Microsoft</a>). ATT&amp;CK notes execution is
+carried out by <code>WmiPrvSe.exe</code> and can run as SYSTEM (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.003</a>).</p>
+<pre><code class="language-powershell"># Find all three parts
+Get-CimInstance -Namespace root/subscription -ClassName __EventFilter
+Get-CimInstance -Namespace root/subscription -ClassName __EventConsumer
+Get-CimInstance -Namespace root/subscription -ClassName __FilterToConsumerBinding
+
+# Remove all three (synthetic names)
+$b = Get-CimInstance -Namespace root/subscription -ClassName __FilterToConsumerBinding |
+       Where-Object { $_.Filter.Name -eq 'UpdFilter' }
+$c = Get-CimInstance -Namespace root/subscription -ClassName CommandLineEventConsumer -Filter &quot;Name = 'UpdConsumer'&quot;
+$f = Get-CimInstance -Namespace root/subscription -ClassName __EventFilter -Filter &quot;Name = 'UpdFilter'&quot;
+Remove-CimInstance -InputObject $b
+Remove-CimInstance -InputObject $c
+Remove-CimInstance -InputObject $f
+</code></pre>
+<ul>
+<li><code>Remove-CimInstance -InputObject</code> takes one object from <code>Get-CimInstance</code>; Microsoft's page says passing a
+  collection raises an error (<a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/remove-ciminstance" target="_blank" rel="noopener noreferrer">ref</a>). Check each variable holds exactly one instance first.</li>
+<li><code>CommandLineEventConsumer</code> derives from <code>__EventConsumer</code> (<a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/commandlineeventconsumer" target="_blank" rel="noopener noreferrer">Microsoft</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Querying the
+  parent class is intended to return consumers of every type; confirm on a test machine, and if in doubt query
+  the specific consumer class too. The <code>Where-Object</code> filter on the binding is also practice, not from a source.</li>
+<li>Save the output of the three <code>Get-CimInstance</code> lines to the case folder before removing anything.</li>
+<li>The lab subscription in this repo fires only when uptime is between 240 and 325 seconds
+  (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#two-things-the-lab-data-shows" target="_blank" rel="noopener noreferrer">persistence reference</a>). Verify after a reboot <strong>and a wait</strong>.</li>
+</ul>
+<h3 id="45-one-line-registry-checks">4.5 One-line registry checks</h3>
+<p>Each is a location ATT&amp;CK names. The right-hand column is what ATT&amp;CK says a normal value points to, where it
+says so.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Check</th>
+<th>Normal</th>
+<th>ATT&amp;CK</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Winlogon <code>Userinit</code></td>
+<td><code>reg query "HKLM\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Userinit</code></td>
+<td><code>userinit.exe</code></td>
+<td>T1547.004</td>
+</tr>
+<tr>
+<td>Winlogon <code>Shell</code></td>
+<td><code>reg query "HKLM\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell</code></td>
+<td><code>explorer.exe</code></td>
+<td>T1547.004</td>
+</tr>
+<tr>
+<td>Winlogon (per user)</td>
+<td><code>reg query "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon"</code></td>
+<td></td>
+<td>T1547.004</td>
+</tr>
+<tr>
+<td>IFEO debugger</td>
+<td><code>reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options" /s /f Debugger</code></td>
+<td>No <code>Debugger</code> value on ordinary programs <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></td>
+<td>T1546.012</td>
+</tr>
+<tr>
+<td>Silent process exit</td>
+<td><code>reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit" /s</code></td>
+<td></td>
+<td>T1546.012</td>
+</tr>
+<tr>
+<td>AppInit DLLs</td>
+<td><code>reg query "HKLM\Software\Microsoft\Windows NT\CurrentVersion\Windows" /v AppInit_DLLs</code></td>
+<td></td>
+<td>T1546.010</td>
+</tr>
+<tr>
+<td>Logon script</td>
+<td><code>reg query HKCU\Environment /v UserInitMprLogonScript</code></td>
+<td></td>
+<td>T1037.001</td>
+</tr>
+<tr>
+<td>Netsh helper DLLs</td>
+<td><code>reg query HKLM\SOFTWARE\Microsoft\Netsh</code></td>
+<td></td>
+<td>T1546.007</td>
+</tr>
+<tr>
+<td>LSA security packages</td>
+<td><code>reg query HKLM\SYSTEM\CurrentControlSet\Control\Lsa /v "Security Packages"</code></td>
+<td></td>
+<td>T1547.005</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Repeat the <code>HKLM\Software</code> checks with <code>/reg:32</code> (<a href="#22-the-registry-in-three-rules">2.2</a>).</li>
+<li>An IFEO <code>Debugger</code> value on <code>sethc.exe</code> or <code>utilman.exe</code> gives a command prompt at the logon screen without
+  logging in; ATT&amp;CK describes this alongside replacing those files (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.008</a>, <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.012</a>).</li>
+<li><strong>Restore, do not delete, values Windows needs.</strong> For <code>Userinit</code> and <code>Shell</code>, put the normal value back with
+  <code>reg add ... /v &lt;name&gt; /t REG_SZ /d &lt;data&gt; /f</code> (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-add" target="_blank" rel="noopener noreferrer">reg add</a>) <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>. Take the correct data
+  from a known-good machine of the same build, not from memory.</li>
+<li>Anything under LSA, AppInit or Netsh means code ran with administrator rights. Re-read <a href="#11-clean-or-reimage">1.1</a>.</li>
+</ul>
+<h3 id="46-com-hijacking-and-dll-side-loading--t1546015-t1574001">4.6 COM hijacking and DLL side-loading — T1546.015, T1574.001</h3>
+<p>ATT&amp;CK describes COM hijacking as changing a registry reference so that a legitimate component loads the
+attacker's code, and DLL side-loading as planting a DLL beside a legitimate program that will load it
+(<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.015</a>, <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1574.001</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> These are hard to find by hand. The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>
+gives <code>HKCU\Software\Classes\CLSID\{...}\InprocServer32</code> as the usual per-user COM location; that path was not
+re-checked against a source for this page. Let Autoruns and EDR module-load telemetry find them: an unsigned DLL
+in a user-writable folder beside a signed program is the pattern. <code>tasklist /m &lt;dll&gt;</code> shows which processes have
+a DLL loaded (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">tasklist</a>).</p>
+<h3 id="47-bits-jobs--t1197">4.7 BITS jobs — T1197</h3>
+<p>ATT&amp;CK notes BITS jobs leave no new files or registry changes, can last 90 days by default, and can run a
+program when a job finishes or fails, including after a reboot (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1197</a>).</p>
+<pre><code class="language-bat">bitsadmin /list /allusers /verbose
+</code></pre>
+<pre><code class="language-powershell">Get-BitsTransfer -AllUsers
+$jobs = Get-BitsTransfer -AllUsers
+Remove-BitsTransfer -BitsJob $jobs
+</code></pre>
+<p><code>/allusers</code> and <code>-AllUsers</code> need administrator rights (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bitsadmin-list" target="_blank" rel="noopener noreferrer">bitsadmin list</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/get-bitstransfer" target="_blank" rel="noopener noreferrer">Get-BitsTransfer</a>).
+The <code>Remove-BitsTransfer</code> lines are Microsoft's example for cancelling <strong>every</strong> job on the computer
+(<a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/remove-bitstransfer" target="_blank" rel="noopener noreferrer">ref</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Windows and other software use BITS legitimately; pick out the one job
+instead when you can.</p>
+<h3 id="48-accounts--t1136001">4.8 Accounts — T1136.001</h3>
+<pre><code class="language-bat">net user
+net user svc_backup
+net user svc_backup /active:no
+</code></pre>
+<pre><code class="language-powershell">Get-LocalGroupMember -Group &quot;Administrators&quot;
+Disable-LocalUser -Name &quot;svc_backup&quot;
+</code></pre>
+<p><code>net user</code> lists local accounts, <code>net user &lt;name&gt;</code> shows one, <code>/active:no</code> disables it and <code>/delete</code> removes it
+(<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/net-user" target="_blank" rel="noopener noreferrer">net user</a>); <code>Disable-LocalUser</code> does the same job in PowerShell (<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/disable-localuser" target="_blank" rel="noopener noreferrer">ref</a>).
+<span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Disable first and delete after the investigation; a deleted account takes its evidence with it.
+Domain accounts and cloud accounts are the customer's identity team's to change.</p>
+<h3 id="49-browser-extensions--t1176001">4.9 Browser extensions — T1176.001</h3>
+<p>ATT&amp;CK describes extensions installed through a store listing that imitates a real one, by social engineering,
+or by an attacker already on the machine who edits a Chromium browser's <code>Preferences</code> or <code>Secure Preferences</code>
+file while the browser is closed (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1176.001</a>). Chrome's <code>ExtensionInstallForcelist</code> policy installs
+extensions silently, stops the user removing them, and uninstalls an extension when it is taken off the list
+(<a href="https://chromeenterprise.google/policies/extension-install-forcelist/" target="_blank" rel="noopener noreferrer">Chrome Enterprise</a>).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Check the browser's extensions page and its policy page for each profile, note the extension ID,
+and search the fleet for the same ID. Remove it through the browser or the policy that installed it, not by
+deleting profile folders. The registry location of the Chrome policy is not given on the page I read, so it is
+left out here; it is in the <a href="#10-upgrade-queue">upgrade queue</a>.</p>
+<h3 id="410-security-tools-switched-off-or-told-to-look-away--t1685">4.10 Security tools switched off or told to look away — T1685</h3>
+<p>ATT&amp;CK's <em>Disable or Modify Tools</em> covers stopping security services, killing their processes, and changing
+their configuration and registry keys (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1685</a>). Microsoft calls every antivirus exclusion a gap in
+protection and tells administrators to review them periodically (<a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-extension-file-exclusions-microsoft-defender-antivirus" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<pre><code class="language-powershell">Get-MpPreference | Select-Object Exclusion*
+Remove-MpPreference -ExclusionPath &quot;C:\Users\j.rivera\AppData\Roaming\upd&quot;
+</code></pre>
+<p><code>Remove-MpPreference</code> removes exclusions for paths, processes and extensions and reports an error if the
+exclusion is not in the list (<a href="https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference" target="_blank" rel="noopener noreferrer">ref</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The <code>Exclusion*</code> property names on
+<code>Get-MpPreference</code> are inferred from the matching <code>Remove-MpPreference</code> parameters; the <code>Get-MpPreference</code> page
+I read does not list them. Exclusions set by Group Policy or Intune are merged with local ones
+(<a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-extension-file-exclusions-microsoft-defender-antivirus" target="_blank" rel="noopener noreferrer">Microsoft</a>) and have to be removed where they were set. Record every exclusion you find: it tells
+you where the attacker kept files.</p>
+<h3 id="411-one-sweep-autoruns">4.11 One sweep: Autoruns</h3>
+<p>Sysinternals Autoruns lists what is configured to start at boot or logon: Run keys, startup folders, services,
+drivers, scheduled tasks, Winlogon entries, WMI entries and more (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">Microsoft</a>). The command-line
+version:</p>
+<pre><code class="language-bat">autorunsc -a * -c -h -s -m * &gt; C:\IR\autoruns.csv
+</code></pre>
+<p><code>-a *</code> selects every entry type, <code>-c</code> prints CSV, <code>-h</code> adds file hashes, <code>-s</code> verifies signatures, <code>-m</code> hides
+Microsoft entries, and the final <code>*</code> scans every user profile (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">Microsoft</a>). <code>-z</code> scans an offline
+Windows installation.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Run it once before you change anything and once after. The difference between the two files is
+your proof of removal. Autoruns is not on the host by default; follow your team's rule for bringing tools onto
+a customer machine.</p>
+<hr />
+</section>
+<section class="sec" data-sec="5-clean-up-by-infection-type"><h2 id="5-clean-up-by-infection-type">5. Clean-up by infection type</h2>
+<p>For each: how you recognise it, what to look for, what to remove, and what cleaning the host does <strong>not</strong> fix.</p>
+<h3 id="51-paste-and-run-clickfix-and-a-loader">5.1 Paste-and-run (ClickFix) and a loader</h3>
+<p><strong>Recognise.</strong> A fake CAPTCHA, verification or error page copies a command to the clipboard and tells the user to
+paste it into the Run box, Windows Terminal or PowerShell (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>; ATT&amp;CK
+<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1204.004</a>). The user ran it, so nothing was "downloaded" in the usual sense.</p>
+<p><strong>Look.</strong></p>
+<pre><code class="language-bat">reg query &quot;HKU\S-1-5-21-1111111111-2222222222-3333333333-1104\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU&quot;
+</code></pre>
+<ul>
+<li>The <code>RunMRU</code> key keeps a history of what was typed into the Run box. Microsoft's guidance is to review it for
+  script hosts, download commands and encoded PowerShell, and notes <strong>no entry is written if the command fails
+  to run</strong> (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>). The key sits under the user's hive
+  (<code>Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU</code>) and holds the last 26 commands per user
+  (<a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noopener noreferrer">Cyber Triage</a>).</li>
+<li>A command pasted into a terminal instead of the Run box leaves nothing there. Use process telemetry: a script
+  host whose parent is <code>explorer.exe</code>.</li>
+<li>Then everything in <a href="#4-persistence-find-it-read-it-remove-it">section 4</a>. Microsoft observed one family in
+  these chains writing a <code>.cmd</code> file to the Startup folder and registering a hidden scheduled task
+  (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>).</li>
+</ul>
+<p><strong>Remove.</strong> Kill the process tree, remove each persistence entry and its payload, re-check.
+<strong>Do not delete <code>RunMRU</code></strong>: it is evidence of what the user ran <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
+<p><strong>Not fixed by cleaning.</strong> Microsoft names an infostealer as the most frequent final payload of these chains.
+Go to <a href="#52-infostealer">5.2</a>.</p>
+<p><strong>Recommend.</strong> Microsoft's list: user education, PowerShell script block logging, restricting the Run box by
+Group Policy where the business allows it, and attack surface reduction rules (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>).</p>
+<h3 id="52-infostealer">5.2 Infostealer</h3>
+<p><strong>Recognise.</strong> Microsoft's Lumma write-up lists what it takes: saved passwords, session cookies and autofill data
+from Chromium and Mozilla browsers, crypto-wallet files and extensions, VPN configuration files, email and FTP
+client data, and user documents (<a href="https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/" target="_blank" rel="noopener noreferrer">Microsoft, Lumma</a>).</p>
+<p><strong>Look.</strong> That report describes no persistence mechanism; it describes delivery, process hollowing into trusted
+programs, and theft. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> So "I found no persistence" is a plausible finding here, not a reason to
+close. Still run <a href="#4-persistence-find-it-read-it-remove-it">section 4</a>, because the same report says the malware
+can install other malware.</p>
+<p><strong>Remove.</strong> Kill the process, remove the files and anything section 4 found.</p>
+<p><strong>Not fixed by cleaning — this is the main job.</strong> <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Assume every password saved in that browser and
+every session open in it is in someone else's hands. A stolen session cookie can be replayed without the password
+or a second factor (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1539</a>, <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1550.004</a>). From a clean device: reset the passwords, revoke
+sessions, and review sign-ins. The steps and their limits for Microsoft 365 and Google Workspace are in the
+<a href="../email/#94-containment-microsoft-365">email reference, sections 9.4 to 9.7</a>. Tell the customer about personal
+accounts and wallets on that browser too.</p>
+<p><strong>Recommend.</strong> Microsoft's list includes phishing-resistant sign-in methods and not keeping work credentials in
+browsers (<a href="https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/" target="_blank" rel="noopener noreferrer">Microsoft, Lumma</a>; <a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/" target="_blank" rel="noopener noreferrer">Microsoft, CrashFix</a>).</p>
+<h3 id="53-remote-access-tool-with-a-run-key-and-a-task">5.3 Remote-access tool with a Run key and a task</h3>
+<p><strong>Recognise.</strong> Microsoft's CrashFix report is a worked example: a fake browser extension, a pasted command, then
+a Python remote-access tool started by <code>pythonw.exe</code>. Persistence was a Run key under
+<code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code> and, in later chains, a scheduled task named to look like
+protection software that ran every five minutes (<a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/" target="_blank" rel="noopener noreferrer">Microsoft, CrashFix</a>).</p>
+<p><strong>Look and remove.</strong> <a href="#41-run-keys-and-the-startup-folder--t1547001">4.1</a>, <a href="#42-scheduled-tasks--t1053005">4.2</a>,
+<a href="#49-browser-extensions--t1176001">4.9</a>, then the interpreter folder the entries point at. Kill first: a task that
+fires every five minutes will restart what you stop.</p>
+<p><strong>Not fixed by cleaning.</strong> The same report says the fuller payload went to domain-joined machines and ran
+<code>nltest</code>, <code>whoami</code> and <code>net use</code>. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Discovery commands on a domain-joined host mean someone is
+deciding what to do next. Escalate, scope the network, and treat it as <a href="#57-someone-at-the-keyboard-or-ransomware">5.7</a>
+until shown otherwise.</p>
+<h3 id="54-unauthorised-remote-management-tool">5.4 Unauthorised remote-management tool</h3>
+<p><strong>Recognise.</strong> CISA, NSA and MS-ISAC described help-desk-themed phishing that led users to download legitimate
+remote-management software run as a <strong>portable executable</strong>: no installation, no administrator rights, already
+configured to connect to the attacker's server. They note such tools usually do not trigger antivirus
+(<a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a" target="_blank" rel="noopener noreferrer">CISA AA23-025A</a>). ATT&amp;CK adds that a full installation often registers a service
+(<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1219</a>).</p>
+<p><strong>Look.</strong> <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> First question, to the customer: is this tool authorised here? Then: processes and
+network connections for the tool (<a href="#3-look-first-what-is-running">section 3</a>), a service
+(<a href="#43-services--t1543003">4.3</a>), Run keys and tasks, and the folder it ran from.</p>
+<p><strong>Remove.</strong> Kill, remove the service or autostart, delete the portable file, block its hash and its server.</p>
+<p><strong>Not fixed by cleaning.</strong> In CISA's case the access was used to make the victim log in to their bank while the
+attacker watched and altered what the screen showed. Ask what the user did during the session. If money moved,
+time matters: see the <a href="../email/#98-when-money-has-moved">email reference, section 9.8</a>.</p>
+<p><strong>Recommend.</strong> CISA's list: audit which remote tools are authorised, use application control to block the rest
+including portable versions, and block the tools' usual ports at the perimeter (<a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a" target="_blank" rel="noopener noreferrer">CISA AA23-025A</a>).</p>
+<h3 id="55-malicious-browser-extension">5.5 Malicious browser extension</h3>
+<p><strong>Recognise.</strong> A new extension ID, a browser that misbehaves, or a forced-install policy nobody remembers
+setting. ATT&amp;CK notes an extension can read what the user types into pages, including credentials
+(<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1176.001</a>).</p>
+<p><strong>Look and remove.</strong> <a href="#49-browser-extensions--t1176001">4.9</a>. Search every profile on the host and the fleet for the ID.</p>
+<p><strong>Not fixed by cleaning.</strong> <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Treat what was entered in that browser while the extension was present
+as exposed, as in <a href="#52-infostealer">5.2</a>.</p>
+<h3 id="56-fileless-persistence-wmi-registry-held-scripts">5.6 Fileless persistence (WMI, registry-held scripts)</h3>
+<p><strong>Recognise.</strong> A trigger that runs PowerShell with no script file. In this repo's lab recordings the Run key and
+the scheduled task each read their script from a separate registry value, and the WMI consumer carried its
+payload inline (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#two-things-the-lab-data-shows" target="_blank" rel="noopener noreferrer">persistence reference</a>).</p>
+<p><strong>Look and remove.</strong> <a href="#44-wmi-event-subscriptions--t1546003">4.4</a>, then follow each trigger's command line to
+the value it reads and remove that as well. Removing only the trigger leaves the code.</p>
+<p><strong>Not fixed by cleaning.</strong> ATT&amp;CK notes WMI subscription execution can run as SYSTEM (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1546.003</a>).
+Re-read <a href="#11-clean-or-reimage">1.1</a>.</p>
+<h3 id="57-someone-at-the-keyboard-or-ransomware">5.7 Someone at the keyboard, or ransomware</h3>
+<p><strong>Recognise.</strong> CISA's hunting list: new or newly privileged directory accounts, unusual VPN sign-ins, Windows
+tools used to stop backups or recovery, Cobalt Strike, unexpected remote-management or PowerShell use,
+credential dumping, unusual host-to-host traffic, signs of data leaving, and new services or tasks
+(<a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a>). ATT&amp;CK lists <code>vssadmin</code> deleting shadow copies under <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1490</a>.</p>
+<p><strong>Do.</strong> Isolate. Escalate. Do not start deleting things on one host.</p>
+<ul>
+<li><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> says to coordinate out of band so the attacker does not learn they have been seen, to power a
+  machine down only if it cannot be disconnected, and to capture memory and images from a sample of affected
+  machines.</li>
+<li>Killing known ransomware processes and removing their registry values and files is in CISA's checklist, as a
+  containment step <strong>inside</strong> an incident being run by the team, followed by rebuilding.</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Your job at this point is accurate facts for the incident lead: which hosts, which accounts,
+  first seen, what was run, what you contained and when.</li>
+</ul>
+<h3 id="58-a-type-you-have-not-seen">5.8 A type you have not seen</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The answer has the same shape every time:</p>
+<ol>
+<li>What is it and how did it start? (process tree, command line, parent, file origin)</li>
+<li>What can it do? (vendor or government write-up on the family, read before acting)</li>
+<li>What rights did it have? (user or SYSTEM decides clean versus reimage)</li>
+<li>What brings it back? (all of section 4, not just the first hit)</li>
+<li>What did it take or change? (credentials, sessions, files, security settings)</li>
+<li>Where else is it? (fleet search on hash, names, remote address)</li>
+<li>How will I prove it is gone? (before-and-after export, reboot, wait, watch)</li>
+</ol>
+<hr />
+</section>
+<section class="sec" data-sec="6-doing-it-through-the-edr"><h2 id="6-doing-it-through-the-edr">6. Doing it through the EDR</h2>
+<p>Customer documentation for both products sits behind a login and was not read. What follows comes from the
+vendors' public pages and CrowdStrike's public PSFalcon wiki. Check your console for the commands and roles you
+actually have.</p>
+<h3 id="61-crowdstrike-falcon-real-time-response">6.1 CrowdStrike Falcon Real Time Response</h3>
+<ul>
+<li><strong>Access.</strong> A user needs one of three Real Time Responder roles; the Falcon Administrator role does not
+  include it. The host's group needs a response policy with RTR enabled. On Windows, PowerShell must not be in
+  constrained language mode. You connect from a detection ("Connect to Host") or from host management
+  (<a href="https://www.crowdstrike.com/blog/tech-center/remote_remediation_real_time_response" target="_blank" rel="noopener noreferrer">CrowdStrike</a>).</li>
+<li><strong>What it does.</strong> List and kill processes, show network connections, query and change registry keys, work
+  with files, pull memory dumps and event logs, and run stored scripts (<a href="https://www.crowdstrike.com/blog/tech-center/remote_remediation_real_time_response" target="_blank" rel="noopener noreferrer">CrowdStrike</a>).</li>
+<li><strong>Commands.</strong> CrowdStrike's PSFalcon wiki lists these among the commands available at the active-responder
+  level: <code>ps</code>, <code>kill</code>, <code>netstat</code>, <code>reg query</code>, <code>reg set</code>, <code>reg delete</code>, <code>reg load</code>, <code>reg unload</code>, <code>ls</code>, <code>cat</code>,
+  <code>filehash</code>, <code>get</code>, <code>cp</code>, <code>mv</code>, <code>rm</code>, <code>zip</code>, <code>memdump</code>, <code>eventlog</code> (list, view, export, backup), <code>users</code>,
+  <code>runscript</code>, <code>restart</code>, <code>shutdown</code> (<a href="https://github.com/CrowdStrike/psfalcon/wiki/Invoke-FalconResponderCommand" target="_blank" rel="noopener noreferrer">PSFalcon wiki</a>, last edited December 2024).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> RTR's commands are its own, not Windows <code>reg.exe</code> or <code>taskkill</code>; argument forms differ. Type
+  <code>help</code> and <code>help &lt;command&gt;</code> in the session. Which permission tier holds <code>kill</code> or <code>runscript</code> was described
+  differently by the third-party pages I found, so it is not stated here.</li>
+<li><strong>Mapping.</strong> <code>ps</code> then <code>kill</code> for <a href="#3-look-first-what-is-running">section 3</a>; <code>reg query</code> and <code>reg delete</code> for
+  4.1 and 4.5; <code>filehash</code> then <code>get</code> (collect) then <code>rm</code> for payload files; <code>runscript</code> for the PowerShell in
+  4.2 to 4.4 <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</li>
+</ul>
+<h3 id="62-sentinelone">6.2 SentinelOne</h3>
+<ul>
+<li><strong>Mitigation actions on a threat.</strong> SentinelOne describes <em>Kill</em>, which stops the processes tied to the threat;
+  <em>Quarantine</em>, which encrypts and moves its executables; and <em>Remediate</em>, which deletes the system and file
+  changes it made, including persistence mechanisms (<a href="https://www.sentinelone.com/ja/tour/" target="_blank" rel="noopener noreferrer">SentinelOne</a>). The fourth, <em>Rollback</em>, is described in a partner's
+  summary of SentinelOne's documentation as restoring the endpoint from a snapshot, on Windows only; the same
+  summary says choosing Remediate also runs Kill and Quarantine (<a href="https://support.guardz.com/en/articles/10823885-mitigation-and-threat-actions" target="_blank" rel="noopener noreferrer">Guardz</a>; secondary source).</li>
+<li><strong>Remote Shell.</strong> A full shell on the endpoint from the console. It has to be enabled in the management
+  policy, the administrator sets a password for each session, two-factor authentication is required, and every
+  session is logged (<a href="https://www.sentinelone.com/blog/full-remote-shell/" target="_blank" rel="noopener noreferrer">SentinelOne</a>).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> <em>Remediate</em> covers what the agent tracked as part of that threat. It is not proof that nothing
+  else is there. Run the section 4 checks anyway and record that you did.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="7-verify-then-write-it-down"><h2 id="7-verify-then-write-it-down">7. Verify, then write it down</h2>
+<p><strong>Verify</strong> (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a>, step 6):</p>
+<ol>
+<li>Re-run every query that found something. Each should now return nothing, or the restored normal value.</li>
+<li>Run Autoruns again and compare with the first export.</li>
+<li>Reboot. Wait several minutes for delayed triggers. Query again.</li>
+<li>Confirm the process is absent and the remote address is not being contacted.</li>
+<li>Keep the host under watch for 24 to 72 hours before calling it closed.</li>
+</ol>
+<p><strong>[practice] Remediation note for the ticket</strong></p>
+<pre><code class="language-text">HOST / USER:      WS-FIN-07 / j.rivera
+WHAT IT WAS:      &lt;family or behaviour&gt;, first seen &lt;UTC time&gt;, ran as &lt;user | SYSTEM&gt;
+HOW IT STARTED:   &lt;pasted command | opened attachment | installed extension&gt;, evidence: &lt;RunMRU value / process tree&gt;
+CONTAINED:        Host isolated &lt;UTC time&gt; by &lt;who&gt;; account &lt;action&gt; &lt;UTC time&gt;
+EVIDENCE SAVED:   &lt;process list, netstat, autoruns before/after, exports of each entry&gt;, location: &lt;case folder&gt;
+REMOVED:          1. Process &lt;name&gt; PID &lt;n&gt; (tree) killed &lt;UTC time&gt;
+                  2. &lt;Run value | task | service | WMI subscription&gt; &quot;&lt;name&gt;&quot; - exported, then deleted
+                  3. Payload &lt;path&gt; SHA256 &lt;hash&gt; - copied to case folder, then deleted
+VERIFIED:         Queries re-run clean &lt;UTC time&gt;; rebooted &lt;UTC time&gt;; re-checked after &lt;n&gt; minutes; Autoruns diff attached
+NOT DONE / RISK:  &lt;e.g. ran as SYSTEM - reimage recommended; credentials in browser exposed&gt;
+CUSTOMER ACTIONS: &lt;password resets, session revocation, reimage decision, block list&gt;
+SCOPE:            Fleet search for &lt;hash / task name / remote address&gt;: &lt;result&gt;
+</code></pre>
+<p>Keep facts and judgement apart, give times in UTC, and say what you did not check. The same rules as the
+<a href="../email/#111-rules-for-every-note">email reference's ticket notes</a>.</p>
+<hr />
+</section>
+<section class="sec" data-sec="8-interview-drills"><h2 id="8-interview-drills">8. Interview drills</h2>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Model answers. They are a shape to practise, not a script; say them in your own words.</p>
+<p><strong>"You have a shell on a host with a suspicious process. What do you do?"</strong>
+Confirm the host is isolated. Check which account my shell runs as. Capture the process list with command lines
+and parents, and the network connections, and save them. Hash the binary and check its signature. Then
+enumerate persistence before killing anything, because I want to remove the process and everything that restarts
+it in one pass.</p>
+<p><strong>"Where do you look for persistence?"</strong>
+Run and RunOnce in both HKLM and the user's hive, in both registry views; the Startup folders; scheduled tasks;
+services; WMI subscriptions in <code>root\subscription</code>; Winlogon Shell and Userinit; Image File Execution Options;
+BITS jobs; new local accounts; browser extensions; and antivirus exclusions. Then Autoruns as a cross-check,
+because a hidden task will not show in <code>schtasks</code>.</p>
+<p><strong>"Show me the command for a Run key."</strong>
+<code>reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>, and the same under HKLM. If my shell is not the
+user, I go through <code>HKU\&lt;SID&gt;</code>. I export the key, then <code>reg delete &lt;key&gt; /v &lt;value&gt; /f</code>. I always name the value,
+because without <code>/v</code> the whole key goes.</p>
+<p><strong>"You deleted the Run key and it came back. Why?"</strong>
+Something is still running that rewrites it, or there is a second mechanism: a task, a service or a WMI
+subscription. Kill the process tree first, find every entry, and remove them together.</p>
+<p><strong>"How do you remove a malicious service?"</strong>
+Read its <code>ImagePath</code> and account, export the key, stop it, set <code>start= disabled</code>, then <code>sc delete</code>. If it was
+running, the delete is only pending, so I confirm after a reboot. And I flag that a service means administrator
+rights, which changes the clean-versus-reimage conversation.</p>
+<p><strong>"What is different about a WMI subscription?"</strong>
+Three objects, not one: filter, consumer and binding. I list all three, save them, and remove all three. The
+payload can be inside the consumer, so there may be no file. And the trigger can be delayed, so I verify after a
+reboot and a wait.</p>
+<p><strong>"User pasted a command from a fake CAPTCHA. Walk me through it."</strong>
+Isolate. Read the user's RunMRU to see exactly what ran, knowing it is empty if they used a terminal. Follow the
+process tree from explorer. Check Startup, tasks and Run keys. Clean the host. Then the bigger half: the usual
+payload is an infostealer, so passwords and sessions from that browser are exposed. Reset and revoke from a clean
+device, and review sign-ins.</p>
+<p><strong>"When would you not clean it?"</strong>
+When it ran as SYSTEM, when security tools were tampered with, when there is a telemetry gap, when a driver is
+involved, or when there are signs of a person operating: discovery, credential dumping, lateral movement. Then I
+isolate, preserve, escalate and recommend a rebuild.</p>
+<p><strong>"How do you know it is gone?"</strong>
+The same queries come back clean, Autoruns before and after shows only my removals, the host has been rebooted
+and re-checked after a wait, there is no contact with the remote address, and it has been watched for a period.
+I write down what I could not check.</p>
+<p><strong>"The EDR already says 'remediated'. Are you done?"</strong>
+No. That covers what the agent tied to that detection. I still enumerate persistence, check the user's
+credentials and sessions, and search the fleet.</p>
+<hr />
+</section>
+<section class="sec" data-sec="9-attck-map"><h2 id="9-attck-map">9. ATT&amp;CK map</h2>
+<p>IDs and names checked against Enterprise ATT&amp;CK v20.2.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1204.004</td>
+<td>Malicious Copy and Paste</td>
+<td>5.1</td>
+</tr>
+<tr>
+<td>T1059.001</td>
+<td>PowerShell</td>
+<td>3.4</td>
+</tr>
+<tr>
+<td>T1547.001</td>
+<td>Registry Run Keys / Startup Folder</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>T1547.009</td>
+<td>Shortcut Modification</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>T1564.001</td>
+<td>Hidden Files and Directories</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>T1053.005</td>
+<td>Scheduled Task</td>
+<td>4.2</td>
+</tr>
+<tr>
+<td>T1543.003</td>
+<td>Windows Service</td>
+<td>4.3</td>
+</tr>
+<tr>
+<td>T1546.003</td>
+<td>Windows Management Instrumentation Event Subscription</td>
+<td>4.4</td>
+</tr>
+<tr>
+<td>T1547.004</td>
+<td>Winlogon Helper DLL</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1546.012</td>
+<td>Image File Execution Options Injection</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1546.008</td>
+<td>Accessibility Features</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1546.010</td>
+<td>AppInit DLLs</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1037.001</td>
+<td>Logon Script (Windows)</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1546.007</td>
+<td>Netsh Helper DLL</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1547.005</td>
+<td>Security Support Provider</td>
+<td>4.5</td>
+</tr>
+<tr>
+<td>T1546.015</td>
+<td>Component Object Model Hijacking</td>
+<td>4.6</td>
+</tr>
+<tr>
+<td>T1574.001</td>
+<td>DLL</td>
+<td>4.6</td>
+</tr>
+<tr>
+<td>T1197</td>
+<td>BITS Jobs</td>
+<td>4.7</td>
+</tr>
+<tr>
+<td>T1136.001</td>
+<td>Local Account</td>
+<td>4.8</td>
+</tr>
+<tr>
+<td>T1176.001</td>
+<td>Browser Extensions</td>
+<td>4.9, 5.5</td>
+</tr>
+<tr>
+<td>T1685</td>
+<td>Disable or Modify Tools</td>
+<td>4.10</td>
+</tr>
+<tr>
+<td>T1219</td>
+<td>Remote Access Tools</td>
+<td>5.4</td>
+</tr>
+<tr>
+<td>T1539</td>
+<td>Steal Web Session Cookie</td>
+<td>5.2</td>
+</tr>
+<tr>
+<td>T1550.004</td>
+<td>Web Session Cookie</td>
+<td>5.2</td>
+</tr>
+<tr>
+<td>T1555.003</td>
+<td>Credentials from Web Browsers</td>
+<td>5.2</td>
+</tr>
+<tr>
+<td>T1055</td>
+<td>Process Injection</td>
+<td>3.4</td>
+</tr>
+<tr>
+<td>T1490</td>
+<td>Inhibit System Recovery</td>
+<td>5.7</td>
+</tr>
+<tr>
+<td>T1486</td>
+<td>Data Encrypted for Impact</td>
+<td>5.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>In v20.2, T1562.001 is revoked in favour of T1685, and the tactic it sits under is named <em>Defense Impairment</em>.
+The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">persistence reference</a> was checked against v20.1.</p>
+<hr />
+</section>
+<section class="sec" data-sec="10-upgrade-queue"><h2 id="10-upgrade-queue">10. Upgrade queue</h2>
+<ol>
+<li>Run every command on a Windows 11 and a Windows Server test machine and record real output beside each one.</li>
+<li>Confirm on a test machine: <code>Get-MpPreference</code> exclusion property names; whether querying <code>__EventConsumer</code>
+   returns every consumer type; loading <code>NTUSER.DAT</code> with <code>reg load</code>.</li>
+<li>Add the Chrome and Edge policy registry locations and profile paths for extensions, from the vendors' pages.</li>
+<li>Add the scheduled-task registry and file locations, and the COM hijack paths, from a primary source.</li>
+<li>Read CrowdStrike's and SentinelOne's customer documentation from inside the console: exact RTR argument forms,
+   permission tiers, what Remediate and Rollback cover.</li>
+<li>Add Microsoft Defender for Endpoint live response.</li>
+<li>Add macOS and Linux equivalents (LaunchAgents, cron, systemd), matching the persistence reference.</li>
+<li>Add event-log confirmation for each removal (which event shows the task or service was deleted).</li>
+<li>Add a practice lab: synthetic host snapshots (process list, autoruns export, registry output) to work cold,
+   in the style of the <a href="../email/practice.html">email investigation lab</a>.</li>
+<li>Add Office persistence (templates, add-ins, Outlook rules and forms; ATT&amp;CK T1137) and web shells (T1505.003).</li>
+<li>Bring the persistence reference up to ATT&amp;CK v20.2 and link its rows to the commands here.</li>
+</ol>
+<hr />
+</section>
+<section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
+<p>Read while writing this page (see the build stamp). "Read" means fetched through a tool that summarises the page.</p>
+<p><strong>Microsoft Learn command and cmdlet references</strong> (syntax, parameters, examples): <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-query" target="_blank" rel="noopener noreferrer">reg query</a>,
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-delete" target="_blank" rel="noopener noreferrer">reg delete</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-export" target="_blank" rel="noopener noreferrer">reg export</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-save" target="_blank" rel="noopener noreferrer">reg save</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-load" target="_blank" rel="noopener noreferrer">reg load</a>,
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-add" target="_blank" rel="noopener noreferrer">reg add</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-query" target="_blank" rel="noopener noreferrer">schtasks query</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-delete" target="_blank" rel="noopener noreferrer">schtasks delete</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-query" target="_blank" rel="noopener noreferrer">sc query</a>,
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-config" target="_blank" rel="noopener noreferrer">sc config</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/sc-delete" target="_blank" rel="noopener noreferrer">sc delete</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">tasklist</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/taskkill" target="_blank" rel="noopener noreferrer">taskkill</a>,
+<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat" target="_blank" rel="noopener noreferrer">netstat</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/whoami" target="_blank" rel="noopener noreferrer">whoami</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/net-user" target="_blank" rel="noopener noreferrer">net user</a>, <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bitsadmin-list" target="_blank" rel="noopener noreferrer">bitsadmin list</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/get-ciminstance" target="_blank" rel="noopener noreferrer">Get-CimInstance</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/cimcmdlets/remove-ciminstance" target="_blank" rel="noopener noreferrer">Remove-CimInstance</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/get-scheduledtask" target="_blank" rel="noopener noreferrer">Get-ScheduledTask</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/export-scheduledtask" target="_blank" rel="noopener noreferrer">Export-ScheduledTask</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/disable-scheduledtask" target="_blank" rel="noopener noreferrer">Disable-ScheduledTask</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/scheduledtasks/unregister-scheduledtask" target="_blank" rel="noopener noreferrer">Unregister-ScheduledTask</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-process" target="_blank" rel="noopener noreferrer">Stop-Process</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/stop-service" target="_blank" rel="noopener noreferrer">Stop-Service</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-itemproperty" target="_blank" rel="noopener noreferrer">Get-ItemProperty</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/remove-itemproperty" target="_blank" rel="noopener noreferrer">Remove-ItemProperty</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash" target="_blank" rel="noopener noreferrer">Get-FileHash</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature" target="_blank" rel="noopener noreferrer">Get-AuthenticodeSignature</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" target="_blank" rel="noopener noreferrer">Get-NetTCPConnection</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/get-bitstransfer" target="_blank" rel="noopener noreferrer">Get-BitsTransfer</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/remove-bitstransfer" target="_blank" rel="noopener noreferrer">Remove-BitsTransfer</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/get-localgroupmember" target="_blank" rel="noopener noreferrer">Get-LocalGroupMember</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/disable-localuser" target="_blank" rel="noopener noreferrer">Disable-LocalUser</a>,
+<a href="https://learn.microsoft.com/en-us/powershell/module/defender/get-mppreference" target="_blank" rel="noopener noreferrer">Get-MpPreference</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference" target="_blank" rel="noopener noreferrer">Remove-MpPreference</a>.</p>
+<p><strong>Microsoft Learn, other:</strong> <a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-process" target="_blank" rel="noopener noreferrer">Win32_Process</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service" target="_blank" rel="noopener noreferrer">Win32_Service</a>,
+<a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/install/hklm-system-currentcontrolset-services-registry-tree" target="_blank" rel="noopener noreferrer">Services registry tree</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/receiving-events-at-all-times" target="_blank" rel="noopener noreferrer">Receiving events at all times</a>,
+<a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/commandlineeventconsumer" target="_blank" rel="noopener noreferrer">CommandLineEventConsumer</a>, <a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-extension-file-exclusions-microsoft-defender-antivirus" target="_blank" rel="noopener noreferrer">Defender Antivirus exclusions</a>,
+<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">Sysinternals Autoruns</a> (v14.31).</p>
+<p><strong>Microsoft Threat Intelligence:</strong> <a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">ClickFix</a> (21 Aug 2025), <a href="https://www.microsoft.com/en-us/security/blog/2025/05/21/lumma-stealer-breaking-down-the-delivery-techniques-and-capabilities-of-a-prolific-infostealer/" target="_blank" rel="noopener noreferrer">Lumma Stealer</a>
+(21 May 2025), <a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/" target="_blank" rel="noopener noreferrer">CrashFix</a> (5 Feb 2026).</p>
+<p><strong>Government:</strong> <a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA #StopRansomware Guide</a> (response checklist), <a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a" target="_blank" rel="noopener noreferrer">CISA AA23-025A</a>
+(remote-management software, 25 Jan 2023). NIST <a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final" target="_blank" rel="noopener noreferrer">SP 800-61r3</a> (April 2025) is the incident-response
+framework this order of work sits inside; only its summary page was read.</p>
+<p><strong>MITRE:</strong> <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">ATT&amp;CK</a> Enterprise v20.2, read from MITRE's published STIX data
+(<a href="https://github.com/mitre-attack/attack-stix-data" target="_blank" rel="noopener noreferrer">attack-stix-data</a>). Every ID above was checked by script against that file.</p>
+<p><strong>Vendors:</strong> <a href="https://www.crowdstrike.com/blog/tech-center/remote_remediation_real_time_response" target="_blank" rel="noopener noreferrer">CrowdStrike, remote remediation with Real Time Response</a>;
+<a href="https://github.com/CrowdStrike/psfalcon/wiki/Invoke-FalconResponderCommand" target="_blank" rel="noopener noreferrer">CrowdStrike PSFalcon wiki</a>; <a href="https://www.sentinelone.com/blog/full-remote-shell/" target="_blank" rel="noopener noreferrer">SentinelOne, Full Remote Shell</a>;
+<a href="https://www.sentinelone.com/ja/tour/" target="_blank" rel="noopener noreferrer">SentinelOne platform tour</a> (search-result extract only); <a href="https://support.guardz.com/en/articles/10823885-mitigation-and-threat-actions" target="_blank" rel="noopener noreferrer">Guardz on SentinelOne mitigation actions</a>
+(secondary; search-result extract only); <a href="https://chromeenterprise.google/policies/extension-install-forcelist/" target="_blank" rel="noopener noreferrer">Chrome Enterprise, ExtensionInstallForcelist</a> (summary
+only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noopener noreferrer">Cyber Triage on RunMRU</a> (search-result extract only).</p>
+<p><strong>Not read or not available:</strong> Microsoft's <code>sc qc</code> page (did not load); CrowdStrike and SentinelOne customer
+documentation (login required); the full text of NIST SP 800-61r3.</p>
+<p><strong>This repo:</strong> <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">PERSISTENCE.md</a> for event IDs, the lab findings and the response order.</p></section>
+</main>
+</div>
+<footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
+<button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
+<script>
+const BUILD_ID="HUNT-20261231-0253Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-31T02:53:11Z";
+(function(){
+  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+  // theme
+  const root=document.documentElement;
+  let saved=null;try{saved=localStorage.getItem('rem-ref-theme')}catch(e){}
+  if(saved)root.dataset.theme=saved;
+  $('#theme').addEventListener('click',()=>{
+    const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    const nx=cur==='light'?'dark':'light';root.dataset.theme=nx;
+    try{localStorage.setItem('rem-ref-theme',nx)}catch(e){}
+  });
+  // table labels for the phone card layout
+  $$('main table').forEach(t=>{
+    const hs=Array.from(t.querySelectorAll('thead th')).map(th=>th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{if(i>0&&hs[i])td.dataset.l=hs[i]}));
+  });
+  // contents
+  const toc=$('#toc');
+  $$('main h2, main h3').forEach(h=>{
+    const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;a.className=h.tagName==='H3'?'l3':'l2';
+    a.addEventListener('click',()=>document.body.classList.remove('nav'));toc.appendChild(a);
+  });
+  $('#menu').addEventListener('click',()=>document.body.classList.toggle('nav'));
+  $('#scrim').addEventListener('click',()=>document.body.classList.remove('nav'));
+  const links=$$('#toc a');
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-60px 0px -75% 0px'});
+    $$('main h2, main h3').forEach(h=>io.observe(h));
+  }
+  // copy buttons
+  $$('main pre').forEach(p=>{
+    const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',()=>{
+      const txt=p.querySelector('code')?p.querySelector('code').innerText:p.innerText;
+      const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done))}else fallback(txt,done);
+    });
+    p.insertBefore(b,p.firstChild);
+  });
+  function fallback(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
+  // search: hides sections, table rows and blocks that do not match
+  const q=$('#q'),hits=$('#hits');
+  const blocks=$$('main .sec');
+  function clearMarks(){$$('main mark').forEach(m=>{const t=document.createTextNode(m.textContent);m.replaceWith(t)});$$('main .sec').forEach(s=>s.normalize())}
+  function markIn(el,needle){
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('button,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    let c=0;nodes.forEach(n=>{
+      const low=n.nodeValue.toLowerCase();let i=low.indexOf(needle);if(i<0)return;
+      const frag=document.createDocumentFragment();let last=0;
+      while(i>=0&&c<400){frag.appendChild(document.createTextNode(n.nodeValue.slice(last,i)));const m=document.createElement('mark');m.textContent=n.nodeValue.slice(i,i+needle.length);frag.appendChild(m);c++;last=i+needle.length;i=low.indexOf(needle,last)}
+      frag.appendChild(document.createTextNode(n.nodeValue.slice(last)));n.replaceWith(frag);
+    });return c;
+  }
+  let tmr=null;
+  function run(){
+    clearMarks();
+    const needle=q.value.trim().toLowerCase();
+    $$('main .hid').forEach(e=>e.classList.remove('hid'));
+    if(needle.length<2){hits.textContent='';return}
+    let n=0;
+    blocks.forEach(s=>{
+      if(!s.textContent.toLowerCase().includes(needle)){s.classList.add('hid');return}
+      const headHit=s.querySelector('h2').textContent.toLowerCase().includes(needle);
+      if(!headHit){
+        s.querySelectorAll('tbody tr').forEach(tr=>{if(!tr.textContent.toLowerCase().includes(needle))tr.classList.add('hid')});
+        s.querySelectorAll('.tw').forEach(tw=>{if(!tw.querySelector('tbody tr:not(.hid)'))tw.classList.add('hid')});
+        Array.from(s.children).forEach(ch=>{
+          if(/^(P|UL|OL|PRE)$/.test(ch.tagName)&&!ch.textContent.toLowerCase().includes(needle))ch.classList.add('hid');
+        });
+      }
+      n+=markIn(s,needle);
+    });
+    hits.textContent=n?n+(n>=400?'+':'')+' hit'+(n===1?'':'s'):'no hits';
+  }
+  q.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,160)});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&document.activeElement!==q&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}
+    if(e.key==='Escape'){if(q.value){q.value='';run()}document.body.classList.remove('nav');q.blur()}
+  });
+  $('#toTop').addEventListener('click',()=>scrollTo({top:0}));
+  $('#bid').textContent=BUILD_ID;$('#bst').textContent=STAMP_UTC;
+})();
+</script>
+</body>
+</html>
