@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261231-0253Z · ATT&amp;CK v20.2 · 2026-12-31T02:53:11Z
+   BUILD HUNT-20261231-0312Z · ATT&amp;CK v20.2 · 2026-12-31T03:12:27Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -760,6 +760,49 @@ paste it into the Run box, Windows Terminal or PowerShell (<a href="https://www.
   these chains writing a <code>.cmd</code> file to the Startup folder and registering a hidden scheduled task
   (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>).</li>
 </ul>
+<p><strong>Variants: where the command was pasted decides what evidence exists.</strong></p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Where the user pasted it</th>
+<th>What it leaves</th>
+<th>Parent of the first process</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run box (Win+R)</td>
+<td>The user's <code>RunMRU</code> key, if the command ran (<a href="https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/" target="_blank" rel="noopener noreferrer">Microsoft, ClickFix</a>)</td>
+<td><code>explorer.exe</code></td>
+</tr>
+<tr>
+<td>File Explorer address bar ("FileFix")</td>
+<td>The user's <code>TypedPaths</code> key, <code>Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths</code> (<a href="https://intel471.com/blog/threat-hunting-case-study-filefix" target="_blank" rel="noopener noreferrer">Intel 471</a>; <a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>)</td>
+<td><code>explorer.exe</code>, or the browser when the address bar belongs to a file-upload window (<a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>)</td>
+</tr>
+<tr>
+<td>Windows Terminal or a PowerShell window</td>
+<td>Neither key <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>; rely on process telemetry and PowerShell logging</td>
+<td>The terminal</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-bat">reg query &quot;HKU\S-1-5-21-1111111111-2222222222-3333333333-1104\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths&quot;
+</code></pre>
+<ul>
+<li>In the File Explorer version the lure pads the pasted text so that only a harmless-looking file path shows in
+  the address bar while the command sits in front of it (<a href="https://www.kaspersky.com/blog/filefix-attack-windows-file-explorer/54752/" target="_blank" rel="noopener noreferrer">Kaspersky</a>; <a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>). Read
+  the whole value, not the end of it.</li>
+<li>Not every chain starts with a script host. Atos described one whose pasted command used <code>net use</code> to mount a
+  WebDAV share instead of calling PowerShell, <code>mshta</code> or <code>wscript</code>
+  (<a href="https://thehackernews.com/2026/03/investigating-new-click-fix-variant.html" target="_blank" rel="noopener noreferrer">The Hacker News, for Atos</a>); Microsoft and LevelBlue describe chains that fetch commands with
+  <code>finger.exe</code> (<a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan/" target="_blank" rel="noopener noreferrer">Microsoft, CrashFix</a>; <a href="https://www.levelblue.com/blogs/spiderlabs-blog/clickfix-is-now-hiring-from-job-platform-impersonation-to-python-based-rat-delivery" target="_blank" rel="noopener noreferrer">LevelBlue</a>). <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Hunt on the shape
+  (a user-launched command that reaches the network and then starts something) as well as on tool names.</li>
+<li>The File Explorer version has been reported delivering a remote-access tool ahead of ransomware
+  (<a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>). A paste-and-run alert can be the first step of <a href="#57-someone-at-the-keyboard-or-ransomware">5.7</a>.</li>
+<li>This repo's <a href="../clickfix/">ClickFix trainer</a> walks a full investigation across the Run box, Windows Terminal,
+  CrashFix and macOS paths.</li>
+</ul>
 <p><strong>Remove.</strong> Kill the process tree, remove each persistence entry and its payload, re-check.
 <strong>Do not delete <code>RunMRU</code></strong>: it is evidence of what the user ran <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
 <p><strong>Not fixed by cleaning.</strong> Microsoft names an infostealer as the most frequent final payload of these chains.
@@ -1132,6 +1175,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <li>Add Microsoft Defender for Endpoint live response.</li>
 <li>Add macOS and Linux equivalents (LaunchAgents, cron, systemd), matching the persistence reference.</li>
 <li>Add event-log confirmation for each removal (which event shows the task or service was deleted).</li>
+<li>Read the ClickFix variant sources in full (FileFix, WebDAV, finger) and expand 5.1; bring the ClickFix
+   trainer up to ATT&amp;CK v20.2.</li>
 <li>Add a practice lab: synthetic host snapshots (process list, autoruns export, registry output) to work cold,
    in the style of the <a href="../email/practice.html">email investigation lab</a>.</li>
 <li>Add Office persistence (templates, add-ins, Outlook rules and forms; ATT&amp;CK T1137) and web shells (T1505.003).</li>
@@ -1169,6 +1214,9 @@ framework this order of work sits inside; only its summary page was read.</p>
 <a href="https://www.sentinelone.com/ja/tour/" target="_blank" rel="noopener noreferrer">SentinelOne platform tour</a> (search-result extract only); <a href="https://support.guardz.com/en/articles/10823885-mitigation-and-threat-actions" target="_blank" rel="noopener noreferrer">Guardz on SentinelOne mitigation actions</a>
 (secondary; search-result extract only); <a href="https://chromeenterprise.google/policies/extension-install-forcelist/" target="_blank" rel="noopener noreferrer">Chrome Enterprise, ExtensionInstallForcelist</a> (summary
 only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noopener noreferrer">Cyber Triage on RunMRU</a> (search-result extract only).</p>
+<p><strong>ClickFix variants (search-result extracts only, not the full pages):</strong> <a href="https://intel471.com/blog/threat-hunting-case-study-filefix" target="_blank" rel="noopener noreferrer">Intel 471</a>,
+<a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>, <a href="https://www.kaspersky.com/blog/filefix-attack-windows-file-explorer/54752/" target="_blank" rel="noopener noreferrer">Kaspersky</a>, <a href="https://thehackernews.com/2026/03/investigating-new-click-fix-variant.html" target="_blank" rel="noopener noreferrer">The Hacker News for Atos</a>, <a href="https://www.levelblue.com/blogs/spiderlabs-blog/clickfix-is-now-hiring-from-job-platform-impersonation-to-python-based-rat-delivery" target="_blank" rel="noopener noreferrer">LevelBlue</a>,
+<a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>.</p>
 <p><strong>Not read or not available:</strong> Microsoft's <code>sc qc</code> page (did not load); CrowdStrike and SentinelOne customer
 documentation (login required); the full text of NIST SP 800-61r3.</p>
 <p><strong>This repo:</strong> <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">PERSISTENCE.md</a> for event IDs, the lab findings and the response order.</p></section>
@@ -1177,8 +1225,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261231-0253Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-31T02:53:11Z";
+const BUILD_ID="HUNT-20261231-0312Z · ATT&CK v20.2";
+const STAMP_UTC="2026-12-31T03:12:27Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

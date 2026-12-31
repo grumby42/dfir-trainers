@@ -4,7 +4,7 @@
 what is running, where persistence hides, the cmd and PowerShell commands to find and remove each kind, clean-up
 by infection type, what the EDR shells can do, verification, a ticket-note template and interview drills.
 
-**Build:** `HUNT-20261231-0253Z` · stamped `2026-12-31T02:53:11Z`
+**Build:** `HUNT-20261231-0312Z` · stamped `2026-12-31T03:12:27Z`
 
 ## What it covers
 
