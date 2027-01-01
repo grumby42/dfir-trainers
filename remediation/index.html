@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1813Z · ATT&amp;CK v20.2 · 2027-01-01T18:13:26Z
+   BUILD HUNT-20270101-1823Z · ATT&amp;CK v20.2 · 2027-01-01T18:23:05Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -470,52 +470,58 @@ customer's file to a public service without permission (see the <a href="../emai
 <h3 id="35-ran-or-only-present">3.5 Ran, or only present</h3>
 <p>The EDR's process event is the best proof that something ran. These Windows traces matter when that event is
 missing: the sensor was installed after the infection, was switched off, or the data has aged out.</p>
-<p><strong>[secondary]</strong> The table follows <a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury's overview of Windows forensics</a>, a personal blog that
-gathers SANS and tool documentation. It was read as a tool summary and not checked against a primary source.</p>
+<p>Microsoft Incident Response's <a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/IR-Guidebook-Final.pdf" target="_blank" rel="noopener noreferrer">guidance for incident responders</a> sorts them like this:</p>
 <div class="tw"><table>
 <thead>
 <tr>
 <th>Trace</th>
 <th>Where</th>
 <th>Supports</th>
-<th>Does not support</th>
+<th>Limits</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Prefetch</td>
 <td><code>C:\Windows\Prefetch\*.pf</code></td>
-<td>The program ran; gives path and run count</td>
-<td>Anything on servers, where it is off</td>
+<td>Execution; Microsoft calls it generally reliable. Holds the last 8 run times</td>
+<td>On by default on desktop Windows, not on Server. 1,024 files, oldest dropped first</td>
 </tr>
 <tr>
-<td>Security 4688, UserAssist</td>
-<td>Security log; the user's <code>NTUSER.DAT</code></td>
-<td>A run</td>
-<td></td>
+<td>SRUM</td>
+<td><code>SRUDB.dat</code></td>
+<td>Execution, with the program path and the SID that ran it, even after the file is deleted</td>
+<td>Gives a general time frame, not the moment. Windows 8 and later, Server 2019 and later</td>
+</tr>
+<tr>
+<td>UserAssist</td>
+<td>The user's <code>NTUSER.DAT</code></td>
+<td>Execution, but only where Focus Time is above zero</td>
+<td>Run Count and Last Executed can rise without a run and can be altered; do not rely on them</td>
+</tr>
+<tr>
+<td>Amcache</td>
+<td><code>Amcache.hve</code> under <code>%SYSTEMROOT%\appcompat\Programs</code></td>
+<td>The file was on the machine; path and SHA-1</td>
+<td>Microsoft says it "cannot be used to prove a binary executed". The SHA-1 covers only the first 30 MB of a large file</td>
+</tr>
+<tr>
+<td>Shimcache</td>
+<td><code>SYSTEM</code> hive (<code>...\Control\Session Manager\AppCompatCache</code>)</td>
+<td>On Windows 10 and later, presence only</td>
+<td>Written at reboot or shutdown. Its time is the file's last modification. Last 1,024 entries</td>
 </tr>
 <tr>
 <td>BAM and DAM</td>
 <td><code>HKLM\SYSTEM\CurrentControlSet\Services\bam\State\UserSettings\&lt;SID&gt;</code> (and <code>dam</code>)</td>
 <td>Path, and which user</td>
-<td>A run count or command line; anything older than about a week</td>
-</tr>
-<tr>
-<td>Amcache</td>
-<td><code>C:\Windows\AppCompat\Programs\Amcache.hve</code></td>
-<td>The file was on the machine; gives path and SHA-1</td>
-<td>That it ran. The entry can be older than the attack</td>
-</tr>
-<tr>
-<td>Shimcache</td>
-<td><code>HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache</code></td>
-<td>The file was on the machine</td>
-<td>That it ran. It is written at restart, and its time is when the file last changed</td>
+<td><strong>[secondary]</strong> Not in Microsoft's guide. <a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury's overview</a> gives about a week of history and no run count or command line</td>
 </tr>
 </tbody>
 </table></div>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> In a note or an interview, say "present" for Amcache and Shimcache and keep "executed" for a
-process event, Prefetch or 4688. That one word is the difference the post is written to teach.</p>
+process event, Prefetch or SRUM. The registry path for Shimcache comes from the N1ghtFury post; Microsoft's guide
+names only the hive.</p>
 <hr />
 </section>
 <section class="sec" data-sec="4-persistence-find-it-read-it-remove-it"><h2 id="4-persistence-find-it-read-it-remove-it">4. Persistence: find it, read it, remove it</h2>
@@ -748,8 +754,10 @@ user-level attacker can redirect a component without touching <code>HKLM</code>.
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> On most profiles that key is short or absent, so anything in it pointing at a DLL in a
 user-writable folder deserves a look.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> These are hard to find by hand. The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#windows" target="_blank" rel="noopener noreferrer">persistence reference</a>
-gives <code>HKCU\Software\Classes\CLSID\{...}\InprocServer32</code> as the usual per-user COM location; that path was not
-re-checked against a source for this page. Let Autoruns and EDR module-load telemetry find them: an unsigned DLL
+gives <code>HKCU\Software\Classes\CLSID\{...}\InprocServer32</code> as the usual per-user COM location. Microsoft documents
+the layout: under <code>CLSID\{CLSID}\InprocServer32</code>, the <code>(Default)</code> value holds the path to the in-process server
+and <code>ThreadingModel</code> sits beside it (<a href="https://learn.microsoft.com/windows/win32/com/inprocserver32" target="_blank" rel="noopener noreferrer">Microsoft</a>; the page shows the machine-wide tree). So the value to
+read is <code>(Default)</code>, and the question is whether that path is a DLL the user could write. Let Autoruns and EDR module-load telemetry find them: an unsigned DLL
 in a user-writable folder beside a signed program is the pattern. <code>tasklist /m &lt;dll&gt;</code> shows which processes have
 a DLL loaded (<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tasklist" target="_blank" rel="noopener noreferrer">tasklist</a>).</p>
 <h3 id="47-bits-jobs--t1197">4.7 BITS jobs — T1197</h3>
@@ -790,8 +798,19 @@ reg query HKCU\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist
 </code></pre>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Microsoft's page gives the path without naming the hive, so check both. Also check the browser's
 extensions page and its policy page for each profile, note the extension ID, and search the fleet for the same
-ID. Remove it through the browser or the policy that installed it, not by deleting profile folders. Chrome's
-registry location is not on the page I could read, so it stays in the <a href="#11-upgrade-queue">upgrade queue</a>.</p>
+ID. Remove it through the browser or the policy that installed it, not by deleting profile folders.</p>
+<p>For Chrome, Google's admin help describes the same control through Group Policy and the <code>ExtensionSettings</code>
+policy, whose <code>force_installed</code> mode installs an extension with no prompt and stops the user disabling or
+removing it. It says <code>chrome://policy</code> shows what is applied, and that force-installing an extension from
+outside the Chrome Web Store on Windows needs a machine joined to Active Directory (<a href="https://support.google.com/chrome/a/answer/7532015" target="_blank" rel="noopener noreferrer">Google</a>).
+That page gives no registry path. <strong>[secondary]</strong> A Chromium forum thread shows the policy landing at
+<code>SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist</code> as numbered values (<a href="https://groups.google.com/a/chromium.org/g/chromium-discuss/c/X4y7t6avSeQ" target="_blank" rel="noopener noreferrer">forum</a>):</p>
+<pre><code class="language-bat">reg query HKLM\SOFTWARE\Policies\Google\Chrome /s
+reg query HKCU\SOFTWARE\Policies\Google\Chrome /s
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> On a home or small-office machine with no management, any value under either policy key is worth
+explaining. Open <code>chrome://policy</code> (or <code>edge://policy</code>) in the user's profile to see what the browser itself
+believes is enforced.</p>
 <h3 id="410-security-tools-switched-off-or-told-to-look-away--t1685">4.10 Security tools switched off or told to look away — T1685</h3>
 <p>ATT&amp;CK's <em>Disable or Modify Tools</em> covers stopping security services, killing their processes, and changing
 their configuration and registry keys (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">T1685</a>). Microsoft calls every antivirus exclusion a gap in
@@ -817,6 +836,142 @@ Windows installation.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Run it once before you change anything and once after. The difference between the two files is
 your proof of removal. Autoruns is not on the host by default; follow your team's rule for bringing tools onto
 a customer machine.</p>
+<h3 id="412-outlook-rules-and-forms-and-other-office-start-up-points--t1137">4.12 Outlook rules and forms, and other Office start-up points — T1137</h3>
+<p>This is where email and endpoint persistence meet. Microsoft describes two ways an attacker who has a user's
+mailbox password can use Outlook to get code onto that user's computer again and again
+(<a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Microsoft</a>):</p>
+<ul>
+<li><strong>A rule whose action starts an application.</strong> The attacker creates it in the mailbox, then sends an email
+  that matches its conditions. The rule launches a program, typically from a remote server.</li>
+<li><strong>A custom form.</strong> The attacker adds a form template to the mailbox; a trigger email loads it and its code runs.</li>
+</ul>
+<p>Both live in the mailbox and sync down to every Outlook client. Reinstalling Outlook or handing the user a new
+computer does not remove them.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Look for</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A rule action that starts an application, or that names an <code>.exe</code>, <code>.zip</code> or URL</td>
+<td><code>Get-InboxRule</code> output; the rule's description in Outlook</td>
+</tr>
+<tr>
+<td>Processes whose parent is <code>outlook.exe</code></td>
+<td>EDR process tree (<a href="#63-working-backwards-from-an-alert">section 6.3</a>)</td>
+</tr>
+<tr>
+<td>A form named <code>IPM.Note.&lt;custom name&gt;</code> in the Personal Forms Library or Inbox</td>
+<td>Outlook's Developer tab, "Design a form", Look In: Inbox; then View Code</td>
+</tr>
+<tr>
+<td><code>EnableUnsafeClientMailRules</code> set to <code>1</code></td>
+<td><code>HKCU\Software\Microsoft\Office\16.0\Outlook\Security</code> (<code>15.0</code> for Outlook 2013)</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-powershell">Get-InboxRule -Mailbox user@customer.example
+Get-InboxRule -Mailbox user@customer.example -Identity &quot;Rule name&quot; | Format-List
+Disable-InboxRule -Mailbox user@customer.example -Identity &quot;Rule name&quot;
+Remove-InboxRule -Mailbox user@customer.example -Identity &quot;Rule name&quot;
+</code></pre>
+<pre><code class="language-bat">reg query &quot;HKU\S-1-5-21-1111111111-2222222222-3333333333-1104\Software\Microsoft\Office\16.0\Outlook\Security&quot; /v EnableUnsafeClientMailRules
+</code></pre>
+<p>These are Exchange PowerShell cmdlets run against the mailbox, not commands for the endpoint shell. Microsoft's
+order for clean-up: find every device where the user runs Outlook and clean them all, delete the rule or form,
+rebuild a device if other malware is possible, update Outlook, and only then reset the password and turn on MFA.
+The user stays out of email until that is done (<a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<ul>
+<li>Microsoft says current, patched Outlook blocks both techniques by default (Outlook 2016 from 16.0.4534.1001,
+  Outlook 2013 from 15.0.4937.1000). With the registry value absent on a patched client, the machine is not
+  exposed; a value of <code>1</code> switches the protection off.</li>
+<li>Its tenant-wide script, <code>Get-AllTenantRulesAndForms.ps1</code>, sits in an archived repository and needs lines
+  removed before it will run. In its output, an <code>ActionType</code> of <code>ID_ACTION_CUSTOM</code> or <code>IsPotentiallyMalicious</code>
+  of <code>TRUE</code> marks a rule to inspect.</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> <code>Disable-InboxRule</code> first keeps the rule as evidence while you investigate. Rules that forward
+  or hide mail are a different problem with the same cmdlets: see the
+  <a href="../email/#94-containment-microsoft-365">email reference, section 9.4</a>.</li>
+</ul>
+<p>ATT&amp;CK groups these under <em>Office Application Startup</em> with six sub-techniques: Office Template Macros
+(T1137.001), Office Test (T1137.002), Outlook Forms (T1137.003), Outlook Home Page (T1137.004), Outlook Rules
+(T1137.005) and Add-ins (T1137.006) (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE</a>). Only rules and forms are covered here; the others are in
+the <a href="#11-upgrade-queue">upgrade queue</a>.</p>
+<h3 id="413-which-log-proves-it-was-created-and-that-it-is-gone">4.13 Which log proves it was created, and that it is gone</h3>
+<p>EDR telemetry usually answers this first (<a href="#64-crowdstrike-falcon-lineage-and-registry-in-event-search">6.4</a>,
+<a href="#65-sentinelone-storyline-threat-page-and-deep-visibility">6.5</a>). Windows' own logs are the fallback, and the
+record you attach when you verify a removal (<a href="#7-verify-then-write-it-down">section 7</a>).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Created or changed</th>
+<th>Removed</th>
+<th>Only if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scheduled task</td>
+<td>Security <strong>4698</strong> created, <strong>4702</strong> updated, <strong>4700</strong> enabled</td>
+<td>Security <strong>4699</strong> deleted, <strong>4701</strong> disabled</td>
+<td><em>Audit Other Object Access Events</em> is on (<a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4699" target="_blank" rel="noopener noreferrer">4699</a>; <a href="https://techcommunity.microsoft.com/blog/windows-itpro-blog/new-security-capabilities-in-event-tracing-for-windows/3949941" target="_blank" rel="noopener noreferrer">event list</a>)</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Security <strong>4697</strong> installed</td>
+<td>No removal event in the pages read; confirm with <code>sc query</code></td>
+<td><em>Audit Security System Extension</em> is on; Windows 10 and Server 2016 or later (<a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697" target="_blank" rel="noopener noreferrer">4697</a>)</td>
+</tr>
+<tr>
+<td>Registry value (Run keys, Winlogon, IFEO)</td>
+<td>Security <strong>4657</strong>, operation "new value created" or "modified"</td>
+<td>Security <strong>4657</strong>, operation "value deleted"</td>
+<td><em>Audit Registry</em> is on <strong>and</strong> the key's audit list has "Set Value" (<a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4657" target="_blank" rel="noopener noreferrer">4657</a>)</td>
+</tr>
+<tr>
+<td>Registry, with Sysmon</td>
+<td>Sysmon <strong>12</strong> (key or value created), <strong>13</strong> (value set), <strong>14</strong> (renamed)</td>
+<td>Sysmon <strong>12</strong> (deleted)</td>
+<td>Sysmon is installed and configured to log them (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener noreferrer">Sysmon</a>)</td>
+</tr>
+<tr>
+<td>WMI subscription</td>
+<td>Sysmon <strong>19</strong> (filter), <strong>20</strong> (consumer), <strong>21</strong> (binding)</td>
+<td></td>
+<td>Sysmon (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener noreferrer">Sysmon</a>)</td>
+</tr>
+<tr>
+<td>File in a Startup folder</td>
+<td>Sysmon <strong>11</strong> (file created)</td>
+<td>Sysmon <strong>23</strong> or <strong>26</strong> (file deleted)</td>
+<td>Sysmon (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener noreferrer">Sysmon</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the records carry:</p>
+<ul>
+<li><strong>4698 and 4699</strong> hold the task name and the task's full XML, so the deleted task's command survives in the
+  log. From Windows 10 1903 they add the client and parent process IDs and whether the request came over RPC.
+  Microsoft's advice is to watch tasks sitting in the library root (<code>\TaskName</code>), where hand-made and malicious
+  tasks tend to be (<a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4699" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
+<li><strong>4697</strong> holds the service name, the file name with its arguments as first installed, the start type and the
+  account. Changes made afterwards are not logged. Microsoft flags a file outside <code>%windir%</code> and Program Files,
+  and an account that is not one of the three built-in service accounts (<a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
+<li><strong>4657</strong> holds the key, the value name, the old and new data, and the process that made the change. It is
+  written for values, not keys, and stays silent unless auditing was set on that key beforehand
+  (<a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4657" target="_blank" rel="noopener noreferrer">Microsoft</a>). On most customer machines it was not.</li>
+<li><strong>Sysmon</strong> writes key names in short form (<code>HKLM</code>, <code>HKU</code>, <code>HKCR</code>). Its event 15 records the
+  <code>Zone.Identifier</code> stream on a download, and event 25 flags process hollowing. Network connections (3) and
+  image loads (7) are off by default (<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener noreferrer">Sysmon</a>, v15.31).</li>
+<li><strong>[secondary]</strong> System log <strong>7045</strong> also records a new service and is on by default, according to a
+  <a href="https://www.decryptiondigest.com/blog/windows-event-id-7045-4697-4698-4657-persistence-cheat-sheet" target="_blank" rel="noopener noreferrer">third-party cheat sheet</a>; no Microsoft page for it was read.</li>
+</ul>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> In CrowdStrike Real Time Response the <code>eventlog</code> command views and exports these
+(<a href="#61-crowdstrike-falcon-real-time-response">6.1</a>). When a log that should have the record is empty, check
+whether the audit setting was on before concluding nothing happened (<a href="#35-ran-or-only-present">3.5</a>).</p>
 <hr />
 </section>
 <section class="sec" data-sec="5-clean-up-by-infection-type"><h2 id="5-clean-up-by-infection-type">5. Clean-up by infection type</h2>
@@ -1190,6 +1345,67 @@ team's labels in week one.</p>
 <p>Before a sentence goes into the note, the same post's closing checklist is worth borrowing
 (<a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury</a>, secondary): name the question, check that this record captures that kind of event, know
 what its timestamp means, state the innocent reading, and say what would prove you wrong.</p>
+<h3 id="67-microsoft-defender-for-endpoint-live-response">6.7 Microsoft Defender for Endpoint live response</h3>
+<p>For customers on Microsoft's EDR. From Microsoft's <a href="https://learn.microsoft.com/en-us/defender-endpoint/live-response" target="_blank" rel="noopener noreferrer">live response page</a> (last updated July 2026):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Command</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is running, and what it is talking to</td>
+<td><code>processes</code>, <code>connections</code></td>
+<td>Basic</td>
+</tr>
+<tr>
+<td>Every known persistence entry</td>
+<td><code>persistence</code>, then <code>scheduledtasks</code>, <code>services</code>, <code>startupfolders</code>, <code>registry</code></td>
+<td>Basic</td>
+</tr>
+<tr>
+<td>Inspect or collect a file</td>
+<td><code>fileinfo</code>, <code>findfile</code>, <code>getfile</code></td>
+<td>Basic</td>
+</tr>
+<tr>
+<td>Remove something</td>
+<td><code>remediate</code></td>
+<td>Advanced</td>
+</tr>
+<tr>
+<td>Put it back</td>
+<td><code>undo</code></td>
+<td>Advanced</td>
+</tr>
+<tr>
+<td>Run your own PowerShell</td>
+<td><code>putfile</code>, then <code>run</code> (the script must be in the library first)</td>
+<td>Advanced</td>
+</tr>
+<tr>
+<td>Get a verdict on a file</td>
+<td><code>analyze</code></td>
+<td>Advanced</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>remediate</code> acts by type: it deletes a file, stops a process or service and deletes its image file, deletes a
+  registry entry, removes a scheduled task, or deletes a Startup folder item.</li>
+<li>Basic and advanced commands are granted separately through custom roles, and live response has to be switched
+  on in the tenant's advanced features.</li>
+<li>A device can be in one session at a time. A session drops after 30 minutes idle. Most commands stop at 10
+  minutes; <code>getfile</code>, <code>findfile</code> and <code>run</code> get 30.</li>
+<li>Ctrl+C cancels in the portal only. A <code>remediate</code> already sent may carry on at the device.</li>
+<li>The Command log tab keeps each command with its status and output. Copy from it into the ticket.</li>
+</ul>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The mapping to this page: <code>processes</code> and <code>connections</code> for <a href="#3-look-first-what-is-running">section 3</a>,
+<code>persistence</code> for the sweep in <a href="#411-one-sweep-autoruns">4.11</a>, <code>getfile</code> before <code>remediate</code> so the evidence is
+kept, and <code>undo</code> when a removal turns out to be wrong.</p>
 <hr />
 </section>
 <section class="sec" data-sec="7-verify-then-write-it-down"><h2 id="7-verify-then-write-it-down">7. Verify, then write it down</h2>
@@ -1480,6 +1696,16 @@ redirect to a general listing on another site and could not be checked, so they 
 <td>4.9, 5.5</td>
 </tr>
 <tr>
+<td>T1137.003</td>
+<td>Outlook Forms</td>
+<td>4.12</td>
+</tr>
+<tr>
+<td>T1137.005</td>
+<td>Outlook Rules</td>
+<td>4.12</td>
+</tr>
+<tr>
 <td>T1685</td>
 <td>Disable or Modify Tools</td>
 <td>4.10</td>
@@ -1530,21 +1756,19 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <li>Run every command on a Windows 11 and a Windows Server test machine and record real output beside each one.</li>
 <li>Confirm on a test machine: <code>Get-MpPreference</code> exclusion property names; whether querying <code>__EventConsumer</code>
    returns every consumer type; loading <code>NTUSER.DAT</code> with <code>reg load</code>.</li>
-<li>Add the Chrome policy registry location and the browsers' profile paths for extensions, from the vendors' pages.</li>
-<li>Add the per-user COM value names to look for (for example the in-process server entry) from a primary source.</li>
+<li>Confirm Chrome's policy registry path from a Google page (a forum thread is the only source so far) and add the browsers' profile paths for extensions.</li>
 <li>In the consoles: run the event-search patterns in 6.4 and 6.5 and correct field names; confirm Real Time
    Response argument forms and permission tiers, what Remediate and Rollback cover, and each team label for verdicts.</li>
-<li>Add Microsoft Defender for Endpoint live response.</li>
+<li>Read Microsoft's live response command examples and add argument forms to 6.7.</li>
 <li>Add macOS and Linux equivalents (LaunchAgents, cron, systemd), matching the persistence reference.</li>
-<li>Add event-log confirmation for each removal (which event shows the task or service was deleted).</li>
+<li>Find a Microsoft source for System event 7045 and for a service-deletion record; add the Task Scheduler operational log events.</li>
 <li>Read the ClickFix variant sources in full (FileFix, WebDAV, finger) and expand 5.1; bring the ClickFix
    trainer up to ATT&amp;CK v20.2.</li>
 <li>Add a practice lab: synthetic host snapshots (process list, autoruns export, registry output) to work cold,
    in the style of the <a href="../email/practice.html">email investigation lab</a>.</li>
-<li>Add Office persistence (templates, add-ins, Outlook rules and forms; ATT&amp;CK T1137) and web shells (T1505.003).</li>
+<li>Add the remaining Office start-up points (templates, Office Test, Home Page, add-ins; T1137.001, .002, .004, .006) and web shells (T1505.003).</li>
 <li>Bring the persistence reference up to ATT&amp;CK v20.2 and link its rows to the commands here.</li>
-<li>Check section 3.5 against a primary source (the SANS Windows Forensic Analysis poster, Microsoft's incident
-   response guide) and add SRUM, LNK files and Jump Lists if the role turns out to need them.</li>
+<li>Find a primary source for BAM and DAM, and for the Shimcache registry path, in section 3.5.</li>
 </ol>
 <hr />
 </section>
@@ -1562,6 +1786,14 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature" target="_blank" rel="noopener noreferrer">Get-AuthenticodeSignature</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" target="_blank" rel="noopener noreferrer">Get-NetTCPConnection</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/get-bitstransfer" target="_blank" rel="noopener noreferrer">Get-BitsTransfer</a>,
 <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/remove-bitstransfer" target="_blank" rel="noopener noreferrer">Remove-BitsTransfer</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/get-localgroupmember" target="_blank" rel="noopener noreferrer">Get-LocalGroupMember</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/disable-localuser" target="_blank" rel="noopener noreferrer">Disable-LocalUser</a>,
 <a href="https://learn.microsoft.com/en-us/powershell/module/defender/get-mppreference" target="_blank" rel="noopener noreferrer">Get-MpPreference</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference" target="_blank" rel="noopener noreferrer">Remove-MpPreference</a>.</p>
+<p><strong>Added 1 January 2027 (second pass):</strong> Microsoft Incident Response, <a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/IR-Guidebook-Final.pdf" target="_blank" rel="noopener noreferrer">Guidance for Incident Responders</a>
+(PDF, undated; section 3.5); Microsoft Learn: <a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Outlook rules and custom forms injection</a> (last
+updated July 2026), <a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4699" target="_blank" rel="noopener noreferrer">event 4699</a>, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697" target="_blank" rel="noopener noreferrer">event 4697</a> (archived page, 2021), <a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4657" target="_blank" rel="noopener noreferrer">event 4657</a>,
+<a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon" target="_blank" rel="noopener noreferrer">Sysmon</a> (v15.31, December 2026), <a href="https://learn.microsoft.com/en-us/defender-endpoint/live-response" target="_blank" rel="noopener noreferrer">live response</a>, <a href="https://learn.microsoft.com/windows/win32/com/inprocserver32" target="_blank" rel="noopener noreferrer">InprocServer32</a>; a
+Microsoft Tech Community post listing <a href="https://techcommunity.microsoft.com/blog/windows-itpro-blog/new-security-capabilities-in-event-tracing-for-windows/3949941" target="_blank" rel="noopener noreferrer">events 4698 to 4702</a> (search-result extract only, as was the
+Learn page for 4698); <a href="https://support.google.com/chrome/a/answer/7532015" target="_blank" rel="noopener noreferrer">Google Chrome Enterprise help</a>; a <a href="https://groups.google.com/a/chromium.org/g/chromium-discuss/c/X4y7t6avSeQ" target="_blank" rel="noopener noreferrer">Chromium forum thread</a>
+and a <a href="https://www.decryptiondigest.com/blog/windows-event-id-7045-4697-4698-4657-persistence-cheat-sheet" target="_blank" rel="noopener noreferrer">third-party event cheat sheet</a> (both secondary, search-result extracts only). Each was read as
+a tool summary.</p>
 <p><strong>Microsoft Learn, other:</strong> <a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-process" target="_blank" rel="noopener noreferrer">Win32_Process</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service" target="_blank" rel="noopener noreferrer">Win32_Service</a>,
 <a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/install/hklm-system-currentcontrolset-services-registry-tree" target="_blank" rel="noopener noreferrer">Services registry tree</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/receiving-events-at-all-times" target="_blank" rel="noopener noreferrer">Receiving events at all times</a>,
 <a href="https://learn.microsoft.com/en-us/windows/win32/wmisdk/commandlineeventconsumer" target="_blank" rel="noopener noreferrer">CommandLineEventConsumer</a>, <a href="https://learn.microsoft.com/en-us/defender-endpoint/configure-extension-file-exclusions-microsoft-defender-antivirus" target="_blank" rel="noopener noreferrer">Defender Antivirus exclusions</a>,
@@ -1596,8 +1828,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1813Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T18:13:26Z";
+const BUILD_ID="HUNT-20270101-1823Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:23:05Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

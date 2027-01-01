@@ -11,7 +11,7 @@
    RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1813Z · ATT&amp;CK v20.2 · 2027-01-01T18:13:26Z
+   BUILD HUNT-20270101-1823Z · ATT&amp;CK v20.2 · 2027-01-01T18:23:05Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -547,14 +547,25 @@ not from who it says.</p>
 (<a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989</a>). What changes for an analyst:</p>
 <ul>
 <li>The organisational domain is found with a DNS tree walk where RFC 7489 used a public suffix list (§4.10).</li>
-<li>The tag list is <code>adkim</code>, <code>aspf</code>, <code>fo</code>, <code>np</code>, <code>p</code>, <code>psd</code>, <code>rua</code>, <code>ruf</code>, <code>sp</code>, <code>t</code>, <code>v</code> (§4.7). The older <code>pct</code> tag
-  is gone (Appendix A.6); the review pass also found <code>rf</code> and <code>ri</code> removed.</li>
+<li>The tag list is <code>adkim</code>, <code>aspf</code>, <code>fo</code>, <code>np</code>, <code>p</code>, <code>psd</code>, <code>rua</code>, <code>ruf</code>, <code>sp</code>, <code>t</code>, <code>v</code> (§4.7). The older <code>pct</code>,
+  <code>rf</code> and <code>ri</code> tags are gone (Appendix C.5.2); <code>t</code> replaces <code>pct</code> as the testing flag (Appendix A.6).</li>
+<li>The tree walk is capped at eight DNS queries (§4.10).</li>
 <li><code>t=y</code> marks a record as testing and asks receivers to apply the policy one level lower (§4.7).</li>
 <li><code>np</code> sets the policy for non-existent subdomains and <code>psd</code> marks a public suffix domain (§4.7).</li>
 <li>Reporting moved to companion documents, RFC 9990 and RFC 9991.</li>
 <li>You will see records and tooling written to either version. Microsoft's headers still show <code>pct.quarantine</code> and
   <code>pct.reject</code> as actions (<a href="https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
 </ul>
+<p><strong><code>p=reject</code> is a request, not an instruction to the receiver.</strong> RFC 9989 says a receiver must not reject a
+message only because the sender published <code>p=reject</code>; it weighs the policy with whatever else it knows, and with
+nothing else to go on it treats the failure as <code>p=quarantine</code> (§7.4, §8). Section 5.4 words the same point more
+softly ("should not"), which is why earlier reads of the standard disagreed. A receiver may accept failing mail
+even under <code>reject</code>, and should stamp an <code>Authentication-Results</code> header on it (§5.4). On the sending side, a
+domain at <code>p=reject</code> must not rely on SPF alone for a DMARC pass (§8), and domains whose users post to mailing
+lists are advised against <code>p=reject</code> because forwarding breaks alignment (§7.4).</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> What this means at the desk: a message that failed DMARC against a <code>p=reject</code> domain and still
+reached quarantine or the inbox is not, by that fact alone, a filter failure. Read the <code>Authentication-Results</code>
+line and the platform's own verdict to see why it was kept.</p>
 <p><strong>What DMARC does not cover.</strong> It does not address visually similar ("cousin") domains or abuse of the display
 name, it does not authenticate the local part of an address or the content, and it does not tell a receiver that a
 mail stream is "good" (<a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489 §2.4, §4.2, §6.7</a>; <a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989 §2.2, §2.4</a>).</p>
@@ -617,7 +628,7 @@ results after it.</p>
 <tr>
 <td><code>dkim=pass</code></td>
 <td>The <code>d=</code> domain signed the header fields listed in <code>h=</code> and the body (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §2.5, §3.5</a>)</td>
-<td>That <code>d=</code> is the From domain (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §3.11</a>), or that the signer sent this copy to this recipient. The review pass notes RFC 6376 §8.6 covers replay of signed messages</td>
+<td>That <code>d=</code> is the From domain (<a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376 §3.11</a>), or that the signer sent this copy to this recipient. The review pass notes RFC 6376 §8.6 covers replay of signed messages; see the note below the table</td>
 </tr>
 <tr>
 <td><code>dmarc=pass</code></td>
@@ -636,6 +647,17 @@ results after it.</p>
 </tr>
 </tbody>
 </table></div>
+<p><strong>DKIM replay.</strong> An attacker obtains one message that a reputable domain really signed, then resends it
+unchanged from their own servers to new recipients. The signature still verifies, so DKIM passes and DMARC
+passes through it, and a <code>p=reject</code> policy never comes into play (<a href="https://aws.amazon.com/blogs/security/beyond-dkim-key-rotation-understanding-email-replay-attacks/" target="_blank" rel="noopener noreferrer">AWS Security Blog</a>, November
+2026). An IETF problem statement notes that receivers find it hard to tell a replay from ordinary forwarding
+(<a href="https://datatracker.ietf.org/doc/draft-chuang-dkim-replay-problem/02/" target="_blank" rel="noopener noreferrer">draft-chuang-dkim-replay-problem</a>, an expired draft; search-result extract only). AWS's test
+for confirming one is to match a message the domain sent against a copy that reached people it was never
+addressed to.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> From the receiving side, suspect it when <code>dkim=pass</code> names a large, trusted <code>d=</code> domain, SPF
+fails or passes for an unrelated envelope domain, the <code>To:</code> header is not your user, and the <code>Received</code> chain
+starts somewhere that brand does not send from. Treat the content on its merits; the pass proves only that the
+brand once signed those bytes.</p>
 <p><strong>Spoofing your own domain from inside Microsoft 365.</strong> MITRE notes that adversaries abuse Microsoft 365's Direct
 Send feature to spoof internal users without authenticating (<a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer">MITRE T1684.002</a>). In headers this pairs
 with the <code>compauth</code> reason codes <code>010</code> and <code>601</code> in <a href="#4-microsoft-365-header-fields">section 4</a>. Microsoft's
@@ -2197,6 +2219,11 @@ customer before running it.</p>
 <td>Not revoked by a password reset (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
 <td>—</td>
 </tr>
+<tr>
+<td>Outlook rules that start a program, and custom forms</td>
+<td>Both live in the mailbox and sync to every Outlook client, so a rebuilt computer gets them back. A trigger email runs the attacker's code on the user's machine. Current patched Outlook blocks both by default (<a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Microsoft</a>). Commands and checks: <a href="../remediation/#412-outlook-rules-and-forms-and-other-office-start-up-points--t1137">remediation reference, section 4.12</a></td>
+<td>T1137.005, T1137.003</td>
+</tr>
 </tbody>
 </table></div>
 <h3 id="96-what-did-they-read">9.6 What did they read?</h3>
@@ -2230,6 +2257,23 @@ Microsoft's example search:</p>
 </code></pre>
 <p>An attacker who synchronises a mailbox and then works offline leaves no further server-side records
 (<a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<p>Two limits on what this log can prove:</p>
+<ul>
+<li><strong>Throttling.</strong> When a mailbox produces more than 1,000 <code>MailItemsAccessed</code> records in under 24 hours,
+  Exchange Online stops writing them for the next 24 hours. Only bind records are throttled, and other mailbox
+  audit actions carry on. Microsoft says under 1% of mailboxes are affected, and that where <code>IsThrottled</code> is
+  <code>True</code> you should assume all mail was exposed for that day (<a href="https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts" target="_blank" rel="noopener noreferrer">Microsoft Learn training</a>).</li>
+</ul>
+<p><code>Search-UnifiedAuditLog -StartDate &lt;date&gt; -EndDate &lt;date&gt; -UserIds &lt;user&gt; -Operations MailItemsAccessed -ResultSize 1000 | Where {$_.AuditData -like '*"IsThrottled","Value":"True"*'} | FL</code></p>
+<ul>
+<li><strong>De-duplication.</strong> Repeat bind records for the same message are suppressed for an hour unless the IP, client
+  string, folder, logon type or session differs, so a count of records is not a count of reads
+  (<a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts" target="_blank" rel="noopener noreferrer">Microsoft</a>).</li>
+</ul>
+<p>The throttling rule comes from a Microsoft Learn training unit dated 2023. The current Purview article, read on
+1 January 2027, no longer states it, and the two differ on licensing: the article places the action in Audit
+(Standard) for E3 and E5, the training unit in Audit (Premium) for E5. Check the customer's licence before
+promising this evidence.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Report exposure as fact: which folders were synced, which messages were bound, from which IP and
 session, in which window, and what the logs cannot show. Whether that amounts to a notifiable breach is for the
 customer and their counsel.</p>
@@ -2959,6 +3003,11 @@ were not researched for this page.</p>
 <td>Persistence</td>
 </tr>
 <tr>
+<td>T1137.003</td>
+<td>Office Application Startup: Outlook Forms</td>
+<td>Persistence</td>
+</tr>
+<tr>
 <td>T1564.008</td>
 <td>Email Hiding Rules</td>
 <td>Stealth</td>
@@ -3107,7 +3156,7 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 <hr />
 </section>
 <section class="sec" data-sec="15-upgrade-queue"><h2 id="15-upgrade-queue">15. Upgrade queue</h2>
-<p>What would make this page better, in rough priority order. Nothing below is done yet.</p>
+<p>What would make this page better, in rough priority order. Nothing below is done yet. Closed on 1 January 2027: the RFC 9989 <code>p=reject</code> question, the <code>MailItemsAccessed</code> throttling rule and DKIM replay.</p>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -3126,11 +3175,6 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 <td>2</td>
 <td>Read Sublime's full Message Data Model schema and replace the usage-derived field table</td>
 <td>Removes the largest "not read" caveat</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Read RFC 9989 Appendix C and §5.4, §7.4 and §8, and settle what it requires of receivers on <code>p=reject</code></td>
-<td>Two reads of the standard disagreed on the keyword, so the page says nothing about it yet</td>
 </tr>
 <tr>
 <td>4</td>
@@ -3159,12 +3203,12 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>10</td>
-<td>Verify and add: the <code>MailItemsAccessed</code> throttling rule, the FBI's recovery time window, Google's investigation tool and delegation checks, Power Automate and connector persistence</td>
+<td>Verify and add: the FBI's recovery time window, Google's investigation tool and delegation checks, Power Automate and connector persistence</td>
 <td>Reviewers could not confirm these from a primary source</td>
 </tr>
 <tr>
 <td>11</td>
-<td>Add short notes on URL-rewriting wrappers, punycode domains, MIME multipart tricks, DKIM replay and MTA-STS</td>
+<td>Add short notes on URL-rewriting wrappers, punycode domains, MIME multipart tricks and MTA-STS</td>
 <td>Proposed by the standards review with sources; not yet worked in</td>
 </tr>
 <tr>
@@ -3183,7 +3227,11 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </section>
 <section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
 <p><strong>Section 9.9 (added 1 Jan 2027):</strong> field and event names come from CrowdStrike's public query repository (commit <code>77cfc4e</code>) and SentineLabs' public query repository (commit <code>48537b5</code>, June 2023), searched by script, plus two community posts read as search-result extracts. The queries are untested.</p>
-<p>All fetched and read on 2026-12-30. "Read in part" means the tool returned the first portion of a long document
+<p><strong>Added 1 January 2027 (second pass):</strong> <a href="https://aws.amazon.com/blogs/security/beyond-dkim-key-rotation-understanding-email-replay-attacks/" target="_blank" rel="noopener noreferrer">AWS Security Blog on DKIM replay</a>; the
+<a href="https://datatracker.ietf.org/doc/draft-chuang-dkim-replay-problem/02/" target="_blank" rel="noopener noreferrer">IETF DKIM replay problem statement</a> (search-result extract only); Microsoft Learn training unit on
+<a href="https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts" target="_blank" rel="noopener noreferrer">MailItemsAccessed throttling</a>; Microsoft Learn,
+<a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Outlook rules and custom forms injection</a>. Each was read as a tool summary.</p>
+<p>All others fetched and read on 2026-12-30. "Read in part" means the tool returned the first portion of a long document
 and only the sections cited above were confirmed.</p>
 <p><strong>Standards</strong></p>
 <ul>
@@ -3193,8 +3241,8 @@ and only the sections cited above were confirmed.</p>
 <li><a href="https://www.rfc-editor.org/rfc/rfc6376" target="_blank" rel="noopener noreferrer">RFC 6376</a>, DomainKeys Identified Mail. Read in part: §1, §1.2, §2.5, §3.5, §3.6, §3.11. §8.2 and §8.6
   were not read in the first pass.</li>
 <li><a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noopener noreferrer">RFC 7489</a>, DMARC (obsoleted by RFC 9989). Read: §1 to §7.3, §10.1, §11.1, §11.2, §12.4.</li>
-<li><a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989</a>, DMARC, May 2026. Read in part: §2.2, §2.4, §3.2, §4.4, §4.7, §4.10, §5.3.5. Appendix C,
-  which lists the changes from RFC 7489, was not read.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9989" target="_blank" rel="noopener noreferrer">RFC 9989</a>, DMARC, May 2026. Read in part: §2.2, §2.4, §3.2, §4.4, §4.7, §4.10, §5.3.5; and on
+  1 January 2027, §5.4, §7.2, §7.4, §8 and Appendix C.5.2, as a tool summary of the second half of the document.</li>
 <li><a href="https://www.rfc-editor.org/rfc/rfc8601" target="_blank" rel="noopener noreferrer">RFC 8601</a>, Authentication-Results header field. Read in part: §1, §2.2, §2.5, §2.7, §4, §4.1, §5, §7.1.</li>
 <li><a href="https://www.rfc-editor.org/rfc/rfc8617" target="_blank" rel="noopener noreferrer">RFC 8617</a>, Authenticated Received Chain (Experimental).</li>
 </ul>
@@ -3282,8 +3330,8 @@ named.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1813Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T18:13:26Z";
+const BUILD_ID="HUNT-20270101-1823Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:23:05Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
