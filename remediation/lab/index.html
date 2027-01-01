@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1912Z · 2027-01-01T19:12:02Z
+   BUILD HUNT-20270101-1917Z · 2027-01-01T19:17:05Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -275,6 +275,15 @@ reference that covers each open item. Run it once more after a restart.</p>
 </code></pre>
 <p><code>Reset-Lab.ps1</code> removes everything and doubles as the answer key: read it only after your own attempt. Then
 plant again and time yourself. A second run under 30 minutes is a fair target <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
+<h3 id="single-drills">Single drills</h3>
+<p>There is one planter, not one script per artifact. By default it plants everything at once, because finding
+all of it is the exercise. For a ten-minute drill on one or two mechanisms, name them:</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File C:\Lab\Plant-Lab.ps1 -ListDrills
+powershell -ExecutionPolicy Bypass -File C:\Lab\Plant-Lab.ps1 -IAmOnALabVM -Only wmi
+powershell -ExecutionPolicy Bypass -File C:\Lab\Plant-Lab.ps1 -IAmOnALabVM -Only run-value,task-nested,evidence
+</code></pre>
+<p>The grader marks only what was planted. Run <code>Reset-Lab.ps1</code> between drills. A good sequence: each mechanism
+alone until you can find and remove it without the reference, then the full set against the clock.</p>
 <h3 id="if-something-goes-wrong">If something goes wrong</h3>
 <div class="tw"><table>
 <thead>
@@ -449,7 +458,168 @@ for console work there is no substitute for the real consoles.</p>
 every row above, including the ones the lab does not plant.</p>
 <hr />
 </section>
-<section class="sec" data-sec="7-why-these-defects-the-real-cases-behind-them"><h2 id="7-why-these-defects-the-real-cases-behind-them">7. Why these defects: the real cases behind them</h2>
+<section class="sec" data-sec="7-what-this-lab-is-and-what-it-is-not"><h2 id="7-what-this-lab-is-and-what-it-is-not">7. What this lab is, and what it is not</h2>
+<p><strong>It is location and recognition practice.</strong> You learn where each mechanism lives, what a planted entry looks
+like beside the legitimate ones, which command shows it, what to export, and the order to remove things in.</p>
+<p><strong>It is not a compromise chain.</strong> Be clear about that with yourself and in an interview:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>A real intrusion has</th>
+<th>In this lab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A process tree: browser or Explorer, then a script host, then the payload</td>
+<td>Everything is created by your own PowerShell session</td>
+</tr>
+<tr>
+<td>Time order: lure, execution, persistence minutes later, then callbacks</td>
+<td>Everything is written within the same few seconds</td>
+</tr>
+<tr>
+<td>Network traffic to the attacker</td>
+<td>None</td>
+</tr>
+<tr>
+<td>A payload that does something</td>
+<td>A line of text appended to a log</td>
+</tr>
+<tr>
+<td>EDR telemetry and detections</td>
+<td>None, unless your VM has an EDR or Sysmon</td>
+</tr>
+<tr>
+<td>Creation events that name the malware as the creator</td>
+<td>Events 4698 and 4697 that name your session</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two things in it do behave like the real thing: the process that puts its Run value back, and the several
+footholds sharing one payload folder.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> One cheap step towards a chain, untested: in Windows Sandbox, start the planter the way a victim
+would. Press Win+R and paste <code>powershell -ExecutionPolicy Bypass -File C:\Lab\Plant-Lab.ps1 -IAmOnALabVM</code>.
+That gives you a genuine <code>RunMRU</code> entry and <code>explorer.exe</code> as the real parent of the PowerShell that did the
+work. It only helps where the Run box starts programs with administrator rights, which is what the planter needs.</p>
+<p>For full chains, use recorded real activity: this repo's <a href="../../soc-workstation/">SOC Workstation</a> is built on
+OTRF recordings, and section 8 below lists open projects that go further.</p>
+<hr />
+</section>
+<section class="sec" data-sec="8-open-projects-worth-adding"><h2 id="8-open-projects-worth-adding">8. Open projects worth adding</h2>
+<p>Checked on 1 January 2027. None of these was run.</p>
+<h3 id="atomic-red-team-the-mechanisms-this-lab-leaves-out">Atomic Red Team: the mechanisms this lab leaves out</h3>
+<p>Red Canary's <a href="https://github.com/redcanaryco/atomic-red-team" target="_blank" rel="noopener noreferrer">Atomic Red Team</a> is a library of small tests, one folder per ATT&amp;CK technique, each with its
+own clean-up command (MIT licence; tests below read from the repository at commit <code>a0e3f9b</code>, 6 November 2026).
+<a href="https://github.com/redcanaryco/invoke-atomicredteam/wiki" target="_blank" rel="noopener noreferrer">Invoke-AtomicRedTeam</a> is the PowerShell module that runs them. It covers exactly what this lab avoids
+planting, because its tests are maintained and come with a tested undo:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Left out here</th>
+<th>Atomic test</th>
+<th>Needs admin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Winlogon <code>Userinit</code> and <code>Shell</code></td>
+<td><code>T1547.004</code> tests 1, 2, 4, 5; <code>T1547.001</code> tests 14, 15</td>
+<td>Some</td>
+</tr>
+<tr>
+<td><code>BootExecute</code></td>
+<td><code>T1547.001</code> test 17</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>RunOnce</td>
+<td><code>T1547.001</code> tests 2, 3</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>A hidden scheduled task</td>
+<td><code>T1053.005</code> test 8 (hidden attribute) and test 10 ("Ghost Task" through the registry)</td>
+<td>Yes; both download a prerequisite</td>
+</tr>
+<tr>
+<td>A task whose command sits in the registry</td>
+<td><code>T1053.005</code> test 7</td>
+<td>No</td>
+</tr>
+<tr>
+<td>AppInit DLLs</td>
+<td><code>T1546.010</code> test 1</td>
+<td>Yes; downloads a prerequisite</td>
+</tr>
+<tr>
+<td>Netsh helper DLL</td>
+<td><code>T1546.007</code> test 1</td>
+<td>Yes; downloads a prerequisite</td>
+</tr>
+<tr>
+<td>LSA security packages</td>
+<td><code>T1547.005</code> tests 1, 2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>BITS jobs</td>
+<td><code>T1197</code> tests 1 to 4</td>
+<td>No</td>
+</tr>
+<tr>
+<td>A real COM hijack</td>
+<td><code>T1546.015</code> tests 1, 3, 4</td>
+<td>No</td>
+</tr>
+<tr>
+<td>A second WMI consumer type</td>
+<td><code>T1546.003</code> test 2 (script consumer)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>A paste through the Run box</td>
+<td><code>T1204.004</code> test 1 (manual steps)</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-powershell"># On a snapshotted VM with network access, as Administrator. Its own install command:
+IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/master/install-atomicredteam.ps1' -UseBasicParsing)
+Install-AtomicRedTeam -getAtomics -Force
+
+Invoke-AtomicTest T1197 -ShowDetailsBrief          # list the tests
+Invoke-AtomicTest T1197 -TestNumbers 3 -CheckPrereqs
+Invoke-AtomicTest T1197 -TestNumbers 3             # run one
+Invoke-AtomicTest T1197 -TestNumbers 3 -Cleanup    # undo it
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Use a full VM with a snapshot for these, not the offline sandbox: the installer needs the
+network, Defender is likely to flag the test library, and the Winlogon, AppInit, Netsh and LSA tests change
+things that can stop a machine logging on. Read each test with <code>-ShowDetails</code> before running it, run one at a
+time, find it by hand, then run its <code>-Cleanup</code> and check your own removal against it. The install line is from
+the project's wiki; the <code>-ShowDetailsBrief</code> and <code>-TestNumbers</code> spellings are from memory, so confirm them with
+<code>Get-Help Invoke-AtomicTest</code>.</p>
+<h3 id="persistencesniper-check-your-sweep">PersistenceSniper: check your sweep</h3>
+<p><a href="https://github.com/last-byte/PersistenceSniper" target="_blank" rel="noopener noreferrer">PersistenceSniper</a> is a signed PowerShell module that hunts for planted persistence across dozens of
+locations. Its own quick start:</p>
+<pre><code class="language-powershell">Install-Module PersistenceSniper
+Import-Module PersistenceSniper
+Find-AllPersistence
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Run it <strong>after</strong> your manual sweep of the planted lab and compare: what did it find that you
+missed, and what did you find that it did not? Its licence carries a Commons Clause; read it before using the
+module at work.</p>
+<h3 id="evtx-attack-samples-what-each-technique-looks-like-in-the-logs">EVTX-ATTACK-SAMPLES: what each technique looks like in the logs</h3>
+<p><a href="https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES" target="_blank" rel="noopener noreferrer">EVTX-ATTACK-SAMPLES</a> is a collection of recorded Windows event logs, sorted by technique, made for
+DFIR and threat-hunting practice (GPL-3.0). You open the files in Event Viewer on any Windows machine; nothing
+is planted or run. It is the quickest way to see real creation events, with the attacker's process as the
+creator, for the mechanisms in <a href="../#413-which-log-proves-it-was-created-and-that-it-is-gone">section 4.13</a>.</p>
+<h3 id="not-adopted">Not adopted</h3>
+<p><a href="https://github.com/RedTeamOperations/APTSimulator" target="_blank" rel="noopener noreferrer">APTSimulator</a> makes a machine look compromised in one step, but its own page warns that it ships
+tools and executables that can harm the system, so it is not recommended for this lab.</p>
+<hr />
+</section>
+<section class="sec" data-sec="9-why-these-defects-the-real-cases-behind-them"><h2 id="9-why-these-defects-the-real-cases-behind-them">9. Why these defects: the real cases behind them</h2>
 <p>Each planted behaviour copies something published in 2026. Read the write-up, then find its shadow in the lab.</p>
 <div class="tw"><table>
 <thead>
@@ -486,7 +656,7 @@ every row above, including the ones the lab does not plant.</p>
 re-execution, because one left behind lets the intrusion resume.</p>
 <hr />
 </section>
-<section class="sec" data-sec="8-saying-it-in-an-interview"><h2 id="8-saying-it-in-an-interview">8. Saying it in an interview</h2>
+<section class="sec" data-sec="10-saying-it-in-an-interview"><h2 id="10-saying-it-in-an-interview">10. Saying it in an interview</h2>
 <blockquote>
 <p>"I built a lab on a throwaway VM: fifteen practice persistence entries, several modelled on published 2026 ClickFix cases,
 including a process that re-adds its own Run key. I worked it in order, exported each entry before removing
@@ -502,14 +672,14 @@ ___ minutes."</p>
 <a href="https://developer.microsoft.com/downloads/virtual-machines" target="_blank" rel="noopener noreferrer">Windows 11 development environment</a>; TryHackMe, <a href="https://tryhackme.com/resources/blog/free-tryhackme-training-to-learn-cyber-security-in-2026" target="_blank" rel="noopener noreferrer">free training rooms, August 2026</a>;
 <a href="https://cyberdefenders.org/blue-team-labs" target="_blank" rel="noopener noreferrer">CyberDefenders labs</a> (search-result extract only); <a href="https://reliaquest.com/blog/threat-spotlight-clickfix-evolves-with-pysoxy-proxying/" target="_blank" rel="noopener noreferrer">ReliaQuest</a>; <a href="https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion" target="_blank" rel="noopener noreferrer">Microsoft
 TerminalFix</a>; <a href="https://www.huntress.com/blog/clickfix-incident-response" target="_blank" rel="noopener noreferrer">Huntress</a>; <a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan" target="_blank" rel="noopener noreferrer">Microsoft CrashFix</a> (read earlier for the
-reference). Time estimates are mine, not measured.</p></section>
+reference). Time estimates are mine, not measured. Section 8: Atomic Red Team's test lists were read from a clone of its repository; Invoke-AtomicRedTeam, PersistenceSniper, EVTX-ATTACK-SAMPLES and APTSimulator were read as search-result extracts of their own pages.</p></section>
 </main>
 </div>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1912Z";
-const STAMP_UTC="2027-01-01T19:12:02Z";
+const BUILD_ID="HUNT-20270101-1917Z";
+const STAMP_UTC="2027-01-01T19:17:05Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

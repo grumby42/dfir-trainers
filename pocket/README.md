@@ -5,7 +5,7 @@ drawn from the [email](../email/) and [remediation](../remediation/) references.
 
 Open **[index.html](https://grumby42.github.io/dfir-trainers/pocket/)**.
 
-**Build:** `HUNT-20270101-1912Z` · stamped `2027-01-01T19:12:02Z`
+**Build:** `HUNT-20270101-1917Z` · stamped `2027-01-01T19:17:05Z`
 
 | Set | Questions | Practises |
 |---|---|---|

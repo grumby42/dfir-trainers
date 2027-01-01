@@ -26,17 +26,17 @@ function Test-Planted([string]$id) { return ($planted -contains $id) }
 
 # ---- running payload ----
 $procs = @(Get-CimInstance -ClassName Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*LabCo\upd.ps1*' })
-Add-Result 'Process' 'Nothing from the payload folder is still running' ($procs.Count -eq 0) 'Remediation 3.1: list processes with command lines; kill before you delete.'
+if (Test-Planted 'run-value') { Add-Result 'Process' 'Nothing from the payload folder is still running' ($procs.Count -eq 0) 'Remediation 3.1: list processes with command lines; kill before you delete.' }
 
 # ---- persistence ----
 $runPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $runGone = -not (Get-ItemProperty -Path $runPath -Name 'OneDriveSyncHelper' -ErrorAction SilentlyContinue)
-Add-Result 'Persistence' 'Run value removed (and it stayed removed)' $runGone 'Remediation 4.1. If it keeps coming back, something running is rewriting it.'
+if (Test-Planted 'run-value') { Add-Result 'Persistence' 'Run value removed (and it stayed removed)' $runGone 'Remediation 4.1. If it keeps coming back, something running is rewriting it.' }
 
 Add-Result 'Persistence' 'Payload folder removed' (-not (Test-Path 'C:\ProgramData\LabCo')) 'Remediation 1, step 6: the trigger and the payload are stored apart.'
 
 $startupFile = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup\AdobeUpdater.cmd'
-Add-Result 'Persistence' 'Startup folder item removed' (-not (Test-Path $startupFile)) 'Remediation 4.1: the Startup folders.'
+if (Test-Planted 'startup-file') { Add-Result 'Persistence' 'Startup folder item removed' (-not (Test-Path $startupFile)) 'Remediation 4.1: the Startup folders.' }
 
 if (Test-Planted 'task-root') {
     $t = Get-ScheduledTask -TaskName 'WinUpdateCheck' -TaskPath '\' -ErrorAction SilentlyContinue
@@ -59,10 +59,10 @@ if (Test-Planted 'wmi') {
 }
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\labtarget.exe'
 $ifeoGone = (-not (Test-Path $ifeo)) -or (-not (Get-ItemProperty -Path $ifeo -Name 'Debugger' -ErrorAction SilentlyContinue))
-Add-Result 'Persistence' 'Image File Execution Options debugger removed' $ifeoGone 'Remediation 4.5: one-line registry checks.'
+if (Test-Planted 'ifeo') { Add-Result 'Persistence' 'Image File Execution Options debugger removed' $ifeoGone 'Remediation 4.5: one-line registry checks.' }
 
 $logonGone = -not (Get-ItemProperty -Path 'HKCU:\Environment' -Name 'UserInitMprLogonScript' -ErrorAction SilentlyContinue)
-Add-Result 'Persistence' 'Logon script value removed' $logonGone 'Remediation 4.5.'
+if (Test-Planted 'logon-script') { Add-Result 'Persistence' 'Logon script value removed' $logonGone 'Remediation 4.5.' }
 
 if (Test-Planted 'hklm-run') {
     $g = -not (Get-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'WindowsDefenderUpdate' -ErrorAction SilentlyContinue)
@@ -108,7 +108,8 @@ if ($key.typedName) {
 }
 $irFiles = @()
 if (Test-Path 'C:\IR') { $irFiles = @(Get-ChildItem -Path 'C:\IR' -File -Recurse -ErrorAction SilentlyContinue) }
-Add-Result 'Evidence' 'At least eight files of collected evidence in C:\IR' ($irFiles.Count -ge 8) 'Remediation 1, step 5: export each entry before you remove it.'
+$needFiles = [Math]::Min(8, [Math]::Max(1, $planted.Count))
+Add-Result 'Evidence' ("At least {0} file(s) of collected evidence in C:\IR" -f $needFiles) ($irFiles.Count -ge $needFiles) 'Remediation 1, step 5: export each entry before you remove it.'
 
 $missing = @()
 foreach ($p in $key.baseline.PSObject.Properties) {
