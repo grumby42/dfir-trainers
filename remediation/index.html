@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261231-2034Z · ATT&amp;CK v20.2 · 2026-12-31T20:34:51Z
+   BUILD HUNT-20270101-1659Z · ATT&amp;CK v20.2 · 2027-01-01T16:59:33Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -961,6 +961,175 @@ actually have.</p>
 <li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> <em>Remediate</em> covers what the agent tracked as part of that threat. It is not proof that nothing
   else is there. Run the section 4 checks anyway and record that you did.</li>
 </ul>
+<h3 id="63-working-backwards-from-an-alert">6.3 Working backwards from an alert</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The method is the same in either console. Write each answer down as you go.</p>
+<ol>
+<li><strong>Start at the process the alert names.</strong> Image path, full command line, user, start time, hash, signer.</li>
+<li><strong>Go up.</strong> Parent, then grandparent, until you reach something that a person or Windows starts as a matter
+   of course: <code>explorer.exe</code>, a browser, a mail client, <code>services.exe</code>, the Task Scheduler's service host. The
+   first ancestor that had no business starting its child is your pivot point.</li>
+<li><strong>Go sideways.</strong> What else did that pivot process start? What did the flagged process itself do: network
+   connections, DNS lookups, files written, registry values written?</li>
+<li><strong>Go back before the root.</strong> What was the user doing in the minutes before: a message opened, a link
+   clicked, a file downloaded, a command pasted? This is where the endpoint investigation meets the mailbox;
+   check Sublime for a message to that user shortly before the process started
+   (<a href="../email/#9-after-the-click-scope-and-account-takeover">email reference, section 9</a>).</li>
+<li><strong>Go forward.</strong> Did anything in the tree write persistence (<a href="#4-persistence-find-it-read-it-remove-it">section 4</a>)
+   or touch credentials?</li>
+</ol>
+<p>Where lineage misleads:</p>
+<ul>
+<li><strong>Process IDs get reused.</strong> Microsoft warns a parent ID can belong to a process that has exited
+  (<a href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-process" target="_blank" rel="noopener noreferrer">Win32_Process</a>). Falcon sidesteps this with its own process identifier, <code>TargetProcessId</code>,
+  kept separate from the operating system's PID in <code>RawProcessId</code> (<a href="https://github.com/CrowdStrike/logscale-community-content/wiki/LogScale-Query-Primer" target="_blank" rel="noopener noreferrer">CrowdStrike query primer</a>;
+  <a href="https://topgeartraining.gitbook.io/focus2learn/crowdstrike/hunting-falcon" target="_blank" rel="noopener noreferrer">community write-up</a>). Join on the EDR's identifier, never on the OS PID.</li>
+<li><strong>The tree stops at a service or task.</strong> A payload started by a scheduled task or a service has Windows as
+  its parent. The story continues in whatever <em>created</em> the task or service: look for that event instead.</li>
+<li><strong>Injected code has an innocent tree.</strong> A hollowed <code>msbuild.exe</code> has a clean file and may have a plausible
+  parent (<a href="#34-what-tends-to-be-wrong">section 3.4</a>). Judge it by what it does.</li>
+</ul>
+<h3 id="64-crowdstrike-falcon-lineage-and-registry-in-event-search">6.4 CrowdStrike Falcon: lineage and registry in event search</h3>
+<p>All field and event names below appear in CrowdStrike's own public query repository or documentation. <strong>The
+queries were composed for this page and have not been run</strong>; treat them as patterns and check field names in
+your console.</p>
+<ul>
+<li><strong>In a detection</strong>, the full view includes a process tree you can click through
+  (<a href="https://api.brainscape.com/flashcards/falcon-17006160/packs/22391133" target="_blank" rel="noopener noreferrer">study notes, secondary</a>), and CrowdStrike describes a pivot from a lead into Advanced Event
+  Search that shows command lines and ancestor processes (<a href="https://www.crowdstrike.com/en-us/blog/ai-threat-detection-with-automated-leads/" target="_blank" rel="noopener noreferrer">CrowdStrike</a>).</li>
+<li><strong>Process starts are <code>ProcessRollup2</code> events.</strong> In the current query language, tag fields take a <code>#</code>:
+  <code>#event_simpleName=ProcessRollup2</code> (<a href="https://library.humio.com/integrations/integrations-crowdstrike-fltr-tutorial-crowdstrike-fltr-tutorial.html" target="_blank" rel="noopener noreferrer">LogScale docs</a>). Older posts use Splunk syntax with <code>_decimal</code>
+  suffixes on field names; drop the suffix in the current language (<a href="https://github.com/CrowdStrike/logscale-community-content/wiki/LogScale-Query-Primer" target="_blank" rel="noopener noreferrer">CrowdStrike query primer</a>).</li>
+<li><strong>One event already carries two generations.</strong> <code>ParentBaseFileName</code> and <code>GrandParentBaseFileName</code> sit on the
+  process event; CrowdStrike's examples print them as a chain (<a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>).</li>
+</ul>
+<pre><code class="language-text">#event_simpleName=ProcessRollup2 ComputerName=&quot;WS-FIN-07&quot; TargetProcessId=123456789
+| table([@timestamp, ImageFileName, CommandLine, ParentProcessId, ParentBaseFileName, GrandParentBaseFileName, UserName])
+</code></pre>
+<ul>
+<li><strong>To climb further,</strong> take the <code>ParentProcessId</code> value from that result and search it as the
+  <code>TargetProcessId</code> of the next event up. CrowdStrike's own joins match the two fields this way, keyed with the
+  sensor ID <code>aid</code> (<a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>).</li>
+<li><strong>To see what a process did,</strong> other event types (for example <code>DnsRequest</code> and <code>NetworkConnectIP4</code>) carry the
+  acting process in <code>ContextProcessId</code>, which matches that process's <code>TargetProcessId</code>
+  (<a href="https://nyc1.lr.ggtyler.dev/r/crowdstrike/comments/16soii4/20230920_cool_query_friday_live_from_falcon" target="_blank" rel="noopener noreferrer">CrowdStrike, Cool Query Friday</a>).</li>
+<li><strong>Registry changes</strong> are <code>AsepValueUpdate</code> and <code>RegGenericValueUpdate</code> events, with the key in
+  <code>RegObjectName</code>, the value name in <code>RegValueName</code>, and <code>RegOperationType</code> 1 for added or modified and 2 for
+  deleted (<a href="https://nyc1.lr.ggtyler.dev/r/crowdstrike/duplicates/u49jxq" target="_blank" rel="noopener noreferrer">CrowdStrike, Cool Query Friday</a>). Keys are written in kernel form:
+  <code>\REGISTRY\MACHINE\...</code> for <code>HKLM</code> and <code>\REGISTRY\USER\&lt;SID&gt;\...</code> for a user's hive
+  (<a href="https://learn.microsoft.com/azure/sentinel/normalization-schema-registry-event" target="_blank" rel="noopener noreferrer">Microsoft</a> gives the same mapping).</li>
+</ul>
+<pre><code class="language-text">#event_simpleName=/^(AsepValueUpdate|RegGenericValueUpdate)$/ ComputerName=&quot;WS-FIN-07&quot;
+| RegObjectName=/\\CurrentVersion\\Run/i
+| table([@timestamp, RegObjectName, RegValueName, RegStringValue, RegOperationType, ContextProcessId])
+</code></pre>
+<ul>
+<li><strong>Scheduled tasks</strong> are <code>ScheduledTaskRegistered</code> events with <code>TaskName</code>, <code>TaskExecCommand</code> and
+  <code>TaskExecArguments</code> (<a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>). CrowdStrike's hidden-task hunt looks for a delete of the
+  <code>SD</code> value under <code>...\Schedule\TaskCache\Tree\</code> (<a href="https://nyc1.lr.ggtyler.dev/r/crowdstrike/duplicates/u49jxq" target="_blank" rel="noopener noreferrer">Cool Query Friday</a>; see <a href="#42-scheduled-tasks--t1053005">4.2</a>).</li>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> No sensor records every registry write. An empty search means "no event", not "no change".
+  Confirm on the host with the Real Time Response <code>reg query</code> (<a href="#61-crowdstrike-falcon-real-time-response">6.1</a>).
+  Whether registry events carry <code>ContextProcessId</code> is assumed from the other event types; check it.</li>
+</ul>
+<h3 id="65-sentinelone-storyline-threat-page-and-deep-visibility">6.5 SentinelOne: Storyline, threat page and Deep Visibility</h3>
+<ul>
+<li><strong>On a threat,</strong> the page has Overview, Explore and Timeline tabs. A status bar shows the threat status, the
+  AI confidence level (suspicious or malicious), the analyst verdict and the incident status; Explore shows the
+  activity as a process tree or a table (<a href="https://www.sentinelone.com/blog/feature-spotlight-introducing-the-new-threat-center/" target="_blank" rel="noopener noreferrer">SentinelOne</a>). The tree lets you expand children and
+  search for a process within the storyline (<a href="https://www.sonicwall.com/support/knowledge-base/analyze-threats-detected-by-capture-client-using-the-attack-storyline/210224134814707" target="_blank" rel="noopener noreferrer">SonicWall, which resells the agent</a>).</li>
+<li><strong>In a query, mind source and target.</strong> In SentineLabs' own queries a "Process Creation" event has the
+  <em>creating</em> process as the source and the <em>new</em> process as the target: <code>SrcProcName</code> is <code>rundll32.exe</code>,
+  <code>TgtProcName</code> is <code>cmd.exe</code> (<a href="https://www.github.com/SentineLabs/S1QL-Queries" target="_blank" rel="noopener noreferrer">SentineLabs</a>). So the source's parent (<code>SrcProcParentName</code>) is the
+  <strong>grandparent</strong> of the process that was created.</li>
+<li><strong>Two spellings of the same fields</strong> appear in that repository: the older <code>EventType</code>, <code>SrcProcName</code>,
+  <code>SrcProcCmdLine</code>, <code>TgtProcName</code>, <code>SrcProcParentName</code>, <code>RegistryKeyPath</code>, and the newer dotted <code>event.type</code>,
+  <code>src.process.name</code>, <code>src.process.cmdline</code>, <code>tgt.process.name</code>, <code>src.process.parent.name</code>, <code>registry.keyPath</code>
+  (<a href="https://www.github.com/SentineLabs/S1QL-Queries" target="_blank" rel="noopener noreferrer">SentineLabs</a>; repository last updated June 2023). Use whichever your console's field list shows.</li>
+</ul>
+<pre><code class="language-text">event.type = &quot;Process Creation&quot; AND tgt.process.name in:anycase (&quot;powershell.exe&quot;) AND src.process.name in:anycase (&quot;explorer.exe&quot;)
+</code></pre>
+<ul>
+<li><strong>Registry and task events exist as types:</strong> Registry Key Create, Registry Value Create, Registry Value
+  Modified, Registry Value Delete, Scheduled Task Register, Scheduled Task Update and others
+  (<a href="https://docs.sekoia.io/integration/categories/endpoint/sentinelone_cloudfunnel2.0/" target="_blank" rel="noopener noreferrer">Sekoia's list of SentinelOne event types</a>). A community PowerQuery example filters on
+  <code>event.type</code> and <code>registry.keyPath</code> and returns <code>src.process.storyline.id</code>, <code>src.process.cmdline</code> and
+  <code>src.process.image.path</code>; its key paths begin <code>MACHINE\SOFTWARE</code>, not <code>HKLM</code> (<a href="https://axebps-redlib.hf.space/r/SentinelOneXDR/comments/1hlvx5e/sentinel_one_queries" target="_blank" rel="noopener noreferrer">community post</a>).</li>
+</ul>
+<pre><code class="language-text">| filter( event.type in:matchcase( &quot;Registry Value Create&quot;, &quot;Registry Value Modified&quot; ) AND registry.keyPath contains:anycase( &quot;CurrentVersion\\Run&quot; ) )
+| columns event.time, event.type, src.process.storyline.id, src.process.user, src.process.cmdline, src.process.image.path, registry.keyPath, registry.value
+</code></pre>
+<ul>
+<li><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> The storyline ID is the pivot: once you have it from one event, search on it to pull every
+  event the agent tied to the same chain. Both queries above are patterns built from the cited examples and
+  <strong>have not been run</strong>.</li>
+</ul>
+<h3 id="66-calling-it-true-positive-false-positive-benign-and-what-was-missed">6.6 Calling it: true positive, false positive, benign, and what was missed</h3>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Four outcomes, and each leads to a different action. Teams word these differently; learn your
+team's labels in week one.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Meaning</th>
+<th>What you do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>True positive</td>
+<td>The alert fired and the activity is malicious</td>
+<td>Respond (<a href="#1-the-answer-in-one-minute">section 1</a>)</td>
+</tr>
+<tr>
+<td>Benign true positive</td>
+<td>The alert fired correctly on what it describes, but the activity is authorised: an admin's script, a deployment tool, a penetration test</td>
+<td>Confirm with the owner, record who confirmed, consider a narrow exclusion. Elastic's rule guidance uses this term and treats exceptions as optional (<a href="https://www.elastic.co/guide/en/security/8.17/unusual-parent-child-relationship.html" target="_blank" rel="noopener noreferrer">Elastic</a>)</td>
+</tr>
+<tr>
+<td>False positive</td>
+<td>The alert fired, but what it claims did not happen: the rule matched something else</td>
+<td>Close, and report the rule for tuning</td>
+</tr>
+<tr>
+<td>False negative</td>
+<td>Malicious activity that raised no alert</td>
+<td>You never see these in the queue. You find them while scoping a true positive, or by hunting</td>
+</tr>
+</tbody>
+</table></div>
+<p>Seven questions that separate the first three:</p>
+<ol>
+<li><strong>Did the thing the alert describes actually happen?</strong> Read the raw event, not the alert title.</li>
+<li><strong>Where does the lineage end?</strong> At something the user or Windows normally starts, or at an origin nobody
+   can explain?</li>
+<li><strong>Is the file what it claims to be?</strong> Path, signer, hash (<a href="#33-is-this-file-what-it-says-it-is">section 3.3</a>).
+   A system tool running from a user's profile under another name is not what it claims.</li>
+<li><strong>Does the command line do something the business asked for?</strong> Find the person, ticket or change record
+   that explains it. "Looks like IT" is not confirmation.</li>
+<li><strong>What happened next?</strong> Outbound connection, persistence written, credentials touched. Authorised tools
+   seldom do all three in a row.</li>
+<li><strong>How common is it?</strong> The same hash and command on hundreds of hosts for months reads differently from one
+   host, first seen today. Prevalence is evidence, not proof: a wide compromise is also common.</li>
+<li><strong>What would change my mind?</strong> Write it in the note. If you cannot answer questions 2 and 4, the verdict is
+   "suspicious, escalated", not "false positive".</li>
+</ol>
+<p>Two cautions:</p>
+<ul>
+<li><strong>A false-positive verdict is a closure decision.</strong> SentinelOne stores the analyst verdict on the threat
+  (for example <code>false_positive</code> in its API output, as shown in <a href="https://www.sumologic.com/help/docs/integrations/saas-cloud/sentinelone/" target="_blank" rel="noopener noreferrer">Sumo Logic's sample</a>) and shows it to
+  the rest of the team (<a href="https://www.sentinelone.com/blog/feature-spotlight-introducing-the-new-threat-center/" target="_blank" rel="noopener noreferrer">SentinelOne</a>). Do not use it to quieten noise.</li>
+<li><strong>Exclusions are permanent blind spots.</strong> Scope them as narrowly as the tool allows, and record who approved
+  them (<a href="#410-security-tools-switched-off-or-told-to-look-away--t1685">section 4.10</a> shows attackers adding their own).</li>
+</ul>
+<p>Finding false negatives is part of closing a true positive:</p>
+<ul>
+<li>After every confirmed case, ask what should have fired earlier and did not. Which step of the chain had no
+  alert?</li>
+<li>Run the fleet search from step 3 of the order of work: the same hash, command-line shape, registry value,
+  task name or remote address on other hosts.</li>
+<li>In Sublime, a delivered message that no rule flagged is the email version of the same gap
+  (<a href="../email/#7-sublimes-open-rules-logic-strengths-and-gaps">email reference, section 7</a>).</li>
+<li>Report the gap. A missed detection written up is worth more to the team than a quietly closed ticket.</li>
+</ul>
 <hr />
 </section>
 <section class="sec" data-sec="7-verify-then-write-it-down"><h2 id="7-verify-then-write-it-down">7. Verify, then write it down</h2>
@@ -1030,6 +1199,17 @@ isolate, preserve, escalate and recommend a rebuild.</p>
 The same queries come back clean, Autoruns before and after shows only my removals, the host has been rebooted
 and re-checked after a wait, there is no contact with the remote address, and it has been watched for a period.
 I write down what I could not check.</p>
+<p><strong>"Here is an alert on a PowerShell process. Work backwards."</strong>
+I note the process, its command line, user and start time, then climb: parent, grandparent, until I reach
+something a user or Windows normally starts. The first ancestor that should not have started its child is my
+pivot. From there I look sideways at what else it started, forward for persistence and network activity, and
+back into the minutes before for the email, download or paste that began it. I join on the EDR's own process
+identifier, not the OS PID, because PIDs are reused.</p>
+<p><strong>"How do you tell a true positive from a false positive?"</strong>
+First, did what the alert describes actually happen. If not, it is a false positive and the rule needs tuning.
+If it did, is it authorised: that is a benign true positive, and I want a named person or a change record, not
+a guess. Otherwise it is a true positive. And a false negative is what no alert caught, which I look for when I
+scope: same hash, same command shape, same registry value across the fleet.</p>
 <p><strong>"The EDR already says 'remediated'. Are you done?"</strong>
 No. That covers what the agent tied to that detection. I still enumerate persistence, check the user's
 credentials and sessions, and search the fleet.</p>
@@ -1292,8 +1472,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
    returns every consumer type; loading <code>NTUSER.DAT</code> with <code>reg load</code>.</li>
 <li>Add the Chrome policy registry location and the browsers' profile paths for extensions, from the vendors' pages.</li>
 <li>Add the per-user COM value names to look for (for example the in-process server entry) from a primary source.</li>
-<li>Read CrowdStrike's and SentinelOne's customer documentation from inside the console: exact RTR argument forms,
-   permission tiers, what Remediate and Rollback cover.</li>
+<li>In the consoles: run the event-search patterns in 6.4 and 6.5 and correct field names; confirm Real Time
+   Response argument forms and permission tiers, what Remediate and Rollback cover, and each team label for verdicts.</li>
 <li>Add Microsoft Defender for Endpoint live response.</li>
 <li>Add macOS and Linux equivalents (LaunchAgents, cron, systemd), matching the persistence reference.</li>
 <li>Add event-log confirmation for each removal (which event shows the task or service was deleted).</li>
@@ -1341,6 +1521,7 @@ only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noope
 <a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>.</p>
 <p><strong>Videos and labs (section 9):</strong> host pages or search-result extracts read; the videos themselves were not watched.</p>
 <p><strong>Added 31 Dec:</strong> <a href="https://www.microsoft.com/en-us/security/blog/2022/04/12/tarrask-malware-uses-scheduled-tasks-for-defense-evasion/" target="_blank" rel="noopener noreferrer">Microsoft, Tarrask</a> (12 Apr 2022), <a href="https://learn.microsoft.com/en-us/windows/win32/sysinfo/hkey-classes-root-key" target="_blank" rel="noopener noreferrer">HKEY_CLASSES_ROOT key</a>, <a href="https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/extensioninstallforcelist" target="_blank" rel="noopener noreferrer">Edge ExtensionInstallForcelist</a>.</p>
+<p><strong>EDR investigation (6.3 to 6.6):</strong> CrowdStrike's public query repository and wiki (cloned and searched by script, commit <code>77cfc4e</code>, 2 Nov 2026), SentineLabs' public query repository (commit <code>48537b5</code>, 20 Jun 2023), and search-result extracts of the other pages cited there. Queries in those sections are untested.</p>
 <p><strong>Not read or not available:</strong> Microsoft's <code>sc qc</code> page (did not load); CrowdStrike and SentinelOne customer
 documentation (login required); the full text of NIST SP 800-61r3.</p>
 <p><strong>This repo:</strong> <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md" target="_blank" rel="noopener noreferrer">PERSISTENCE.md</a> for event IDs, the lab findings and the response order.</p></section>
@@ -1349,8 +1530,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261231-2034Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-31T20:34:51Z";
+const BUILD_ID="HUNT-20270101-1659Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T16:59:33Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

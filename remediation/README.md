@@ -6,7 +6,7 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
 
 **[Remediation card](card.html)** — the order of work, the persistence checklist with one find and one remove command each, and the ClickFix evidence table; prints on two sides of one sheet.
 
-**Build:** `HUNT-20261231-2034Z` · stamped `2026-12-31T20:34:51Z`
+**Build:** `HUNT-20270101-1659Z` · stamped `2027-01-01T16:59:33Z`
 
 ## What it covers
 
@@ -18,7 +18,7 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
    exclusions, and an Autoruns sweep
 5. Clean-up by infection type: paste-and-run, infostealer, remote-access tool, unauthorised remote-management
    software, browser extension, fileless persistence, hands-on-keyboard and ransomware
-6. CrowdStrike Real Time Response and SentinelOne, as far as their public pages describe them
+6. CrowdStrike and SentinelOne: remote shells, working backwards from an alert through process lineage, finding registry changes in event search, and telling true positives, benign true positives, false positives and false negatives apart
 7. Verification and a remediation note template
 8. Interview drills with model answers
 9. Videos and labs that show the attacker and defender sides
