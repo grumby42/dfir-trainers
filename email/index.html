@@ -11,7 +11,7 @@
    RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20261231-2034Z · ATT&amp;CK v20.2 · 2026-12-31T20:34:51Z
+   BUILD HUNT-20270101-1708Z · ATT&amp;CK v20.2 · 2027-01-01T17:08:13Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -1945,7 +1945,8 @@ how it is detected. <span class="bdg prac" title="Working practice or analyst in
 <li><strong>Authentication.</strong> If a user reached a credential page or entered a code, move to the identity logs.</li>
 <li><strong>Endpoint.</strong> If a file was opened or a command pasted, hand off to the endpoint side with: user and host, the
    time in UTC, file name and SHA-256, the URL and final URL, and the pasted command exactly as the lure showed
-   it. The command text is evidence; capture it, do not retype it.</li>
+   it. The command text is evidence; capture it, do not retype it. The searches to run yourself are in
+   <a href="#99-working-forward-from-the-message-into-the-other-platforms">9.9</a>.</li>
 </ol>
 <h3 id="92-signs-an-account-has-been-taken-over">9.2 Signs an account has been taken over</h3>
 <p><strong>Mailbox</strong> (<a href="https://learn.microsoft.com/en-us/defender-office-365/responding-to-a-compromised-email-account" target="_blank" rel="noopener noreferrer">Microsoft</a>)</p>
@@ -2259,6 +2260,110 @@ instruction exactly as received: the original message with headers, any attachme
 details. Do not discuss the fraud over a mailbox that may be compromised.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Throughout section 9: what you do yourself and what you recommend to the customer depends on the
 agreed playbook for that customer. Record each action with its time and who approved it.</p>
+<h3 id="99-working-forward-from-the-message-into-the-other-platforms">9.9 Working forward: from the message into the other platforms</h3>
+<p>An email alert is one point on a timeline. The job is to find what happened on either side of it, in every
+platform that could have seen it. The queries here are patterns built from the vendors' public examples and
+<strong>have not been run</strong>; check field names in your console.</p>
+<p><strong>What you carry out of Sublime:</strong> the recipient (and so their host), delivery time and click time in UTC
+(<a href="#56-who-clicked">5.6</a>), every link's domain and final domain, and each attachment's name and SHA-256.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Look</th>
+<th>Where</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Before</strong> the alert</td>
+<td>Sublime</td>
+<td>Did the same sender, link domain or attachment reach anyone earlier, perhaps before the rule existed or in a group that has closed? (<a href="#91-scope-the-message">9.1</a>, <a href="#66-query-fragments">6.6</a>)</td>
+</tr>
+<tr>
+<td>Before</td>
+<td>Identity logs</td>
+<td>Was the account already behaving oddly? If the sender is internal or a partner, this message may be the <em>result</em> of a compromise, not the start (<a href="#92-signs-an-account-has-been-taken-over">9.2</a>)</td>
+</tr>
+<tr>
+<td>Before</td>
+<td>Endpoint</td>
+<td>Had the host already contacted that domain before the message arrived? If so, the email is not the origin</td>
+</tr>
+<tr>
+<td><strong>After</strong> the alert</td>
+<td>Identity logs</td>
+<td>Sign-ins, MFA changes, inbox rules, consent grants from the click time onward (<a href="#92-signs-an-account-has-been-taken-over">9.2</a> to <a href="#95-persistence-beyond-inbox-rules">9.5</a>)</td>
+</tr>
+<tr>
+<td>After</td>
+<td>Endpoint</td>
+<td>Did the host resolve the domain, write a file, start a process?</td>
+</tr>
+<tr>
+<td>After</td>
+<td>Sublime</td>
+<td>Replies to the sender, and new outbound mail from the recipient that looks like the lure (the account now being used to send)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Endpoint pivots, in order.</strong> Each one that returns a result sends you to the
+<a href="../remediation/#63-working-backwards-from-an-alert">remediation reference</a>.</p>
+<ol>
+<li><strong>Did the host look up the link's domain?</strong></li>
+</ol>
+<pre><code class="language-text">CrowdStrike:
+#event_simpleName=DnsRequest ComputerName=&quot;WS-FIN-07&quot; DomainName=/login\.example\.net$/i
+| table([@timestamp, DomainName, ContextProcessId])
+
+SentinelOne:
+event.dns.request contains:anycase &quot;login.example.net&quot;
+</code></pre>
+<p><code>ContextProcessId</code> on the Falcon event identifies the process that made the request; match it to a
+   <code>ProcessRollup2</code> event's <code>TargetProcessId</code> to see which program it was (<a href="https://nyc1.lr.ggtyler.dev/r/crowdstrike/comments/16soii4/20230920_cool_query_friday_live_from_falcon" target="_blank" rel="noopener noreferrer">CrowdStrike</a>;
+   <a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>). SentineLabs' queries use <code>event.dns.request</code> and, for web requests,
+   <code>url.address</code> (<a href="https://www.github.com/SentineLabs/S1QL-Queries" target="_blank" rel="noopener noreferrer">SentineLabs</a>).</p>
+<ol start="2">
+<li>
+<p><strong>Was a file written?</strong> Falcon has file-write events by type, among them <code>PeFileWritten</code>, <code>ZipFileWritten</code>,
+   <code>IsoExtensionFileWritten</code> and <code>MSDocxFileWritten</code>, with the path in <code>TargetFileName</code>
+   (<a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>). A SentinelOne community example filters file events on <code>tgt.file.path</code>
+   (<a href="https://axebps-redlib.hf.space/r/SentinelOneXDR/comments/1hlvx5e/sentinel_one_queries" target="_blank" rel="noopener noreferrer">community post</a>).</p>
+</li>
+<li>
+<p><strong>Did something from the internet run?</strong> CrowdStrike's own example finds processes whose file carries the
+   Mark of the Web: <code>ZoneIdentifier</code> 3 means the Internet zone (<a href="https://github.com/CrowdStrike/logscale-community-content" target="_blank" rel="noopener noreferrer">CrowdStrike repo</a>).</p>
+</li>
+</ol>
+<pre><code class="language-text">#event_simpleName=ProcessRollup2 event_platform=Win ComputerName=&quot;WS-FIN-07&quot; ZoneIdentifier=3
+| table([@timestamp, ImageFileName, CommandLine, ParentBaseFileName, SHA256HashData])
+</code></pre>
+<p>Also search the attachment's hash directly in <code>SHA256HashData</code>.</p>
+<ol start="4">
+<li><strong>What did the mail client or browser start after the click?</strong></li>
+</ol>
+<pre><code class="language-text">CrowdStrike:
+#event_simpleName=ProcessRollup2 ComputerName=&quot;WS-FIN-07&quot; ParentBaseFileName=/^(outlook|chrome|msedge)\.exe$/i
+| table([@timestamp, ParentBaseFileName, ImageFileName, CommandLine])
+
+SentinelOne:
+event.type = &quot;Process Creation&quot; AND src.process.name in:anycase (&quot;outlook.exe&quot;, &quot;chrome.exe&quot;, &quot;msedge.exe&quot;)
+</code></pre>
+<ol start="5">
+<li><strong>Was a command pasted?</strong> A script host started by <code>explorer.exe</code> shortly after the click, then the
+   registry evidence in the <a href="../remediation/#51-paste-and-run-clickfix-and-a-loader">remediation reference, section 5.1</a>.</li>
+</ol>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></p>
+<ul>
+<li><strong>Set the window deliberately.</strong> Start at the earliest delivery of any similar message, not at the alert
+  time, and look a day earlier for the "before" questions. Clicks can come days after delivery.</li>
+<li><strong>No endpoint event does not mean no click.</strong> The user may have opened the message on a phone or a personal
+  computer with no sensor. Then the identity logs are the only record, and the user's own account matters more.</li>
+<li><strong>One shortcut:</strong> if the Sublime connector for Falcon Next-Gen SIEM is set up, the message's URLs and hashes
+  are already searchable beside endpoint events (<a href="#58-sublime-data-in-crowdstrike">5.8</a>).</li>
+<li><strong>Write the timeline, not the tools.</strong> The note reads: delivered, opened, clicked, resolved, downloaded,
+  ran, signed in. Say which steps you confirmed and which you could not see.</li>
+</ul>
 <hr />
 </section>
 <section class="sec" data-sec="10-safe-handling-and-lookups"><h2 id="10-safe-handling-and-lookups">10. Safe handling and lookups</h2>
@@ -3034,8 +3139,8 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>5</td>
-<td>Add CrowdStrike and SentinelOne pivots for "file opened" and "command pasted"</td>
-<td>The endpoint hand-off is described, not shown</td>
+<td>Run the endpoint pivot patterns in 9.9 in both consoles and correct the field names</td>
+<td>They were built from the vendors' public examples, not run</td>
 </tr>
 <tr>
 <td>7</td>
@@ -3077,6 +3182,7 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 <hr />
 </section>
 <section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
+<p><strong>Section 9.9 (added 1 Jan 2027):</strong> field and event names come from CrowdStrike's public query repository (commit <code>77cfc4e</code>) and SentineLabs' public query repository (commit <code>48537b5</code>, June 2023), searched by script, plus two community posts read as search-result extracts. The queries are untested.</p>
 <p>All fetched and read on 2026-12-30. "Read in part" means the tool returned the first portion of a long document
 and only the sections cited above were confirmed.</p>
 <p><strong>Standards</strong></p>
@@ -3176,8 +3282,8 @@ named.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20261231-2034Z · ATT&CK v20.2";
-const STAMP_UTC="2026-12-31T20:34:51Z";
+const BUILD_ID="HUNT-20270101-1708Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T17:08:13Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
