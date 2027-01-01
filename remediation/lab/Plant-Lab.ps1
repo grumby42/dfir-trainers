@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$LabBuild = 'HUNT-20270101-1851Z'
+$LabBuild = 'HUNT-20270101-1901Z'
 $Root     = 'C:\ProgramData\LabCo'
 $Marker   = 'C:\LabMarker'
 $KeyDir   = 'C:\LabAnswerKey'

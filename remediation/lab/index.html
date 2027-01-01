@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1851Z · 2027-01-01T18:51:51Z
+   BUILD HUNT-20270101-1901Z · 2027-01-01T19:01:51Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -171,14 +171,46 @@ in the browser with no setup, some of them premium (<a href="https://cyberdefend
 <p>On the machine that will hold the files, in PowerShell:</p>
 <pre><code class="language-powershell">New-Item -ItemType Directory -Path C:\Lab -Force | Out-Null
 $base = 'https://raw.githubusercontent.com/grumby42/dfir-trainers/main/remediation/lab'
-foreach ($f in 'Plant-Lab.ps1','Check-Lab.ps1','Reset-Lab.ps1','RemediationLab.wsb') {
+foreach ($f in 'Preflight-Lab.ps1','Plant-Lab.ps1','Check-Lab.ps1','Reset-Lab.ps1','RemediationLab.wsb') {
     Invoke-WebRequest -Uri &quot;$base/$f&quot; -OutFile &quot;C:\Lab\$f&quot;
 }
 </code></pre>
 <p>Read <code>Plant-Lab.ps1</code> before you run it. It is about 250 lines and commented, and reading it is itself practice
 at judging what a script does. Optional: download <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">Autoruns</a> into <code>C:\Lab</code> as well, because the
 sandbox below has no network.</p>
-<h3 id="22-route-a-windows-sandbox">2.2 Route A: Windows Sandbox</h3>
+<h3 id="22-preflight-test-before-you-plant">2.2 Preflight: test before you plant</h3>
+<p>None of the other scripts tests itself. <code>Preflight-Lab.ps1</code> does, and it changes nothing: it only reads, and
+writes one report file to your temp folder.</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File C:\Lab\Preflight-Lab.ps1
+powershell -ExecutionPolicy Bypass -File C:\Lab\Preflight-Lab.ps1 -ReferenceCommands
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. This machine</td>
+<td>Windows and PowerShell versions, whether you are an administrator, domain-joined, on a VM, whether Defender and the WMI namespace are reachable, which tools are missing, and whether the planter would agree to run</td>
+</tr>
+<tr>
+<td>2. Syntax check</td>
+<td>Runs <strong>this machine's own PowerShell parser</strong> over the planter, grader and reset scripts and lists any syntax error by line. This is the real check that could not be done when the scripts were written</td>
+</tr>
+<tr>
+<td>3. Reference commands (optional)</td>
+<td>Runs 59 read-only commands from the <a href="../">remediation reference</a>, section by section, and marks each OK, ABSENT-OK (not found, where that is normal) or needing a look, with the first lines of its output</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run it with no switch before planting. Run it with <code>-ReferenceCommands</code> when you have two minutes: that one
+report turns most of the reference's look-up commands from "read" into "run". Part 3 is safe on any Windows
+machine, but its report shows process names, user names and network addresses, so read it before you send it.
+The preflight itself has had the same grammar check as the others and no run on Windows.</p>
+<h3 id="23-route-a-windows-sandbox">2.3 Route A: Windows Sandbox</h3>
 <pre><code class="language-powershell"># Once, as Administrator, on your own Windows; restart if asked
 Enable-WindowsOptionalFeature -FeatureName &quot;Containers-DisposableClientVM&quot; -All -Online
 </code></pre>
@@ -196,7 +228,7 @@ choose the administrator terminal or PowerShell entry, then run the same two lin
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Two things to expect in the sandbox: Defender may be missing, in which case that one item is
 skipped with a warning; and to test the entry that fires after a boot, restart from inside the sandbox (Start,
 Power, Restart), not by closing the window.</p>
-<h3 id="23-route-b-your-own-vm">2.3 Route B: your own VM</h3>
+<h3 id="24-route-b-your-own-vm">2.4 Route B: your own VM</h3>
 <p>Snapshot the VM. Copy the <code>C:\Lab</code> folder in. Open PowerShell as Administrator:</p>
 <pre><code class="language-powershell">Set-Location C:\Lab
 powershell -ExecutionPolicy Bypass -File .\Plant-Lab.ps1 -IAmOnALabVM
@@ -285,7 +317,7 @@ plant again and time yourself. A second run under 30 minutes is a fair target <s
 </tr>
 </tbody>
 </table></div>
-<p><strong>Please send back</strong> the output of <code>Plant-Lab.ps1</code>, <code>Check-Lab.ps1</code> and your command log. That is what turns the
+<p><strong>Please send back</strong> the preflight report, the output of <code>Plant-Lab.ps1</code> and <code>Check-Lab.ps1</code>, and your command log. That is what turns the
 reference's commands from "read" into "run", and it fixes whatever this first version gets wrong.</p>
 <hr />
 </section>
@@ -393,8 +425,8 @@ reference). Time estimates are mine, not measured.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1851Z";
-const STAMP_UTC="2027-01-01T18:51:51Z";
+const BUILD_ID="HUNT-20270101-1901Z";
+const STAMP_UTC="2027-01-01T19:01:51Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

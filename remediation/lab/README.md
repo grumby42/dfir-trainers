@@ -3,10 +3,11 @@
 One command turns a throwaway Windows VM or Windows Sandbox into a graded clean-up exercise.
 Open **[index.html](https://grumby42.github.io/dfir-trainers/remediation/lab/)** for the quick-start guide.
 
-**Build:** `HUNT-20270101-1851Z` · stamped `2027-01-01T18:51:51Z`
+**Build:** `HUNT-20270101-1901Z` · stamped `2027-01-01T19:01:51Z`
 
 | File | What it does |
 |---|---|
+| `Preflight-Lab.ps1` | Read-only. Checks the machine, syntax-checks the other scripts with the local PowerShell parser, and with `-ReferenceCommands` tests the reference's read-only commands |
 | `Plant-Lab.ps1` | Plants up to ten harmless practice footholds and the evidence that goes with them. Refuses to run off a lab VM |
 | `Check-Lab.ps1` | Read-only grader. `-ShowHints` points each open item to a section of the remediation reference |
 | `Reset-Lab.ps1` | Removes everything; doubles as the answer key |

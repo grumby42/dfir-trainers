@@ -52,6 +52,8 @@ Beyond the analyst trainers, **[`tabletop/`](tabletop/)** runs any case — plus
 
 **[`remediation/`](remediation/)** is a source-cited desk reference for Windows live response, not a trainer: the order of work (contain, reset, scope, list, collect, remove, verify, harden), the cmd and PowerShell commands to find and remove each persistence mechanism with a link to Microsoft's reference page for each, clean-up by infection type (paste-and-run, infostealer, remote-access tool, unauthorised remote-management software, browser extension, fileless, hands-on-keyboard), what CrowdStrike and SentinelOne shells can do, verification, a remediation note template and interview drills. Commands were checked against Microsoft's documentation and ATT&CK v20.2 but were not run on a Windows machine. Its [`lab/`](remediation/lab/) folder holds scripts that plant harmless practice persistence on a throwaway Windows VM and grade the clean-up.
 
+**[`pocket/`](pocket/)** is a phone-sized study page for the two references above: pre-work media and three question sets (where is it, what's next, commands). Not a trainer.
+
 **[`SOURCES.md`](SOURCES.md)** lists the public advisories, write-ups, datasets and frameworks behind the repo, with TLP sharing rules.
 
 ---
