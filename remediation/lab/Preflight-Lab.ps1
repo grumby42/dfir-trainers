@@ -25,7 +25,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$LabBuild = 'HUNT-20270101-1917Z'
+$LabBuild = 'HUNT-20270101-1921Z'
 if (-not $OutFile) {
     $OutFile = Join-Path $env:TEMP ("lab-preflight-{0}.txt" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
 }

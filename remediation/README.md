@@ -6,7 +6,7 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
 
 **[Remediation card](card.html)** — the order of work, the persistence checklist with one find and one remove command each, and the ClickFix evidence table; prints on two sides of one sheet.
 
-**Build:** `HUNT-20270101-1917Z` · stamped `2027-01-01T19:17:05Z`
+**Build:** `HUNT-20270101-1921Z` · stamped `2027-01-01T19:21:01Z`
 
 ## What it covers
 
