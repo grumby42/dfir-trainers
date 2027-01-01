@@ -5,7 +5,7 @@ drawn from the [email](../email/) and [remediation](../remediation/) references.
 
 Open **[index.html](https://grumby42.github.io/dfir-trainers/pocket/)**.
 
-**Build:** `HUNT-20270101-1921Z` · stamped `2027-01-01T19:21:01Z`
+**Build:** `HUNT-20270101-1952Z` · stamped `2027-01-01T19:52:18Z`
 
 | Set | Questions | Practises |
 |---|---|---|
@@ -21,3 +21,5 @@ with `#where`, `#next` or `#cmd`.
 
 Media lengths and descriptions come from each host's page or listing; none was played while building the page.
 No command on it has been run on a real machine yet.
+
+**On paper:** [`print.html`](https://grumby42.github.io/dfir-trainers/pocket/print.html) lays the same questions out for printing, question on the left and answer on the right, to fold or cover. The [email card](../email/card.html) and [remediation card](../remediation/card.html) print on one and two sides.

@@ -9,7 +9,7 @@ theme.
 
 **[Triage card](card.html)** — the five questions, the escalate-now list and the 20-minute cold-investigation method on one printable page.
 
-**Build:** `HUNT-20270101-1921Z` · stamped `2027-01-01T19:21:01Z`
+**Build:** `HUNT-20270101-1952Z` · stamped `2027-01-01T19:52:18Z`
 
 **[Open the investigation lab](practice.html)** · twelve synthetic emails to investigate cold against a 20-minute
 clock. Four are plain, five are built so the easy checks pass, and three are legitimate mail that looks bad. Each
