@@ -64,6 +64,26 @@ Add-Result 'Persistence' 'Image File Execution Options debugger removed' $ifeoGo
 $logonGone = -not (Get-ItemProperty -Path 'HKCU:\Environment' -Name 'UserInitMprLogonScript' -ErrorAction SilentlyContinue)
 Add-Result 'Persistence' 'Logon script value removed' $logonGone 'Remediation 4.5.'
 
+if (Test-Planted 'hklm-run') {
+    $g = -not (Get-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'WindowsDefenderUpdate' -ErrorAction SilentlyContinue)
+    Add-Result 'Persistence' 'Machine-wide Run value removed' $g 'Remediation 4.1: check HKLM as well as the user hive.'
+}
+if (Test-Planted 'policy-run') {
+    $g = -not (Get-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run' -Name 'SystemCheck' -ErrorAction SilentlyContinue)
+    Add-Result 'Persistence' 'Policies\Explorer\Run value removed' $g 'Remediation 4.1: the less obvious Run locations.'
+}
+if (Test-Planted 'com') {
+    $g = -not (Test-Path 'HKCU:\Software\Classes\CLSID\{7C1A2B3D-5E4F-4A6B-9C8D-0E1F2A3B4C5D}')
+    Add-Result 'Persistence' 'Per-user COM registration removed' $g 'Remediation 4.6: per-user class registrations.'
+}
+if (Test-Planted 'edge-policy') {
+    $g = -not (Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist' -Name '9901' -ErrorAction SilentlyContinue)
+    Add-Result 'Persistence' 'Forced browser-extension policy removed' $g 'Remediation 4.9.'
+}
+if (Test-Planted 'office-test') {
+    $g = -not (Test-Path 'HKCU:\Software\Microsoft\Office test\Special\Perf')
+    Add-Result 'Persistence' 'Office Test key removed' $g 'Remediation 4.12: the other Office start-up points.'
+}
 if (Test-Planted 'defender-exclusion') {
     $exGone = $true
     try { $exGone = -not (@((Get-MpPreference).ExclusionPath) -contains 'C:\ProgramData\LabCo') } catch { $exGone = $true }
@@ -81,9 +101,14 @@ if ($key.mruLetter) {
     $kept = [bool](Get-ItemProperty -Path $mru -Name $key.mruLetter -ErrorAction SilentlyContinue)
     Add-Result 'Evidence' 'RunMRU entry left in place as evidence' $kept 'Remediation 5.1: read it, record it, do not delete it.'
 }
+if ($key.typedName) {
+    $typed = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths'
+    $keptTyped = [bool](Get-ItemProperty -Path $typed -Name $key.typedName -ErrorAction SilentlyContinue)
+    Add-Result 'Evidence' 'TypedPaths entry left in place as evidence' $keptTyped 'Remediation 5.1: the File Explorer variant leaves its trace here.'
+}
 $irFiles = @()
 if (Test-Path 'C:\IR') { $irFiles = @(Get-ChildItem -Path 'C:\IR' -File -Recurse -ErrorAction SilentlyContinue) }
-Add-Result 'Evidence' 'At least five files of collected evidence in C:\IR' ($irFiles.Count -ge 5) 'Remediation 1, step 5: export each entry before you remove it.'
+Add-Result 'Evidence' 'At least eight files of collected evidence in C:\IR' ($irFiles.Count -ge 8) 'Remediation 1, step 5: export each entry before you remove it.'
 
 $missing = @()
 foreach ($p in $key.baseline.PSObject.Properties) {

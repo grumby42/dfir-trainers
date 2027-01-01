@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1901Z · 2027-01-01T19:01:51Z
+   BUILD HUNT-20270101-1912Z · 2027-01-01T19:12:02Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -238,7 +238,7 @@ powershell -ExecutionPolicy Bypass -File .\Plant-Lab.ps1 -IAmOnALabVM
 <section class="sec" data-sec="3-what-you-are-walking-into"><h2 id="3-what-you-are-walking-into">3. What you are walking into</h2>
 <p>The planter prints a short scenario and nothing else. Without spoiling it:</p>
 <ul>
-<li><strong>Up to ten footholds</strong> across the mechanisms in <a href="../#4-persistence-find-it-read-it-remove-it">section 4 of the reference</a>,
+<li><strong>Up to fifteen footholds</strong> across the mechanisms in <a href="../#4-persistence-find-it-read-it-remove-it">section 4 of the reference</a>,
   some for the user and some for the whole machine. Several share a campaign; at least one is somewhere you
   would not look first.</li>
 <li><strong>One running process that fights back.</strong> Remove things in the wrong order and something returns.</li>
@@ -258,7 +258,7 @@ not done: say what you would isolate and which credentials you would reset.</p>
 <li>Look at what is running, with command lines and parents (<a href="../#3-look-first-what-is-running">section 3</a>).</li>
 <li>List every foothold before touching any (<a href="../#4-persistence-find-it-read-it-remove-it">section 4</a>); run
    Autoruns if you brought it (<a href="../#411-one-sweep-autoruns">4.11</a>).</li>
-<li>Export each entry into <code>C:\IR</code> before removing it. The grader looks for at least five files there.</li>
+<li>Export each entry into <code>C:\IR</code> before removing it. The grader looks for at least eight files there.</li>
 <li>Kill, then remove every entry and its payload in one sitting.</li>
 <li>Verify: query again, restart, wait six minutes, query again.</li>
 <li>Write the note from the template in <a href="../#7-verify-then-write-it-down">section 7</a>.</li>
@@ -333,7 +333,7 @@ reference's commands from "read" into "run", and it fixes whatever this first ve
 <tbody>
 <tr>
 <td>Registry</td>
-<td>Values under the current user's and the machine's start-up locations; one entry in the Run-box history</td>
+<td>Values under the current user's and the machine's start-up locations, one per-user COM class, one Edge policy value, one Office Test key; one entry each in the Run-box and File Explorer histories</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -364,6 +364,89 @@ reference's commands from "read" into "run", and it fixes whatever this first ve
 </tbody>
 </table></div>
 <p>Switches: <code>-SkipLocalAccount</code> and <code>-SkipDefenderExclusion</code> leave those two out.</p>
+<h3 id="what-the-lab-covers-and-what-it-leaves-out">What the lab covers, and what it leaves out</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Section of the reference</th>
+<th>In the lab</th>
+<th>Left out, and why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1 Run keys and Startup</td>
+<td>User Run value, machine Run value, <code>Policies\Explorer\Run</code>, a Startup folder file</td>
+<td>RunOnce (it deletes itself at the next logon, which would confuse the grader); <code>BootExecute</code> and the <code>load</code> value (a mistake there can stop Windows starting)</td>
+</tr>
+<tr>
+<td>4.2 Scheduled tasks</td>
+<td>One in the library root, one nested under <code>\Microsoft\Windows</code></td>
+<td>A hidden task with its <code>SD</code> value removed (needs SYSTEM-level tampering with the task cache)</td>
+</tr>
+<tr>
+<td>4.3 Services</td>
+<td>One auto-start service</td>
+<td>Driver services</td>
+</tr>
+<tr>
+<td>4.4 WMI subscriptions</td>
+<td>Filter, consumer and binding</td>
+<td></td>
+</tr>
+<tr>
+<td>4.5 One-line registry checks</td>
+<td>IFEO debugger (on a program name that does not exist), logon script</td>
+<td>Winlogon <code>Userinit</code> and <code>Shell</code>, AppInit DLLs, Netsh helpers, LSA packages: each loads code into logon or system processes, and a wrong value can lock you out of the VM</td>
+</tr>
+<tr>
+<td>4.6 COM and DLL side-loading</td>
+<td>A per-user COM class pointing at a DLL that does not exist</td>
+<td>Real side-loading (it would need a real DLL, which means shipping code)</td>
+</tr>
+<tr>
+<td>4.7 BITS jobs</td>
+<td></td>
+<td>Needs a network transfer; the sandbox has no network</td>
+</tr>
+<tr>
+<td>4.8 Accounts</td>
+<td>One local administrator</td>
+<td>Domain and cloud accounts</td>
+</tr>
+<tr>
+<td>4.9 Browser extensions</td>
+<td>An Edge force-install policy naming an extension that does not exist</td>
+<td>A real extension; Chrome's policy</td>
+</tr>
+<tr>
+<td>4.10 Security tools</td>
+<td>One Defender folder exclusion</td>
+<td>Stopped services, tamper-protection changes</td>
+</tr>
+<tr>
+<td>4.12 Office start-up</td>
+<td>The Office Test key</td>
+<td>Outlook rules and forms, templates and add-ins (need Office and a mailbox)</td>
+</tr>
+<tr>
+<td>5.1 How it started</td>
+<td>Run-box history, File Explorer history, a download with its internet-zone mark</td>
+<td>A terminal paste (it leaves no registry trace to plant)</td>
+</tr>
+<tr>
+<td>4.13 Logs</td>
+<td>Events 4698 and 4697 for the planted task and service</td>
+<td>Sysmon events, unless you install Sysmon yourself first; 4657</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not in the lab at all: anything you would do <strong>in an EDR console</strong> (CrowdStrike or SentinelOne searches,
+Storyline, Real Time Response), anything in a <strong>mailbox or identity tenant</strong> (inbox rules, OAuth grants, session
+revocation), and macOS or Linux. For the email side use the <a href="../../email/practice.html">email investigation lab</a>;
+for console work there is no substitute for the real consoles.</p>
+<p>The preflight's <code>-ReferenceCommands</code> run is broader than the planter: it exercises the look-up command for
+every row above, including the ones the lab does not plant.</p>
 <hr />
 </section>
 <section class="sec" data-sec="7-why-these-defects-the-real-cases-behind-them"><h2 id="7-why-these-defects-the-real-cases-behind-them">7. Why these defects: the real cases behind them</h2>
@@ -405,7 +488,7 @@ re-execution, because one left behind lets the intrusion resume.</p>
 </section>
 <section class="sec" data-sec="8-saying-it-in-an-interview"><h2 id="8-saying-it-in-an-interview">8. Saying it in an interview</h2>
 <blockquote>
-<p>"I built a lab on a throwaway VM: ten practice persistence entries modelled on published 2026 ClickFix cases,
+<p>"I built a lab on a throwaway VM: fifteen practice persistence entries, several modelled on published 2026 ClickFix cases,
 including a process that re-adds its own Run key. I worked it in order, exported each entry before removing
 it, verified after a reboot, and graded myself with a script. The first pass I missed ___; the second took
 ___ minutes."</p>
@@ -425,8 +508,8 @@ reference). Time estimates are mine, not measured.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1901Z";
-const STAMP_UTC="2027-01-01T19:01:51Z";
+const BUILD_ID="HUNT-20270101-1912Z";
+const STAMP_UTC="2027-01-01T19:12:02Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
