@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1848Z · 2027-01-01T18:48:39Z
+   BUILD HUNT-20270101-1851Z · 2027-01-01T18:51:51Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -187,6 +187,12 @@ Enable-WindowsOptionalFeature -FeatureName &quot;Containers-DisposableClientVM&q
 PowerShell window in that folder (<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file" target="_blank" rel="noopener noreferrer">configuration file format</a>). In that window:</p>
 <pre><code class="language-powershell">.\Plant-Lab.ps1 -IAmOnALabVM
 </code></pre>
+<p>If no PowerShell window appears, press Win+R inside the sandbox, type <code>powershell</code>, press Enter, and run:</p>
+<pre><code class="language-powershell">Set-Location C:\Lab
+powershell -ExecutionPolicy Bypass -File .\Plant-Lab.ps1 -IAmOnALabVM
+</code></pre>
+<p>If the planter says to open PowerShell as Administrator, right-click the Start button inside the sandbox and
+choose the administrator terminal or PowerShell entry, then run the same two lines.</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Two things to expect in the sandbox: Defender may be missing, in which case that one item is
 skipped with a warning; and to test the entry that fires after a boot, restart from inside the sandbox (Start,
 Power, Restart), not by closing the window.</p>
@@ -237,6 +243,48 @@ reference that covers each open item. Run it once more after a restart.</p>
 </code></pre>
 <p><code>Reset-Lab.ps1</code> removes everything and doubles as the answer key: read it only after your own attempt. Then
 plant again and time yourself. A second run under 30 minutes is a fair target <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
+<h3 id="if-something-goes-wrong">If something goes wrong</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Refusing to run"</td>
+<td>A guard stopped it: the message says which</td>
+<td>Fix that one thing. On a real disposable machine that is not a VM, add <code>-ThisIsNotAVMAndIAcceptThat</code></td>
+</tr>
+<tr>
+<td>Yellow <code>WARNING</code> lines while planting</td>
+<td>One item could not be created here</td>
+<td>Carry on. The grader lists it under "not planted" and does not mark you down</td>
+</tr>
+<tr>
+<td>Red error text and the script stops</td>
+<td>A bug in this first version</td>
+<td>Copy the whole error, run <code>Reset-Lab.ps1</code>, and send me the text</td>
+</tr>
+<tr>
+<td>A console window flashes every five minutes</td>
+<td>One of the planted entries firing</td>
+<td>That is evidence. Note the time and find what ran</td>
+</tr>
+<tr>
+<td>Defender alerts on something in <code>C:\ProgramData\LabCo</code></td>
+<td>Defender has judged a planted file by its behaviour</td>
+<td>Note the detection name, allow or restore it if you want to continue, and send me the name</td>
+</tr>
+<tr>
+<td>"running scripts is disabled on this system"</td>
+<td>Execution policy</td>
+<td>Use the <code>powershell -ExecutionPolicy Bypass -File ...</code> form shown above</td>
+</tr>
+</tbody>
+</table></div>
 <p><strong>Please send back</strong> the output of <code>Plant-Lab.ps1</code>, <code>Check-Lab.ps1</code> and your command log. That is what turns the
 reference's commands from "read" into "run", and it fixes whatever this first version gets wrong.</p>
 <hr />
@@ -345,8 +393,8 @@ reference). Time estimates are mine, not measured.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1848Z";
-const STAMP_UTC="2027-01-01T18:48:39Z";
+const BUILD_ID="HUNT-20270101-1851Z";
+const STAMP_UTC="2027-01-01T18:51:51Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

@@ -10,6 +10,6 @@
     </MappedFolder>
   </MappedFolders>
   <LogonCommand>
-    <Command>powershell.exe -NoExit -ExecutionPolicy Bypass -Command "Set-Location C:\Lab; Write-Host 'Run: .\Plant-Lab.ps1 -IAmOnALabVM'"</Command>
+    <Command>cmd.exe /c start "Remediation lab" powershell.exe -NoExit -ExecutionPolicy Bypass -Command "Set-Location C:\Lab; Write-Host 'Run: .\Plant-Lab.ps1 -IAmOnALabVM'"</Command>
   </LogonCommand>
 </Configuration>

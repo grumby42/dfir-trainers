@@ -3,7 +3,7 @@
 One command turns a throwaway Windows VM or Windows Sandbox into a graded clean-up exercise.
 Open **[index.html](https://grumby42.github.io/dfir-trainers/remediation/lab/)** for the quick-start guide.
 
-**Build:** `HUNT-20270101-1848Z` · stamped `2027-01-01T18:48:39Z`
+**Build:** `HUNT-20270101-1851Z` · stamped `2027-01-01T18:51:51Z`
 
 | File | What it does |
 |---|---|
