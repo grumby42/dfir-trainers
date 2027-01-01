@@ -11,7 +11,7 @@
    RFC 5737 ranges). No real IOCs. Every factual statement links to its source.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1836Z · ATT&amp;CK v20.2 · 2027-01-01T18:36:59Z
+   BUILD HUNT-20270101-1848Z · ATT&amp;CK v20.2 · 2027-01-01T18:48:19Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -1950,6 +1950,29 @@ how it is detected. <span class="bdg prac" title="Working practice or analyst in
   mail for payment details, inbox rules to hide activity, and device registration for persistence, in some cases
   within 10 minutes.</li>
 </ul>
+<h3 id="83-two-more-cases-and-what-each-one-trains">8.3 Two more cases, and what each one trains</h3>
+<ul>
+<li><strong><a href="https://www.microsoft.com/security/blog/2026/01/21/multistage-aitm-phishing-bec-campaign-abusing-sharepoint/" target="_blank" rel="noopener noreferrer">Microsoft, AiTM and BEC through SharePoint</a></strong> (January 2026). The first message came from a real
+  address at a trusted vendor that had already been compromised, and linked to SharePoint. After the sign-in was
+  captured, the attacker logged in from another IP, made an inbox rule that deletes incoming mail and marks
+  everything read, and sent more than 600 phishing emails to the victim's contacts and distribution lists. When
+  recipients asked whether the message was real, the attacker answered "yes" from the victim's mailbox and
+  deleted the exchange. Microsoft's remediation goes beyond a password reset: revoke session cookies, undo any
+  MFA method the attacker added, delete the rules.
+  <strong>Trains:</strong> <a href="#92-signs-of-account-takeover">9.2</a> and <a href="#94-containment-microsoft-365">9.4</a>. A reply confirming
+  a message is genuine proves nothing when it comes from the same mailbox. All three authentication checks
+  pass, because the sender really is the vendor (<a href="#36-what-a-result-proves-and-what-it-does-not">3.6</a>).</li>
+<li><strong><a href="https://sublime.security/blog/fake-w-9-leaves-evidence-of-multiple-financial-fraud-attacks/" target="_blank" rel="noopener noreferrer">Sublime, a fake W-9 and a fabricated thread</a></strong> (September 2026). The message arrived as a forwarded
+  thread: an invented exchange with a vendor's executive on a lookalike domain, a "late payment" nudge, then a
+  fake internal approval under a real employee's display name, with a different Reply-To domain. The attached
+  invoice named a bank account; the W-9 was there only to look official. The PDF's revision history showed it
+  had first been made for another victim.
+  <strong>Trains:</strong> <a href="#1-triage-in-five-questions">question 2 of triage</a> (display name against address against
+  Reply-To), the payment-change checks in <a href="#98-when-money-has-moved">9.8</a>, and looking at a document's metadata.
+  Sublime's post does not report the SPF, DKIM or DMARC results.</li>
+</ul>
+<p>Not yet read, and worth the time for the title alone: Sublime's December 2026 spotlight on Microsoft
+cross-tenant notifications used to send phishing that passes DMARC (<a href="https://sublime.security/topic/attack-spotlight/" target="_blank" rel="noopener noreferrer">list of spotlights</a>).</p>
 <hr />
 </section>
 <section class="sec" data-sec="9-after-the-click-scope-and-account-takeover"><h2 id="9-after-the-click-scope-and-account-takeover">9. After the click: scope and account takeover</h2>
@@ -2288,7 +2311,43 @@ customer and their counsel.</p>
 <li><strong>Restore:</strong> unsuspend, issue a temporary password, enable 2-Step Verification, and have the user review
    filters, forwarding and recovery options.</li>
 </ol>
-<p>This section is thinner than the Microsoft one. Google's investigation-tool and delegation pages were not read.</p>
+<p>Details from the same checklist (last updated December 2026): User log events keep web sign-ins, successful
+and failed, for up to 6 months, and flag suspicious ones; some apps stop working after the reset until the user
+signs in again; Google recommends security keys over codes for 2-Step Verification.</p>
+<p><strong>Finding the message and who touched it.</strong> Gmail log events are searchable in two places
+(<a href="https://knowledge.workspace.google.com/admin/reports/gmail-log-events" target="_blank" rel="noopener noreferrer">Google</a>):</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Path</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Audit and investigation</td>
+<td>Menu, Reporting, Audit and investigation, Gmail log events</td>
+<td>Search only</td>
+</tr>
+<tr>
+<td>Security investigation tool</td>
+<td>Menu, Security, Security center, Investigation tool; data source <em>Gmail log events</em></td>
+<td>Acting on results: delete messages, mark as spam or phishing, quarantine, or return to inboxes. Limited to higher editions (Google lists Enterprise Standard and Plus, Frontline Standard and Plus, Education Standard and Plus, Enterprise Essentials Plus, Cloud Identity Premium)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fields worth knowing: <code>Event</code> (Google's examples are Send, View, Link click and Attachment download),
+<code>Message ID</code>, <code>Subject</code>, the three <code>From</code> fields (header address, header name, envelope), <code>To (Envelope)</code>,
+<code>Link domain</code> and <code>Target link URL</code>, <code>Attachment hash</code> (SHA-256), <code>IP address</code>, <code>Spam classification</code>,
+<code>Has delegate</code> and <code>Delegate</code>, <code>Client Type</code> (for example Web or POP3), and <code>Actor OAuth client ID</code>. Only
+messages not yet removed from Trash can be searched.</p>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> This is the Google equivalent of the scoping in <a href="#91-scope-the-message">9.1</a>: search the
+<code>Message ID</code> or <code>Link domain</code> to see who received it, then <code>Link click</code> and <code>View</code> events to see who acted on
+it. <code>Has delegate</code> and an unfamiliar <code>Actor OAuth client ID</code> answer "is someone else reading this mailbox".
+Google's checklist names forwarding and filters but not delegation, POP/IMAP access or "send mail as"; check
+those in the user's Gmail settings as well. Small customers on Business editions will have the search but not
+the investigation tool's actions. Retention and delay figures are on a separate Google page that was not read.</p>
 <h3 id="98-when-money-has-moved">9.8 When money has moved</h3>
 <p>The FBI's guidance for business email compromise: contact the originating financial institution as soon as the
 fraud is recognised to request a recall or reversal and a Hold Harmless Letter or Letter of Indemnity, and file a
@@ -2298,6 +2357,20 @@ detailed complaint at ic3.gov including the banking information. Acting quickly 
 policyholders recovered some funds 70% of the time, and the likelihood dropped significantly after that. In the
 same data, financial fraud was the most common incident type, at 30% of all claims, with an average of $285,000
 stolen (<a href="https://www.at-bay.com/articles/insursec-report-2026-key-findings-cyber-risk" target="_blank" rel="noopener noreferrer">At-Bay, 2026 InsurSec Report key findings</a>).</p>
+<p>Two official numbers to carry:</p>
+<ul>
+<li><strong>72 hours.</strong> For wires sent abroad, FinCEN says it is most likely to stop or recover funds when the transfer
+  is reported to law enforcement within 72 hours. The route is the bank first, then a complaint to IC3 or the
+  nearest Secret Service field office; law enforcement brings FinCEN in, and victims are told not to contact
+  FinCEN directly (<a href="https://www.fincen.gov/system/files/2026-04/RRPFactSheet.pdf" target="_blank" rel="noopener noreferrer">FinCEN Rapid Response Program, April 2026</a>).</li>
+<li><strong>61%.</strong> For domestic transfers, the FBI's Recovery Asset Team reports freezing $507 million of $833 million
+  across 3,574 incidents in 2025 (<a href="https://www.ic3.gov/Outreach/Brochures/IC3-FFKC_Domestic.pdf" target="_blank" rel="noopener noreferrer">IC3, Domestic Financial Fraud Kill Chain</a>). That leaflet gives no
+  time limit or dollar threshold.</li>
+</ul>
+<p>What the complaint needs, so collect it while the customer is on the phone to the bank: the victim's account
+name, number and bank; the beneficiary's account name, number and bank; the countries of both branches; the
+wire date, currency and amount; and a summary of the fraud. A SWIFT reference and any intermediary bank help
+(<a href="https://www.fincen.gov/system/files/2026-04/RRPFactSheet.pdf" target="_blank" rel="noopener noreferrer">FinCEN</a>).</p>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> This is time-critical and it is the customer's call to make to their bank. Get the right person at
 the customer on the phone immediately; do not wait for the investigation to finish. Preserve the fraudulent
 instruction exactly as received: the original message with headers, any attachment, and the beneficiary bank
@@ -3156,7 +3229,7 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 <hr />
 </section>
 <section class="sec" data-sec="15-upgrade-queue"><h2 id="15-upgrade-queue">15. Upgrade queue</h2>
-<p>What would make this page better, in rough priority order. Nothing below is done yet. Closed on 1 January 2027: the RFC 9989 <code>p=reject</code> question, the <code>MailItemsAccessed</code> throttling rule and DKIM replay.</p>
+<p>What would make this page better, in rough priority order. Nothing below is done yet. Closed on 1 January 2027: the RFC 9989 <code>p=reject</code> question, the <code>MailItemsAccessed</code> throttling rule, DKIM replay, the recovery time window and the first pass of Google Workspace depth.</p>
 <div class="tw"><table>
 <thead>
 <tr>
@@ -3178,8 +3251,8 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>4</td>
-<td>Add Google Workspace depth to match Microsoft 365: log event names, investigation tool queries, OAuth token audit</td>
-<td>Section 9.4 is thinner than 9.3</td>
+<td>Google Workspace: read the retention and lag page, the OAuth log events page and the delegation settings pages; add worked searches</td>
+<td>9.7 now has the Gmail log fields but no OAuth or delegation detail</td>
 </tr>
 <tr>
 <td>5</td>
@@ -3203,7 +3276,7 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </tr>
 <tr>
 <td>10</td>
-<td>Verify and add: the FBI's recovery time window, Google's investigation tool and delegation checks, Power Automate and connector persistence</td>
+<td>Verify and add: Power Automate and connector persistence</td>
 <td>Reviewers could not confirm these from a primary source</td>
 </tr>
 <tr>
@@ -3227,6 +3300,11 @@ customer portal) but is gated to customers and was not reviewed here.</p>
 </section>
 <section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
 <p><strong>Section 9.9 (added 1 Jan 2027):</strong> field and event names come from CrowdStrike's public query repository (commit <code>77cfc4e</code>) and SentineLabs' public query repository (commit <code>48537b5</code>, June 2023), searched by script, plus two community posts read as search-result extracts. The queries are untested.</p>
+<p><strong>Added 1 January 2027 (third pass):</strong> <a href="https://www.microsoft.com/security/blog/2026/01/21/multistage-aitm-phishing-bec-campaign-abusing-sharepoint/" target="_blank" rel="noopener noreferrer">Microsoft, AiTM and BEC through SharePoint</a>;
+<a href="https://sublime.security/blog/fake-w-9-leaves-evidence-of-multiple-financial-fraud-attacks/" target="_blank" rel="noopener noreferrer">Sublime, fake W-9</a> and its <a href="https://sublime.security/topic/attack-spotlight/" target="_blank" rel="noopener noreferrer">list of spotlights</a>; <a href="https://www.fincen.gov/system/files/2026-04/RRPFactSheet.pdf" target="_blank" rel="noopener noreferrer">FinCEN Rapid Response Program fact
+sheet</a>; <a href="https://www.ic3.gov/Outreach/Brochures/IC3-FFKC_Domestic.pdf" target="_blank" rel="noopener noreferrer">IC3 Domestic Financial Fraud Kill Chain leaflet</a>; Google Workspace,
+<a href="https://knowledge.workspace.google.com/admin/reports/gmail-log-events" target="_blank" rel="noopener noreferrer">Gmail log events</a> and a second read of the <a href="https://knowledge.workspace.google.com/admin/support/troubleshooting/identify-and-secure-compromised-accounts" target="_blank" rel="noopener noreferrer">compromised accounts checklist</a>.
+Each was read as a tool summary.</p>
 <p><strong>Added 1 January 2027 (second pass):</strong> <a href="https://aws.amazon.com/blogs/security/beyond-dkim-key-rotation-understanding-email-replay-attacks/" target="_blank" rel="noopener noreferrer">AWS Security Blog on DKIM replay</a>; the
 <a href="https://datatracker.ietf.org/doc/draft-chuang-dkim-replay-problem/02/" target="_blank" rel="noopener noreferrer">IETF DKIM replay problem statement</a> (search-result extract only); Microsoft Learn training unit on
 <a href="https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts" target="_blank" rel="noopener noreferrer">MailItemsAccessed throttling</a>; Microsoft Learn,
@@ -3330,8 +3408,8 @@ named.</p></section>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1836Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T18:36:59Z";
+const BUILD_ID="HUNT-20270101-1848Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:48:19Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
