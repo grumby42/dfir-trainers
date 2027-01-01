@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1801Z · ATT&amp;CK v20.2 · 2027-01-01T18:01:23Z
+   BUILD HUNT-20270101-1813Z · ATT&amp;CK v20.2 · 2027-01-01T18:13:26Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -467,6 +467,55 @@ customer's file to a public service without permission (see the <a href="../emai
 <li><strong><code>explorer.exe</code> as the parent of a script host</strong>, with a command that hides its window or decodes text. That
   is the shape of a command pasted into the Run box (<a href="#51-paste-and-run-clickfix-and-a-loader">section 5.1</a>).</li>
 </ul>
+<h3 id="35-ran-or-only-present">3.5 Ran, or only present</h3>
+<p>The EDR's process event is the best proof that something ran. These Windows traces matter when that event is
+missing: the sensor was installed after the infection, was switched off, or the data has aged out.</p>
+<p><strong>[secondary]</strong> The table follows <a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury's overview of Windows forensics</a>, a personal blog that
+gathers SANS and tool documentation. It was read as a tool summary and not checked against a primary source.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trace</th>
+<th>Where</th>
+<th>Supports</th>
+<th>Does not support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prefetch</td>
+<td><code>C:\Windows\Prefetch\*.pf</code></td>
+<td>The program ran; gives path and run count</td>
+<td>Anything on servers, where it is off</td>
+</tr>
+<tr>
+<td>Security 4688, UserAssist</td>
+<td>Security log; the user's <code>NTUSER.DAT</code></td>
+<td>A run</td>
+<td></td>
+</tr>
+<tr>
+<td>BAM and DAM</td>
+<td><code>HKLM\SYSTEM\CurrentControlSet\Services\bam\State\UserSettings\&lt;SID&gt;</code> (and <code>dam</code>)</td>
+<td>Path, and which user</td>
+<td>A run count or command line; anything older than about a week</td>
+</tr>
+<tr>
+<td>Amcache</td>
+<td><code>C:\Windows\AppCompat\Programs\Amcache.hve</code></td>
+<td>The file was on the machine; gives path and SHA-1</td>
+<td>That it ran. The entry can be older than the attack</td>
+</tr>
+<tr>
+<td>Shimcache</td>
+<td><code>HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache</code></td>
+<td>The file was on the machine</td>
+<td>That it ran. It is written at restart, and its time is when the file last changed</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> In a note or an interview, say "present" for Amcache and Shimcache and keep "executed" for a
+process event, Prefetch or 4688. That one word is the difference the post is written to teach.</p>
 <hr />
 </section>
 <section class="sec" data-sec="4-persistence-find-it-read-it-remove-it"><h2 id="4-persistence-find-it-read-it-remove-it">4. Persistence: find it, read it, remove it</h2>
@@ -836,6 +885,9 @@ paste it into the Run box, Windows Terminal or PowerShell (<a href="https://www.
 </ul>
 <p><strong>Remove.</strong> Kill the process tree, remove each persistence entry and its payload, re-check.
 <strong>Do not delete <code>RunMRU</code></strong>: it is evidence of what the user ran <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
+<p><strong>Hunting it across a fleet.</strong> The <a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury post</a> (secondary) lists this as a starter hunt: read
+<code>RunMRU</code> for every user and search it for <code>powershell</code>, <code>mshta</code>, <code>curl</code> or <code>http</code>, expecting administrators as
+the noise. <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Run the same search over <code>TypedPaths</code> for the File Explorer variant in the table above.</p>
 <p><strong>Not fixed by cleaning.</strong> Microsoft names an infostealer as the most frequent final payload of these chains.
 Go to <a href="#52-infostealer">5.2</a>.</p>
 <p><strong>Recommend.</strong> Microsoft's list: user education, PowerShell script block logging, restricting the Run box by
@@ -1131,7 +1183,13 @@ team's labels in week one.</p>
 <li>In Sublime, a delivered message that no rule flagged is the email version of the same gap
   (<a href="../email/#7-sublimes-open-rules-logic-strengths-and-gaps">email reference, section 7</a>).</li>
 <li>Report the gap. A missed detection written up is worth more to the team than a quietly closed ticket.</li>
+<li>An empty result counts only if that source would have recorded the event. <code>RunMRU</code> is empty after a paste into
+  a terminal (<a href="#51-paste-and-run-clickfix-and-a-loader">section 5.1</a>); Prefetch is off on servers and BAM keeps
+  about a week (<a href="#35-ran-or-only-present">section 3.5</a>).</li>
 </ul>
+<p>Before a sentence goes into the note, the same post's closing checklist is worth borrowing
+(<a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury</a>, secondary): name the question, check that this record captures that kind of event, know
+what its timestamp means, state the innocent reading, and say what would prove you wrong.</p>
 <hr />
 </section>
 <section class="sec" data-sec="7-verify-then-write-it-down"><h2 id="7-verify-then-write-it-down">7. Verify, then write it down</h2>
@@ -1485,6 +1543,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
    in the style of the <a href="../email/practice.html">email investigation lab</a>.</li>
 <li>Add Office persistence (templates, add-ins, Outlook rules and forms; ATT&amp;CK T1137) and web shells (T1505.003).</li>
 <li>Bring the persistence reference up to ATT&amp;CK v20.2 and link its rows to the commands here.</li>
+<li>Check section 3.5 against a primary source (the SANS Windows Forensic Analysis poster, Microsoft's incident
+   response guide) and add SRUM, LNK files and Jump Lists if the role turns out to need them.</li>
 </ol>
 <hr />
 </section>
@@ -1518,6 +1578,10 @@ framework this order of work sits inside; only its summary page was read.</p>
 <a href="https://www.sentinelone.com/ja/tour/" target="_blank" rel="noopener noreferrer">SentinelOne platform tour</a> (search-result extract only); <a href="https://support.guardz.com/en/articles/10823885-mitigation-and-threat-actions" target="_blank" rel="noopener noreferrer">Guardz on SentinelOne mitigation actions</a>
 (secondary; search-result extract only); <a href="https://chromeenterprise.google/policies/extension-install-forcelist/" target="_blank" rel="noopener noreferrer">Chrome Enterprise, ExtensionInstallForcelist</a> (summary
 only); <a href="https://www.cybertriage.com/?p=27631" target="_blank" rel="noopener noreferrer">Cyber Triage on RunMRU</a> (search-result extract only).</p>
+<p><strong>Windows forensic artifacts (secondary):</strong> <a href="https://n1ghtfury74.github.io/blog/2026/12/31/eagles-view-of-windows-forensics/" target="_blank" rel="noopener noreferrer">N1ghtFury, "Eagle's View of Windows Forensics"</a>
+(31 December 2026; personal blog by Mohamed Hany; read as a tool summary in three parts). Used for section 3.5,
+the fleet hunt in 5.1 and the checklist in 6.6. Its own references are the SANS Windows Forensic Analysis
+poster, Eric Zimmerman's tools and Microsoft's incident response guide; none of those was opened for this page.</p>
 <p><strong>ClickFix variants (search-result extracts only, not the full pages):</strong> <a href="https://intel471.com/blog/threat-hunting-case-study-filefix" target="_blank" rel="noopener noreferrer">Intel 471</a>,
 <a href="https://www.elastic.co/guide/en/security/current/potential-filefix-command-via-windows-explorer-address-bar.html" target="_blank" rel="noopener noreferrer">Elastic</a>, <a href="https://www.kaspersky.com/blog/filefix-attack-windows-file-explorer/54752/" target="_blank" rel="noopener noreferrer">Kaspersky</a>, <a href="https://thehackernews.com/2026/03/investigating-new-click-fix-variant.html" target="_blank" rel="noopener noreferrer">The Hacker News for Atos</a>, <a href="https://www.levelblue.com/blogs/spiderlabs-blog/clickfix-is-now-hiring-from-job-platform-impersonation-to-python-based-rat-delivery" target="_blank" rel="noopener noreferrer">LevelBlue</a>,
 <a href="https://www.techradar.com/pro/security/hackers-are-abusing-filefix-technique-to-drop-rats-during-ransomware-attacks" target="_blank" rel="noopener noreferrer">TechRadar</a>.</p>
@@ -1532,8 +1596,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1801Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T18:01:23Z";
+const BUILD_ID="HUNT-20270101-1813Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:13:26Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
