@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1708Z · ATT&amp;CK v20.2 · 2027-01-01T17:08:13Z
+   BUILD HUNT-20270101-1801Z · ATT&amp;CK v20.2 · 2027-01-01T18:01:23Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -134,55 +134,57 @@ it) and the <a href="../email/">email reference</a> (what to do about the accoun
 <tr>
 <th>Step</th>
 <th>What you do</th>
-<th>Why</th>
+<th>Why it comes here</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1. Contain</td>
-<td>Isolate the host from the network through the EDR; contain the accounts used</td>
+<td>Isolate the host from the network through the EDR; disable the accounts the attacker used</td>
 <td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA's ransomware checklist</a> puts isolating affected systems first, and says to power a device down only if it cannot be disconnected, because that can lose evidence held in memory</td>
 </tr>
 <tr>
-<td>2. Capture</td>
-<td>Record processes, command lines, network connections, and export every persistence entry before touching it</td>
-<td>Killing a process destroys what is in its memory; deleting a key destroys the proof of what it ran. The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a> puts evidence before changes</td>
+<td>2. Reset and revoke</td>
+<td>For those accounts: reset passwords <strong>from a clean device</strong>, revoke sessions and tokens, remove any sign-in method the attacker added</td>
+<td>A reset typed on the infected host can be captured, and a reset alone does not end a stolen session. Details for Microsoft 365 and Google: <a href="../email/#94-containment-microsoft-365">email reference, section 9.4</a></td>
 </tr>
 <tr>
 <td>3. Scope</td>
-<td>Search other hosts for the same file hash, task name, service name and remote address</td>
-<td>Cleaning one machine while the same entry sits on five others is not a fix (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a>, step 3)</td>
+<td>Search other hosts and the tenant for the same hash, task name, service name, remote address or sign-in address</td>
+<td>Cleaning one machine while the same entry sits on five others is not a fix, and it warns the attacker (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">response order</a>, step 3)</td>
 </tr>
 <tr>
-<td>4. Kill</td>
-<td>Stop the malicious processes, parent first with its children</td>
-<td>A running payload can rewrite the persistence you remove</td>
+<td>4. List every foothold</td>
+<td>Enumerate every persistence entry before touching any: <a href="#4-persistence-find-it-read-it-remove-it">section 4</a> on the host; inbox rules, app consents and sign-in methods in the tenant</td>
+<td>Attackers often set more than one, and the trigger and the code are often stored apart (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#two-things-the-lab-data-shows" target="_blank" rel="noopener noreferrer">what the lab data shows</a>)</td>
 </tr>
 <tr>
-<td>5. Remove</td>
-<td>Delete every persistence entry <strong>and</strong> the files or registry values that hold the payload, in one sitting</td>
-<td>Attackers often set more than one entry, and the trigger and the code are often stored apart (<a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#two-things-the-lab-data-shows" target="_blank" rel="noopener noreferrer">what the lab data shows</a>)</td>
+<td>5. Collect</td>
+<td>Save processes, command lines, connections, an Autoruns export and an export of each entry; memory and logs if the playbook calls for them</td>
+<td>Killing a process destroys what is in its memory; deleting a key destroys the proof of what it ran</td>
 </tr>
 <tr>
-<td>6. Verify</td>
-<td>Re-run the same queries, reboot, wait, query again, then watch the host</td>
+<td>6. Remove in one window</td>
+<td>Kill the process tree, then delete every entry <strong>and</strong> the files or registry values that hold the payload, in one sitting</td>
+<td>A running payload can rewrite what you remove; piecemeal removal lets the attacker see you and dig in elsewhere</td>
+</tr>
+<tr>
+<td>7. Verify</td>
+<td>Re-run the same queries, reboot, wait, query again, then watch the host for 24 to 72 hours</td>
 <td>Some triggers wait: the lab's WMI filter fires only minutes after boot</td>
 </tr>
 <tr>
-<td>7. Credentials</td>
-<td>Treat every credential and session the user had on that host as exposed; reset and revoke from a clean device</td>
-<td>A clean host does not un-steal a password or a session cookie. See <a href="../email/#94-containment-microsoft-365">email reference, section 9.4</a></td>
-</tr>
-<tr>
-<td>8. Close</td>
-<td>Find how it got in, block the indicators, write the note</td>
-<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> has organisations reset passwords and fix the gaps only after the environment is clean</td>
+<td>8. Harden and hand off</td>
+<td>Block the indicators everywhere, fix the way in, write the note; widen the credential reset to everything saved or signed in on that host if a stealer ran (<a href="#52-infostealer">5.2</a>)</td>
+<td><a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener noreferrer">CISA</a> has organisations fix the gaps and reset passwords once the environment is clean. A clean host does not un-steal a password or a cookie</td>
 </tr>
 </tbody>
 </table></div>
+<p>This is the same order as the repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTENCE.md#response-order" target="_blank" rel="noopener noreferrer">persistence page</a> and the one the SOC Workstation's
+Respond tab grades.</p>
 <p><strong>One page:</strong> the <a href="card.html">remediation card</a> puts this order and the persistence checklist on one printable sheet, front and back.</p>
-<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Say the order out loud in an interview: <em>contain, capture, scope, kill, remove, verify, credentials,
-close</em>. Then go deep on whichever step they ask about. The most common wrong answer is jumping straight to
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Say the order out loud in an interview: <em>contain, reset, scope, list, collect, remove, verify,
+harden</em>. Then go deep on whichever step they ask about. The most common wrong answer is jumping straight to
 <code>taskkill</code> and <code>reg delete</code>.</p>
 <h3 id="11-clean-or-reimage">1.1 Clean or reimage</h3>
 <p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Manual clean-up is a judgement about how sure you are that you found everything. The table is a
@@ -1530,8 +1532,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1708Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T17:08:13Z";
+const BUILD_ID="HUNT-20270101-1801Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:01:23Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme

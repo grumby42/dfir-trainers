@@ -6,11 +6,11 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
 
 **[Remediation card](card.html)** — the order of work, the persistence checklist with one find and one remove command each, and the ClickFix evidence table; prints on two sides of one sheet.
 
-**Build:** `HUNT-20270101-1708Z` · stamped `2027-01-01T17:08:13Z`
+**Build:** `HUNT-20270101-1801Z` · stamped `2027-01-01T18:01:23Z`
 
 ## What it covers
 
-1. The order of work: contain, capture, scope, kill, remove, verify, credentials, close; clean versus reimage
+1. The order of work: contain, reset and revoke, scope, list every foothold, collect, remove in one window, verify, harden; clean versus reimage
 2. Shell basics: cmd, PowerShell and EDR shells; registry hives and views; a command quick reference
 3. Looking first: processes, parents, command lines, network connections, hashes and signatures
 4. Persistence, one mechanism at a time: Run keys, Startup folder, scheduled tasks, services, WMI subscriptions,
