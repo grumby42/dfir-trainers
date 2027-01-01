@@ -1,0 +1,15 @@
+<Configuration>
+  <!-- Windows Sandbox config for the remediation practice lab.
+       Change HostFolder to the folder on YOUR computer that holds the three .ps1 files. -->
+  <Networking>Disable</Networking>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\Lab</HostFolder>
+      <SandboxFolder>C:\Lab</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoExit -ExecutionPolicy Bypass -Command "Set-Location C:\Lab; Write-Host 'Run: .\Plant-Lab.ps1 -IAmOnALabVM'"</Command>
+  </LogonCommand>
+</Configuration>

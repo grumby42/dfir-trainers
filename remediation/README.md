@@ -6,7 +6,7 @@ by infection type, what the EDR shells can do, verification, a ticket-note templ
 
 **[Remediation card](card.html)** — the order of work, the persistence checklist with one find and one remove command each, and the ClickFix evidence table; prints on two sides of one sheet.
 
-**Build:** `HUNT-20270101-1823Z` · stamped `2027-01-01T18:23:05Z`
+**Build:** `HUNT-20270101-1836Z` · stamped `2027-01-01T18:36:59Z`
 
 ## What it covers
 
@@ -39,3 +39,5 @@ Lines marked *practice* on the page are working practice or inference, not sourc
 
 Built by Theodore "Ted" Gransbury with AI assistance (Claude). Research credit belongs to Microsoft, MITRE, CISA
 and the vendors cited on the page. Not affiliated with or endorsed by any vendor named. MIT licence.
+
+**Practice lab:** [`lab/`](lab/) plants harmless practice persistence on a throwaway Windows VM and grades the clean-up.

@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remediation practice lab</title>
+<meta name="description" content="A source-cited desk reference for Windows live response: what is running, where persistence hides, the commands to find and remove it, and clean-up by infection type.">
+<!-- ============================================================
+   WINDOWS REMEDIATION REFERENCE — live response and clean-up for MDR analysts
+   Every host, user, path and IP in examples is SYNTHETIC (RFC 5737
+   addresses). No real IOCs. Every command links to its Microsoft reference page.
+   ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
+   Single file, fully offline, no network calls, no telemetry.
+   BUILD HUNT-20270101-1836Z · 2027-01-01T18:36:59Z
+   ============================================================ -->
+<style>
+:root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
+:root[data-theme="light"]{--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--evid:#0f1720;--evidink:#cfe8dd;--mark:#ffe58a}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f6f8;--panel:#ffffff;--panel2:#eef2f5;--ink:#15212b;--mute:#5b6b77;--line:#d6dde3;--accent:#1f7fa8;--good:#23824f;--warn:#9a6c00;--bad:#c23434;--mark:#ffe58a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header.top .ttl{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+header.top input{flex:1 1 140px;min-width:90px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+header.top input:focus{outline:2px solid var(--accent);outline-offset:0}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 11px;cursor:pointer;font:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+#hits{color:var(--mute);font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto}
+nav#toc{position:sticky;top:53px;align-self:start;height:calc(100vh - 53px);overflow:auto;padding:12px 10px 40px 14px;border-right:1px solid var(--line);font-size:13px}
+nav#toc a{display:block;padding:4px 8px;border-radius:5px;color:var(--ink)}
+nav#toc a.l3{padding-left:20px;color:var(--mute);font-size:12.5px}
+nav#toc a:hover,nav#toc a.on{background:var(--panel2);text-decoration:none;color:var(--accent)}
+main{padding:16px 22px 80px;min-width:0}
+main h1{font-size:22px;line-height:1.25;margin:4px 0 10px}
+main h2{font-size:19px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+main h3{font-size:16px;margin:24px 0 8px}
+main p,main li{max-width:92ch}
+main li{margin:3px 0}
+hr{display:none}
+code{font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}
+pre{position:relative;margin:10px 0;padding:12px 12px;background:var(--evid);color:var(--evidink);border-radius:8px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+pre code{background:none;border:0;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
+.cp{position:sticky;left:calc(100% - 58px);float:right;margin:-6px -4px 0 8px;background:#1b2731;color:#cfe8dd;border:1px solid #33454f;border-radius:5px;padding:3px 8px;font:11px system-ui;cursor:pointer}
+.tw{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+th{background:var(--panel2);position:sticky;top:0;font-weight:650}
+tr:last-child td{border-bottom:0}
+.bdg{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;vertical-align:1px}
+.bdg.prac{background:rgba(231,184,79,.18);color:var(--warn);border:1px solid var(--warn)}
+.bdg.ana{background:rgba(79,179,217,.15);color:var(--accent);border:1px solid var(--accent)}
+.stamp{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+.stamp code{font-size:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;margin:12px 0;font-size:13.5px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.hid{display:none!important}
+#toTop{position:fixed;right:14px;bottom:14px;z-index:20}
+#scrim{display:none}
+footer{color:var(--mute);font-size:12px;padding:20px 22px 40px;border-top:1px solid var(--line);max-width:1400px;margin:0 auto}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  nav#toc{position:fixed;top:53px;left:0;bottom:0;width:min(86vw,330px);height:auto;background:var(--panel);z-index:25;transform:translateX(-102%);transition:transform .18s;border-right:1px solid var(--line);font-size:14.5px}
+  nav#toc a{padding:8px 10px}
+  body.nav nav#toc{transform:none}
+  body.nav #scrim{display:block;position:fixed;inset:53px 0 0 0;background:rgba(0,0,0,.45);z-index:24}
+  main{padding:12px 14px 80px}
+  header.top .ttl{display:none}
+}
+@media (min-width:981px){#menu{display:none}}
+@media (max-width:700px){
+  body{font-size:15.5px}
+  .tw{border:0;overflow:visible}
+  table,thead,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;background:var(--panel);overflow:hidden}
+  td{border-bottom:1px solid var(--line);padding:7px 10px}
+  td:last-child{border-bottom:0}
+  td::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+  td:first-child{background:var(--panel2);font-weight:600}
+  td:empty{display:none}
+  pre{font-size:12px}
+}
+@media print{
+  header.top,nav#toc,#toTop,.cp{display:none!important}
+  .layout{display:block}body{background:#fff;color:#000;font-size:11pt}
+  pre{background:#f3f3f3;color:#000;white-space:pre-wrap}a{color:#000}
+  .sec{break-inside:auto}h2,h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn" id="menu" type="button" aria-label="Contents">☰</button>
+  <div class="ttl">Remediation practice lab</div>
+  <input id="q" type="search" placeholder="Search this page…" aria-label="Search this page" autocomplete="off">
+  <span id="hits" aria-live="polite"></span>
+  <button class="btn" id="theme" type="button" aria-label="Switch light or dark theme">◐</button>
+</header>
+<div id="scrim"></div>
+<div class="layout">
+<nav id="toc" aria-label="Contents"></nav>
+<main>
+<h1>Remediation practice lab</h1>
+<p class="stamp">Build <code id="bid"></code> · stamped <code id="bst"></code> UTC · <a href="../">all trainers</a></p>
+
+<p>A fresh Windows VM becomes a worked clean-up exercise with one command. <code>Plant-Lab.ps1</code> sets up harmless
+practice persistence and the evidence that goes with it, you find and remove it with the
+<a href="../">remediation reference</a> and <a href="../card.html">card</a>, and <code>Check-Lab.ps1</code> grades what is left.</p>
+<p><strong>Read this first</strong></p>
+<ul>
+<li><strong>The scripts have not been run on Windows.</strong> They were written against Microsoft's documentation and passed
+  a PowerShell grammar check on Linux, which catches syntax errors and nothing else. Your first run is the real
+  test. If a step warns or fails, the script carries on and the grader skips what was not planted.</li>
+<li><strong>Lab VM only.</strong> The planter refuses to run unless you pass <code>-IAmOnALabVM</code>, you are an administrator, the
+  machine is not domain-joined, and it looks like a virtual machine or Windows Sandbox.</li>
+<li><strong>Nothing here is malware.</strong> Every "payload" appends a line of text to <code>C:\LabMarker\beacon.log</code>. Nothing is
+  downloaded and nothing leaves the machine. Names and addresses are synthetic.</li>
+<li>Call this a <strong>lab</strong> when you talk about it, never an incident.</li>
+</ul>
+<hr />
+<section class="sec" data-sec="1-pick-a-route"><h2 id="1-pick-a-route">1. Pick a route</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Time to first command</th>
+<th>Needs</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Windows Sandbox</strong></td>
+<td>About 10 minutes <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></td>
+<td>Windows Pro, Enterprise or Education (not Home); virtualisation on; 4 GB RAM minimum (<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+<td>Everything is deleted when you close the window. A restart from inside the sandbox keeps its state on Windows 11 22H2 and later (<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview" target="_blank" rel="noopener noreferrer">Microsoft</a>)</td>
+</tr>
+<tr>
+<td><strong>B. A VM you already have</strong></td>
+<td>About 5 minutes <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></td>
+<td>Any Windows 10 or 11 guest in Hyper-V, VirtualBox, VMware or Parallels</td>
+<td>Take a snapshot first so you can roll back and repeat</td>
+</tr>
+<tr>
+<td><strong>C. A new VM from an installer</strong></td>
+<td>An hour or more <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span></td>
+<td>A Windows 11 ISO and a hypervisor</td>
+<td>Slowest. Only worth it if A and B are not possible</td>
+</tr>
+<tr>
+<td><strong>D. No VM at all</strong></td>
+<td>Minutes</td>
+<td>A browser</td>
+<td>You investigate someone else's machine; you do not practise removal on your own</td>
+</tr>
+</tbody>
+</table></div>
+<p>Microsoft's page of ready-made Windows 11 development VMs still exists, but the copy read for this page listed
+an evaluation expiry of July 2024, so it is not recommended here (<a href="https://developer.microsoft.com/downloads/virtual-machines" target="_blank" rel="noopener noreferrer">Microsoft</a>).</p>
+<p>For route D, TryHackMe's August 2026 list of free rooms includes <em>Investigating Windows</em>, <em>Windows Logging for
+SOC</em>, <em>Introduction to EDRs</em> and <em>IR Playbooks</em> (<a href="https://tryhackme.com/resources/blog/free-tryhackme-training-to-learn-cyber-security-in-2026" target="_blank" rel="noopener noreferrer">TryHackMe</a>), and CyberDefenders runs blue-team labs
+in the browser with no setup, some of them premium (<a href="https://cyberdefenders.org/blue-team-labs" target="_blank" rel="noopener noreferrer">CyberDefenders</a>). This repo's
+<a href="../../soc-workstation/">SOC Workstation</a> persistence incidents need nothing but this site.</p>
+<hr />
+</section>
+<section class="sec" data-sec="2-ten-minute-start"><h2 id="2-ten-minute-start">2. Ten-minute start</h2>
+<h3 id="21-get-the-files-any-route">2.1 Get the files (any route)</h3>
+<p>On the machine that will hold the files, in PowerShell:</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Path C:\Lab -Force | Out-Null
+$base = 'https://raw.githubusercontent.com/grumby42/dfir-trainers/main/remediation/lab'
+foreach ($f in 'Plant-Lab.ps1','Check-Lab.ps1','Reset-Lab.ps1','RemediationLab.wsb') {
+    Invoke-WebRequest -Uri &quot;$base/$f&quot; -OutFile &quot;C:\Lab\$f&quot;
+}
+</code></pre>
+<p>Read <code>Plant-Lab.ps1</code> before you run it. It is about 250 lines and commented, and reading it is itself practice
+at judging what a script does. Optional: download <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns" target="_blank" rel="noopener noreferrer">Autoruns</a> into <code>C:\Lab</code> as well, because the
+sandbox below has no network.</p>
+<h3 id="22-route-a-windows-sandbox">2.2 Route A: Windows Sandbox</h3>
+<pre><code class="language-powershell"># Once, as Administrator, on your own Windows; restart if asked
+Enable-WindowsOptionalFeature -FeatureName &quot;Containers-DisposableClientVM&quot; -All -Online
+</code></pre>
+<p>That feature name and command are Microsoft's (<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview" target="_blank" rel="noopener noreferrer">Microsoft</a>). Then double-click
+<code>C:\Lab\RemediationLab.wsb</code>. It opens a sandbox with networking off and <code>C:\Lab</code> mapped read-only, and leaves a
+PowerShell window in that folder (<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file" target="_blank" rel="noopener noreferrer">configuration file format</a>). In that window:</p>
+<pre><code class="language-powershell">.\Plant-Lab.ps1 -IAmOnALabVM
+</code></pre>
+<p><span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span> Two things to expect in the sandbox: Defender may be missing, in which case that one item is
+skipped with a warning; and to test the entry that fires after a boot, restart from inside the sandbox (Start,
+Power, Restart), not by closing the window.</p>
+<h3 id="23-route-b-your-own-vm">2.3 Route B: your own VM</h3>
+<p>Snapshot the VM. Copy the <code>C:\Lab</code> folder in. Open PowerShell as Administrator:</p>
+<pre><code class="language-powershell">Set-Location C:\Lab
+powershell -ExecutionPolicy Bypass -File .\Plant-Lab.ps1 -IAmOnALabVM
+</code></pre>
+<hr />
+</section>
+<section class="sec" data-sec="3-what-you-are-walking-into"><h2 id="3-what-you-are-walking-into">3. What you are walking into</h2>
+<p>The planter prints a short scenario and nothing else. Without spoiling it:</p>
+<ul>
+<li><strong>Up to ten footholds</strong> across the mechanisms in <a href="../#4-persistence-find-it-read-it-remove-it">section 4 of the reference</a>,
+  some for the user and some for the whole machine. Several share a campaign; at least one is somewhere you
+  would not look first.</li>
+<li><strong>One running process that fights back.</strong> Remove things in the wrong order and something returns.</li>
+<li><strong>Evidence of how it started</strong>, in the places <a href="../#51-paste-and-run-clickfix-and-a-loader">section 5.1</a>
+  describes.</li>
+<li><strong>Log records of the creation</strong>, because the planter switches on the two audit settings that
+  <a href="../#413-which-log-proves-it-was-created-and-that-it-is-gone">section 4.13</a> says are needed.</li>
+<li><strong>Entries that were there before the lab.</strong> Removing something legitimate costs a point.</li>
+</ul>
+<hr />
+</section>
+<section class="sec" data-sec="4-work-it"><h2 id="4-work-it">4. Work it</h2>
+<p>Use the order from <a href="../#1-the-answer-in-one-minute">section 1</a>. In the lab, "contain" and "reset" are spoken,
+not done: say what you would isolate and which credentials you would reset.</p>
+<ol>
+<li>Make <code>C:\IR</code> and keep a running log of every command and its result.</li>
+<li>Look at what is running, with command lines and parents (<a href="../#3-look-first-what-is-running">section 3</a>).</li>
+<li>List every foothold before touching any (<a href="../#4-persistence-find-it-read-it-remove-it">section 4</a>); run
+   Autoruns if you brought it (<a href="../#411-one-sweep-autoruns">4.11</a>).</li>
+<li>Export each entry into <code>C:\IR</code> before removing it. The grader looks for at least five files there.</li>
+<li>Kill, then remove every entry and its payload in one sitting.</li>
+<li>Verify: query again, restart, wait six minutes, query again.</li>
+<li>Write the note from the template in <a href="../#7-verify-then-write-it-down">section 7</a>.</li>
+</ol>
+<hr />
+</section>
+<section class="sec" data-sec="5-grade-it-repeat-it"><h2 id="5-grade-it-repeat-it">5. Grade it, repeat it</h2>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File C:\Lab\Check-Lab.ps1
+powershell -ExecutionPolicy Bypass -File C:\Lab\Check-Lab.ps1 -ShowHints
+</code></pre>
+<p>The grader changes nothing. It lists each check as PASS or OPEN, and with <code>-ShowHints</code> names the section of the
+reference that covers each open item. Run it once more after a restart.</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File C:\Lab\Reset-Lab.ps1
+</code></pre>
+<p><code>Reset-Lab.ps1</code> removes everything and doubles as the answer key: read it only after your own attempt. Then
+plant again and time yourself. A second run under 30 minutes is a fair target <span class="bdg prac" title="Working practice or analyst inference, not a sourced fact">practice</span>.</p>
+<p><strong>Please send back</strong> the output of <code>Plant-Lab.ps1</code>, <code>Check-Lab.ps1</code> and your command log. That is what turns the
+reference's commands from "read" into "run", and it fixes whatever this first version gets wrong.</p>
+<hr />
+</section>
+<section class="sec" data-sec="6-what-it-changes-on-the-machine"><h2 id="6-what-it-changes-on-the-machine">6. What it changes on the machine</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Change</th>
+<th>Removed by reset</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registry</td>
+<td>Values under the current user's and the machine's start-up locations; one entry in the Run-box history</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Files</td>
+<td><code>C:\ProgramData\LabCo</code>, <code>C:\LabMarker</code>, <code>C:\LabAnswerKey</code>, one file in Startup, one in Downloads</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Scheduled tasks, a service, a WMI subscription</td>
+<td>Created with harmless commands</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Accounts</td>
+<td>One local administrator with a random password that is never shown or stored</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Defender</td>
+<td>One folder exclusion for <code>C:\ProgramData\LabCo</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Audit policy</td>
+<td>Success auditing on for two subcategories</td>
+<td>No; left on</td>
+</tr>
+</tbody>
+</table></div>
+<p>Switches: <code>-SkipLocalAccount</code> and <code>-SkipDefenderExclusion</code> leave those two out.</p>
+<hr />
+</section>
+<section class="sec" data-sec="7-why-these-defects-the-real-cases-behind-them"><h2 id="7-why-these-defects-the-real-cases-behind-them">7. Why these defects: the real cases behind them</h2>
+<p>Each planted behaviour copies something published in 2026. Read the write-up, then find its shadow in the lab.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Write-up</th>
+<th>What happened</th>
+<th>What to practise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://reliaquest.com/blog/threat-spotlight-clickfix-evolves-with-pysoxy-proxying/" target="_blank" rel="noopener noreferrer">ReliaQuest, ClickFix with PySoxy</a> (May 2026)</td>
+<td>PowerShell ran from <code>explorer.exe</code>; a scheduled task re-ran a staged script from <code>C:\ProgramData</code> about every 40 minutes. Both outbound channels were blocked, and the task kept relaunching for hours</td>
+<td>A blocked callback is not containment. Find the thing that restarts it</td>
+</tr>
+<tr>
+<td><a href="https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion" target="_blank" rel="noopener noreferrer">Microsoft, TerminalFix</a> (August 2026)</td>
+<td>The paste went into Windows Terminal, not the Run box. A signed program side-loaded a DLL; a Run value and an hourly task shared one name; the folder was hidden</td>
+<td>Two footholds for one payload. No <code>RunMRU</code> entry when the paste was in a terminal</td>
+</tr>
+<tr>
+<td><a href="https://www.huntress.com/blog/clickfix-incident-response" target="_blank" rel="noopener noreferrer">Huntress, ClickFix response playbook</a> (December 2026)</td>
+<td>A paid search ad led to a fake CAPTCHA; the command installed a legitimate runtime, ran a backdoor, and added a Run key plus a task that checks every 5 minutes and relaunches it</td>
+<td>Treat every run as an incident even if the payload was stopped. 29% of affected hosts saw more than one click</td>
+</tr>
+<tr>
+<td><a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan" target="_blank" rel="noopener noreferrer">Microsoft, CrashFix</a> (February 2026)</td>
+<td>A fake browser extension led to a Python remote-access tool, a Run key and a task named to look like Windows</td>
+<td>Names prove nothing. Read the command, not the label</td>
+</tr>
+</tbody>
+</table></div>
+<p>The remediation line from ReliaQuest is the lab's whole point: remove every component that supports
+re-execution, because one left behind lets the intrusion resume.</p>
+<hr />
+</section>
+<section class="sec" data-sec="8-saying-it-in-an-interview"><h2 id="8-saying-it-in-an-interview">8. Saying it in an interview</h2>
+<blockquote>
+<p>"I built a lab on a throwaway VM: ten practice persistence entries modelled on published 2026 ClickFix cases,
+including a process that re-adds its own Run key. I worked it in order, exported each entry before removing
+it, verified after a reboot, and graded myself with a script. The first pass I missed ___; the second took
+___ minutes."</p>
+</blockquote>
+<p>Fill the blanks with what actually happened. The miss is the most credible part.</p>
+<hr />
+</section>
+<section class="sec" data-sec="sources"><h2 id="sources">Sources</h2>
+<p>Read on 1 January 2027, each as a tool summary: Microsoft Learn, <a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-overview" target="_blank" rel="noopener noreferrer">Windows Sandbox overview</a> and
+<a href="https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file" target="_blank" rel="noopener noreferrer">Sandbox configuration files</a> (search-result extract only for the second); Microsoft,
+<a href="https://developer.microsoft.com/downloads/virtual-machines" target="_blank" rel="noopener noreferrer">Windows 11 development environment</a>; TryHackMe, <a href="https://tryhackme.com/resources/blog/free-tryhackme-training-to-learn-cyber-security-in-2026" target="_blank" rel="noopener noreferrer">free training rooms, August 2026</a>;
+<a href="https://cyberdefenders.org/blue-team-labs" target="_blank" rel="noopener noreferrer">CyberDefenders labs</a> (search-result extract only); <a href="https://reliaquest.com/blog/threat-spotlight-clickfix-evolves-with-pysoxy-proxying/" target="_blank" rel="noopener noreferrer">ReliaQuest</a>; <a href="https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion" target="_blank" rel="noopener noreferrer">Microsoft
+TerminalFix</a>; <a href="https://www.huntress.com/blog/clickfix-incident-response" target="_blank" rel="noopener noreferrer">Huntress</a>; <a href="https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan" target="_blank" rel="noopener noreferrer">Microsoft CrashFix</a> (read earlier for the
+reference). Time estimates are mine, not measured.</p></section>
+</main>
+</div>
+<footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
+<button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
+<script>
+const BUILD_ID="HUNT-20270101-1836Z";
+const STAMP_UTC="2027-01-01T18:36:59Z";
+(function(){
+  const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
+  // theme
+  const root=document.documentElement;
+  let saved=null;try{saved=localStorage.getItem('rem-ref-theme')}catch(e){}
+  if(saved)root.dataset.theme=saved;
+  $('#theme').addEventListener('click',()=>{
+    const cur=root.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    const nx=cur==='light'?'dark':'light';root.dataset.theme=nx;
+    try{localStorage.setItem('rem-ref-theme',nx)}catch(e){}
+  });
+  // table labels for the phone card layout
+  $$('main table').forEach(t=>{
+    const hs=Array.from(t.querySelectorAll('thead th')).map(th=>th.textContent.trim());
+    t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.children).forEach((td,i)=>{if(i>0&&hs[i])td.dataset.l=hs[i]}));
+  });
+  // contents
+  const toc=$('#toc');
+  $$('main h2, main h3').forEach(h=>{
+    const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;a.className=h.tagName==='H3'?'l3':'l2';
+    a.addEventListener('click',()=>document.body.classList.remove('nav'));toc.appendChild(a);
+  });
+  $('#menu').addEventListener('click',()=>document.body.classList.toggle('nav'));
+  $('#scrim').addEventListener('click',()=>document.body.classList.remove('nav'));
+  const links=$$('#toc a');
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-60px 0px -75% 0px'});
+    $$('main h2, main h3').forEach(h=>io.observe(h));
+  }
+  // copy buttons
+  $$('main pre').forEach(p=>{
+    const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',()=>{
+      const txt=p.querySelector('code')?p.querySelector('code').innerText:p.innerText;
+      const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done))}else fallback(txt,done);
+    });
+    p.insertBefore(b,p.firstChild);
+  });
+  function fallback(txt,done){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}
+  // search: hides sections, table rows and blocks that do not match
+  const q=$('#q'),hits=$('#hits');
+  const blocks=$$('main .sec');
+  function clearMarks(){$$('main mark').forEach(m=>{const t=document.createTextNode(m.textContent);m.replaceWith(t)});$$('main .sec').forEach(s=>s.normalize())}
+  function markIn(el,needle){
+    const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('button,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+    const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+    let c=0;nodes.forEach(n=>{
+      const low=n.nodeValue.toLowerCase();let i=low.indexOf(needle);if(i<0)return;
+      const frag=document.createDocumentFragment();let last=0;
+      while(i>=0&&c<400){frag.appendChild(document.createTextNode(n.nodeValue.slice(last,i)));const m=document.createElement('mark');m.textContent=n.nodeValue.slice(i,i+needle.length);frag.appendChild(m);c++;last=i+needle.length;i=low.indexOf(needle,last)}
+      frag.appendChild(document.createTextNode(n.nodeValue.slice(last)));n.replaceWith(frag);
+    });return c;
+  }
+  let tmr=null;
+  function run(){
+    clearMarks();
+    const needle=q.value.trim().toLowerCase();
+    $$('main .hid').forEach(e=>e.classList.remove('hid'));
+    if(needle.length<2){hits.textContent='';return}
+    let n=0;
+    blocks.forEach(s=>{
+      if(!s.textContent.toLowerCase().includes(needle)){s.classList.add('hid');return}
+      const headHit=s.querySelector('h2').textContent.toLowerCase().includes(needle);
+      if(!headHit){
+        s.querySelectorAll('tbody tr').forEach(tr=>{if(!tr.textContent.toLowerCase().includes(needle))tr.classList.add('hid')});
+        s.querySelectorAll('.tw').forEach(tw=>{if(!tw.querySelector('tbody tr:not(.hid)'))tw.classList.add('hid')});
+        Array.from(s.children).forEach(ch=>{
+          if(/^(P|UL|OL|PRE)$/.test(ch.tagName)&&!ch.textContent.toLowerCase().includes(needle))ch.classList.add('hid');
+        });
+      }
+      n+=markIn(s,needle);
+    });
+    hits.textContent=n?n+(n>=400?'+':'')+' hit'+(n===1?'':'s'):'no hits';
+  }
+  q.addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(run,160)});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&document.activeElement!==q&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}
+    if(e.key==='Escape'){if(q.value){q.value='';run()}document.body.classList.remove('nav');q.blur()}
+  });
+  $('#toTop').addEventListener('click',()=>scrollTo({top:0}));
+  $('#bid').textContent=BUILD_ID;$('#bst').textContent=STAMP_UTC;
+})();
+</script>
+</body>
+</html>

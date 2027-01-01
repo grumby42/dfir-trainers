@@ -11,7 +11,7 @@
    addresses). No real IOCs. Every command links to its Microsoft reference page.
    ATT&CK IDs checked against MITRE Enterprise ATT&CK v20.2 (STIX data).
    Single file, fully offline, no network calls, no telemetry.
-   BUILD HUNT-20270101-1823Z · ATT&amp;CK v20.2 · 2027-01-01T18:23:05Z
+   BUILD HUNT-20270101-1836Z · ATT&amp;CK v20.2 · 2027-01-01T18:36:59Z
    ============================================================ -->
 <style>
 :root{--bg:#0e1419;--panel:#151e26;--panel2:#1b2731;--ink:#e3ebf0;--mute:#8aa0ae;--line:#26343f;--accent:#4fb3d9;--good:#5cc98a;--warn:#e7b84f;--bad:#ef6b6b;--evid:#0b1116;--evidink:#cfe8dd;--mark:#5a4a12}
@@ -1582,6 +1582,23 @@ scheduled task and a service with harmless payloads, then find and remove each w
 also clears item 1 of the upgrade queue.</p>
 <p>Red Canary's Atomic Red Team and persistence webinars are often recommended for this, but their pages now
 redirect to a general listing on another site and could not be checked, so they are not linked here.</p>
+<h3 id="93-do-it-yourself-and-the-cases-behind-it">9.3 Do it yourself, and the cases behind it</h3>
+<p>The <a href="lab/">remediation practice lab</a> turns a throwaway Windows VM or Windows Sandbox into a graded clean-up
+exercise with one command: up to ten harmless footholds, a process that re-adds its own Run value, the
+evidence of how it started, and a grader that points each open item back to a section of this page. Its
+scripts have not yet been run on Windows; the lab page says so and asks for the output of a first run.</p>
+<p>The lab's defects copy three 2026 write-ups worth reading in full:</p>
+<ul>
+<li><strong><a href="https://reliaquest.com/blog/threat-spotlight-clickfix-evolves-with-pysoxy-proxying/" target="_blank" rel="noopener noreferrer">ReliaQuest, ClickFix with PySoxy</a></strong> (May 2026). Security controls blocked both of the
+  attacker's outbound channels, and a scheduled task went on relaunching the script from <code>C:\ProgramData</code>
+  about every 40 minutes for hours. Its first recommendation is not to treat a blocked callback as containment.</li>
+<li><strong><a href="https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion" target="_blank" rel="noopener noreferrer">Microsoft, TerminalFix</a></strong> (August 2026). The user pasted into Windows Terminal, so nothing
+  lands in <code>RunMRU</code>. A signed program side-loaded a DLL, and a Run value and an hourly task carried the same
+  name. Microsoft's guidance is to assume network-level access and rotate credentials first.</li>
+<li><strong><a href="https://www.huntress.com/blog/clickfix-incident-response" target="_blank" rel="noopener noreferrer">Huntress, a ClickFix response playbook</a></strong> (December 2026). A Run key and a task that checks
+  every 5 minutes and relaunches the backdoor if it dies; and a count from Huntress's own telemetry, that 29%
+  of affected hosts saw more than one click.</li>
+</ul>
 <hr />
 </section>
 <section class="sec" data-sec="10-attck-map"><h2 id="10-attck-map">10. ATT&amp;CK map</h2>
@@ -1764,8 +1781,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <li>Find a Microsoft source for System event 7045 and for a service-deletion record; add the Task Scheduler operational log events.</li>
 <li>Read the ClickFix variant sources in full (FileFix, WebDAV, finger) and expand 5.1; bring the ClickFix
    trainer up to ATT&amp;CK v20.2.</li>
-<li>Add a practice lab: synthetic host snapshots (process list, autoruns export, registry output) to work cold,
-   in the style of the <a href="../email/practice.html">email investigation lab</a>.</li>
+<li>Run the <a href="lab/">practice lab</a> scripts on Windows 11 and in Windows Sandbox, fix what breaks, and record real
+   output beside the commands on this page.</li>
 <li>Add the remaining Office start-up points (templates, Office Test, Home Page, add-ins; T1137.001, .002, .004, .006) and web shells (T1505.003).</li>
 <li>Bring the persistence reference up to ATT&amp;CK v20.2 and link its rows to the commands here.</li>
 <li>Find a primary source for BAM and DAM, and for the Shimcache registry path, in section 3.5.</li>
@@ -1786,6 +1803,8 @@ The repo's <a href="https://github.com/grumby42/dfir-trainers/blob/main/PERSISTE
 <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature" target="_blank" rel="noopener noreferrer">Get-AuthenticodeSignature</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection" target="_blank" rel="noopener noreferrer">Get-NetTCPConnection</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/get-bitstransfer" target="_blank" rel="noopener noreferrer">Get-BitsTransfer</a>,
 <a href="https://learn.microsoft.com/en-us/powershell/module/bitstransfer/remove-bitstransfer" target="_blank" rel="noopener noreferrer">Remove-BitsTransfer</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/get-localgroupmember" target="_blank" rel="noopener noreferrer">Get-LocalGroupMember</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.localaccounts/disable-localuser" target="_blank" rel="noopener noreferrer">Disable-LocalUser</a>,
 <a href="https://learn.microsoft.com/en-us/powershell/module/defender/get-mppreference" target="_blank" rel="noopener noreferrer">Get-MpPreference</a>, <a href="https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference" target="_blank" rel="noopener noreferrer">Remove-MpPreference</a>.</p>
+<p><strong>Added 1 January 2027 (third pass, section 9.3):</strong> <a href="https://reliaquest.com/blog/threat-spotlight-clickfix-evolves-with-pysoxy-proxying/" target="_blank" rel="noopener noreferrer">ReliaQuest</a>, <a href="https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion" target="_blank" rel="noopener noreferrer">Microsoft TerminalFix</a>
+and <a href="https://www.huntress.com/blog/clickfix-incident-response" target="_blank" rel="noopener noreferrer">Huntress</a>, each read as a tool summary.</p>
 <p><strong>Added 1 January 2027 (second pass):</strong> Microsoft Incident Response, <a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/final/en-us/microsoft-brand/documents/IR-Guidebook-Final.pdf" target="_blank" rel="noopener noreferrer">Guidance for Incident Responders</a>
 (PDF, undated; section 3.5); Microsoft Learn: <a href="https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-outlook-rules-forms-attack" target="_blank" rel="noopener noreferrer">Outlook rules and custom forms injection</a> (last
 updated July 2026), <a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4699" target="_blank" rel="noopener noreferrer">event 4699</a>, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4697" target="_blank" rel="noopener noreferrer">event 4697</a> (archived page, 2021), <a href="https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4657" target="_blank" rel="noopener noreferrer">event 4657</a>,
@@ -1828,8 +1847,8 @@ documentation (login required); the full text of NIST SP 800-61r3.</p>
 <footer>Built by Theodore "Ted" Gransbury. Assembled with AI assistance (Claude) and checked against the primary sources cited in each section. Research credit belongs to the teams cited. Not affiliated with or endorsed by any vendor named. MIT licence. Single file, works offline, makes no network requests.</footer>
 <button class="btn" id="toTop" type="button" aria-label="Back to top">↑</button>
 <script>
-const BUILD_ID="HUNT-20270101-1823Z · ATT&CK v20.2";
-const STAMP_UTC="2027-01-01T18:23:05Z";
+const BUILD_ID="HUNT-20270101-1836Z · ATT&CK v20.2";
+const STAMP_UTC="2027-01-01T18:36:59Z";
 (function(){
   const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
   // theme
